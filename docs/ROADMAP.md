@@ -19,9 +19,9 @@ Estimates are honest ranges, not promises. A milestone is done only when all of 
 
 | Milestone | What | Rating |
 |---|---|---|
-| VM1 Public look | README rewrite with an original animated hero illustration | REALISTIC |
+| VM1 Public look | README rewrite. The hero will be a real screenshot of the 3D viewer, with a Credits section for the anatomy data | REALISTIC |
 | VM2 Viewer shell | Sidebar, Ctrl/Cmd+K search, the Nervo Lens panel, Organ file drawer, time strip, a corner mini-map that pulses on real activity | REALISTIC |
-| VM3 Anatomy renderer | A procedurally drawn body where every organ is a real Nervo part; click to focus; live pulses; works offline; 2D fallback when WebGL is missing | STRETCH (the 2D fallback ships first) |
+| VM3 Anatomy viewer | A real anatomical 3D model from openly licensed mesh data (bones, brain, spinal cord, nerves, vessels), in an x-ray and a point-cloud style; layers, click any part to open what it maps to in Nervo, live pulses along nerves, replay. The model is a separate download with its own licence, cached for offline use | STRETCH |
 | VM4 Body to Evidence | A slider that morphs the body into charts of real data: rules by severity, findings over time, events by organ, session replay | STRETCH |
 | VM5 Polish and proof | Performance and accessibility pass, real screenshots, v0.2.0 | REALISTIC |
 
