@@ -4,16 +4,16 @@ Estimates are honest ranges, not promises. A milestone is done only when all of 
 
 ## v0.1: the first release (target: about 3-6 weeks of active work)
 
-| Milestone | What | Exit criteria |
-|---|---|---|
-| M0 Foundation | Tooling, CI, templates, public docs | CI green on pull requests |
-| M1 Core nervous system | Signals, nerves, event bus, event log, health model | ≥ 90% test coverage on the core; a concurrent-writer test passes |
-| M2 Rule catalog | Schemas, ~30 rules with fixtures, ~10 patterns, generators | Every rule has a source or rationale and fixtures; generated files are fresh in CI |
-| M3 Reflexes | Linter with ≥ 18 static checks, waivers, `nervo lint` | Every fixture produces exactly the expected findings; a 500-line file lints in < 1.5 s |
-| M4 Claude Code | Plugin, skill, hooks, MCP server, `nervo init` | The plugin validates; a real Claude Code session is documented end to end |
-| M5 Scaffolds | `static-site`, `next-app`, `nervo new` | Each scaffold builds and has zero floor findings |
-| M6 Nerve map | `nervo view`: live 2D map, health colours, details, list view, replay | Bundle within budget; keyboard and list view work; the viewer passes Nervo's own lint |
-| M7 Release | README, release workflow, first npm publish, GitHub Release | `npx nervo-wns@0.1.0 --help` works from a clean directory |
+| Milestone | What | Exit criteria | Status |
+|---|---|---|---|
+| M0 Foundation | Tooling, CI, templates, public docs | CI green on pull requests | Done, with one change: checks run in a local merge gate (`scripts/merge-pr.sh`) because the GitHub workflow can't be pushed yet |
+| M1 Core nervous system | Signals, nerves, event bus, event log, health model | ≥ 90% test coverage on the core; a concurrent-writer test passes | Done |
+| M2 Rule catalog | Schemas, ~30 rules with fixtures, ~10 patterns, generators | Every rule has a source or rationale and fixtures; generated files are fresh in CI | Done: 30 rules, 10 patterns |
+| M3 Reflexes | Linter with ≥ 18 static checks, waivers, `nervo lint` | Every fixture produces exactly the expected findings; a 500-line file lints in < 1.5 s | Done: 26 static checks, about 110 ms per 500-line file |
+| M4 Claude Code | Plugin, skill, hooks, MCP server, `nervo init` | The plugin validates; a real Claude Code session is documented end to end | Done |
+| M5 Scaffolds | `static-site`, `next-app`, `nervo new` | Each scaffold builds and has zero floor findings | Done: zero findings at every severity |
+| M6 Nerve map | `nervo view`: live 2D map, health colours, details, list view, replay | Bundle within budget; keyboard and list view work; the viewer passes Nervo's own lint | Done except replay (moved to v0.2). About 7 KB gzipped |
+| M7 Release | README, release workflow, first npm publish, GitHub Release | `npx nervo-wns@0.1.0 --help` works from a clean directory | In progress. v0.1.0 ships as a GitHub Release; npm publishing follows when an npm account is available |
 
 ## v0.x after the first release
 
@@ -23,6 +23,8 @@ Estimates are honest ranges, not promises. A milestone is done only when all of 
 - `nervo study <url>`: measure a reference (never copy it) and draft a pattern for review
 - Expo / React Native scaffold and mobile rules
 - File watcher, priority lanes, session summaries
+- Nerve map replay (`nervo view --replay`) and trace highlighting
+- Publish to npm and switch the plugin to the npm source
 
 ## v2: organs
 
