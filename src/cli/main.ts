@@ -1,5 +1,6 @@
 import { errorMessage, isNervoError } from "../core/errors.js";
 import { packageInfo } from "../core/pkg.js";
+import { doctorCommand } from "./commands/doctor.js";
 import { hookCommand } from "./commands/hook.js";
 import { initCommand } from "./commands/init.js";
 import { lintCommand } from "./commands/lint.js";
@@ -14,6 +15,7 @@ const commands: Command[] = [
   newCommand,
   lintCommand,
   rulesCommand,
+  doctorCommand,
   mcpCommand,
   hookCommand,
 ];
