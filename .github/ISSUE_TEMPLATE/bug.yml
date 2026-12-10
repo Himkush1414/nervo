@@ -1,0 +1,30 @@
+name: Bug report
+description: Something does not work as described.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `npx nervo-wns ...`
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Nervo version and Node.js version
+      placeholder: "nervo-wns 0.1.0, node 24.1.0"
+  - type: dropdown
+    id: false-positive
+    attributes:
+      label: Is this a false positive from a rule?
+      options: ["No", "Yes"]

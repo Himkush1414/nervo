@@ -1,0 +1,36 @@
+name: Rule proposal
+description: Suggest a new design rule or a change to an existing one.
+labels: [rule]
+body:
+  - type: input
+    id: title
+    attributes:
+      label: Rule in one sentence
+      placeholder: "Body text keeps a readable line length."
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Suggested severity
+      options:
+        - "floor (never break)"
+        - "reflex (overrule only with a written reason)"
+        - "polish (advisory)"
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why does this rule matter?
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Primary sources
+      description: Standards or official docs (for example WCAG, MDN). Craft rules may give a clear rationale instead.
+  - type: textarea
+    id: check
+    attributes:
+      label: Can it be checked automatically? How?
