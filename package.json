@@ -1,0 +1,28 @@
+{
+  "name": "nervo-wns",
+  "version": "0.0.0",
+  "description": "World Nervous System: a package that gives Claude Code pro-level design patterns for building websites and apps.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Himkush1414",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Himkush1414/nervo.git"
+  },
+  "homepage": "https://github.com/Himkush1414/nervo#readme",
+  "bugs": {
+    "url": "https://github.com/Himkush1414/nervo/issues"
+  },
+  "keywords": ["claude-code", "design", "design-system", "accessibility", "linter", "mcp", "plugin"],
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "nervo": "dist/cli/index.js"
+  },
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": ["dist", "catalog", "skills", "hooks", "scaffolds", "schemas", ".claude-plugin", ".mcp.json", "LICENSE", "README.md"],
+  "scripts": {}
+}
