@@ -5,11 +5,20 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadCatalog } from "../dist/memory/catalog.js";
-import { generateAll } from "../dist/memory/generate.js";
+import {
+  FILES_WITH_BLOCKS,
+  fillGeneratedBlocks,
+  generateAll,
+  skillBlocks,
+} from "../dist/memory/generate.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const check = process.argv.includes("--check");
-const files = generateAll(loadCatalog(join(root, "catalog")));
+const catalog = loadCatalog(join(root, "catalog"));
+const files = generateAll(catalog);
+for (const rel of FILES_WITH_BLOCKS) {
+  files.set(rel, fillGeneratedBlocks(readFileSync(join(root, rel), "utf8"), skillBlocks(catalog)));
+}
 
 const stale = [];
 for (const [rel, content] of files) {

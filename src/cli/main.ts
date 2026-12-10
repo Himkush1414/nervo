@@ -1,11 +1,12 @@
 import { errorMessage, isNervoError } from "../core/errors.js";
 import { packageInfo } from "../core/pkg.js";
+import { hookCommand } from "./commands/hook.js";
 import { lintCommand } from "./commands/lint.js";
 import { rulesCommand, UsageError } from "./commands/rules.js";
 import type { Command } from "./commands/types.js";
 import { EXIT, type Io, paint } from "./io.js";
 
-const commands: Command[] = [lintCommand, rulesCommand];
+const commands: Command[] = [lintCommand, rulesCommand, hookCommand];
 
 function help(io: Io): void {
   io.out(`${paint(io, "bold", "nervo")}: design rules and a nerve map for building websites and apps with Claude Code

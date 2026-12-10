@@ -1,0 +1,5 @@
+#!/bin/sh
+# Puts `nervo` on the Bash tool's PATH while the Claude Code plugin is enabled.
+# (Plugins add their bin/ folder to PATH.) Runs the built CLI next to it.
+here="$(cd "$(dirname "$0")/.." && pwd)"
+exec node "$here/dist/cli/index.js" "$@"

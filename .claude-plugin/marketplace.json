@@ -1,0 +1,14 @@
+{
+  "name": "nervo",
+  "owner": { "name": "Himkush1414", "url": "https://github.com/Himkush1414" },
+  "description": "Nervo: design rules and checks for building websites and apps with Claude Code.",
+  "plugins": [
+    {
+      "name": "nervo",
+      "description": "Design rules, a linter that checks UI after every edit, and a floor gate before Claude finishes.",
+      "category": "design",
+      "tags": ["design", "accessibility", "lint"],
+      "source": { "source": "github", "repo": "Himkush1414/nervo", "ref": "release" }
+    }
+  ]
+}
