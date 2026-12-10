@@ -18,7 +18,7 @@ describe("generated files", () => {
 
   it("keep every skill reference within the 2,500-token context budget", () => {
     const over = [...files]
-      .filter(([rel]) => rel.startsWith("skills/nervo/references/"))
+      .filter(([rel]) => rel.startsWith("skills/nervo-design/references/"))
       .map(([rel, content]) => [rel, estimateTokens(content)] as const)
       .filter(([, tokens]) => tokens > 2500);
     expect(over).toEqual([]);
