@@ -2,3 +2,6 @@
 .env.*
 private/
 node_modules/
+dist/
+coverage/
+.nervo/

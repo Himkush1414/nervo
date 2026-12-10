@@ -13,7 +13,15 @@
   "bugs": {
     "url": "https://github.com/Himkush1414/nervo/issues"
   },
-  "keywords": ["claude-code", "design", "design-system", "accessibility", "linter", "mcp", "plugin"],
+  "keywords": [
+    "claude-code",
+    "design",
+    "design-system",
+    "accessibility",
+    "linter",
+    "mcp",
+    "plugin"
+  ],
   "engines": {
     "node": ">=22"
   },
@@ -23,6 +31,24 @@
   "exports": {
     ".": "./dist/index.js"
   },
-  "files": ["dist", "catalog", "skills", "hooks", "scaffolds", "schemas", ".claude-plugin", ".mcp.json", "LICENSE", "README.md"],
-  "scripts": {}
+  "files": [
+    "dist",
+    "catalog",
+    "skills",
+    "hooks",
+    "scaffolds",
+    "schemas",
+    ".claude-plugin",
+    ".mcp.json",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "build": "tsc -p ."
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^7.0.2"
+  }
 }
