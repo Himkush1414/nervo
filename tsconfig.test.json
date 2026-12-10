@@ -5,6 +5,12 @@
     "rootDir": ".",
     "declaration": false
   },
-  "include": ["src", "test", "vitest.config.ts", "viewer/src/scheduler.ts"],
+  "include": [
+    "src",
+    "test",
+    "vitest.config.ts",
+    "viewer/src/scheduler.ts",
+    "viewer/src/anatomy.ts"
+  ],
   "exclude": []
 }
