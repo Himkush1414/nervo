@@ -1,0 +1,40 @@
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "{{name}}",
+  description: "Say in one sentence what this app does.",
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <body className="min-h-screen bg-background text-text">
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:bg-background focus:px-4 focus:py-2"
+        >
+          Skip to content
+        </a>
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border px-6 py-4">
+          <a href="/" className="font-bold text-text no-underline">
+            {{name}}
+          </a>
+          <nav aria-label="Main">
+            <ul className="flex flex-wrap gap-4">
+              <li>
+                <a href="#how" className="inline-block min-h-11 px-2 py-3 text-primary">
+                  How it works
+                </a>
+              </li>
+            </ul>
+          </nav>
+        </header>
+        <main id="main" className="mx-auto max-w-prose px-6">
+          {children}
+        </main>
+      </body>
+    </html>
+  );
+}
