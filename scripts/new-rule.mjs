@@ -4,7 +4,18 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const AREAS = ["a11y", "motion", "typography", "color", "tokens", "effects", "layout", "content", "states", "performance"];
+const AREAS = [
+  "a11y",
+  "motion",
+  "typography",
+  "color",
+  "tokens",
+  "effects",
+  "layout",
+  "content",
+  "states",
+  "performance",
+];
 const [area, id, ext = "css"] = process.argv.slice(2);
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "catalog");
 
@@ -12,8 +23,10 @@ function fail(msg) {
   console.error(msg);
   process.exit(1);
 }
-if (!AREAS.includes(area ?? "")) fail(`Usage: new-rule <area> <id> [css|html]\nAreas: ${AREAS.join(", ")}`);
-if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)+$/.test(id ?? "")) fail("The id must be kebab-case with at least two words.");
+if (!AREAS.includes(area ?? ""))
+  fail(`Usage: new-rule <area> <id> [css|html]\nAreas: ${AREAS.join(", ")}`);
+if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)+$/.test(id ?? ""))
+  fail("The id must be kebab-case with at least two words.");
 if (!["css", "html"].includes(ext)) fail("Fixture type must be css or html.");
 
 const yamlPath = join(root, "rules", area, `${id}.yaml`);
@@ -47,7 +60,8 @@ examples:
 since: 0.1.0
 status: experimental
 `,
-  [join(root, "fixtures", id, `bad.${ext}`)]: `${comment("nervo-expect: 1")}\n${comment("TODO code that breaks the rule")}\n`,
+  [join(root, "fixtures", id, `bad.${ext}`)]:
+    `${comment("nervo-expect: 1")}\n${comment("TODO code that breaks the rule")}\n`,
   [join(root, "fixtures", id, `good.${ext}`)]: `${comment("TODO code that follows the rule")}\n`,
 };
 for (const [path, body] of Object.entries(files)) {
