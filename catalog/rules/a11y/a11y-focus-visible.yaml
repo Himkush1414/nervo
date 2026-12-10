@@ -1,0 +1,33 @@
+id: a11y-focus-visible
+title: Keyboard focus is always visible
+area: a11y
+severity: floor
+modes: [all]
+why: >
+  Keyboard and switch users move through a page by focus. If the focus ring is
+  removed, they lose their place and can't tell what Enter will do. Removing the
+  default outline for looks is one of the most common accessibility bugs.
+do:
+  - Keep the browser focus outline, or replace it with a clearly visible style under :focus-visible.
+  - Make the focus style contrast with both the control and the page behind it.
+dont:
+  - Write outline none on focus without a visible replacement.
+  - Use the Tailwind outline-none utility without a focus-visible ring or outline.
+check:
+  kind: static
+  impl: focus-visible
+sources:
+  - title: "WCAG 2.2 Understanding SC 2.4.7: Focus Visible"
+    url: https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html
+    checked: 2026-12-10
+  - title: "WCAG 2.2 Understanding SC 2.4.11: Focus Not Obscured (Minimum)"
+    url: https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html
+    checked: 2026-12-10
+  - title: "MDN: :focus-visible"
+    url: https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Selectors/:focus-visible
+    checked: 2026-12-10
+examples:
+  bad: fixtures/a11y-focus-visible/bad.css
+  good: fixtures/a11y-focus-visible/good.css
+since: 0.1.0
+status: active

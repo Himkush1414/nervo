@@ -1,0 +1,30 @@
+id: a11y-label-inputs
+title: Form fields have real labels
+area: a11y
+severity: floor
+modes: [all]
+why: >
+  A label tells screen reader users what a field is for, and makes the label
+  clickable for everyone. Placeholder text disappears as soon as someone types,
+  is often too faint, and isn't announced reliably.
+do:
+  - Connect every input, select and textarea to a label element, or give it aria-label or aria-labelledby.
+  - Keep the label visible while the person types.
+dont:
+  - Use placeholder text as the only label.
+  - Put a text next to a field without linking it to the field.
+check:
+  kind: static
+  impl: label-inputs
+sources:
+  - title: "WCAG 2.2 Understanding SC 3.3.2: Labels or Instructions"
+    url: https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html
+    checked: 2026-12-10
+  - title: "WCAG 2.2 Understanding SC 1.3.1: Info and Relationships"
+    url: https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html
+    checked: 2026-12-10
+examples:
+  bad: fixtures/a11y-label-inputs/bad.html
+  good: fixtures/a11y-label-inputs/good.html
+since: 0.1.0
+status: active

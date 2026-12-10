@@ -44,7 +44,7 @@
     "README.md"
   ],
   "scripts": {
-    "typecheck": "tsc --noEmit -p .",
+    "typecheck": "tsc --noEmit -p . && tsc -p tsconfig.test.json",
     "build": "tsc -p . && node scripts/build-catalog.mjs",
     "lint": "biome check .",
     "format": "biome check --write .",

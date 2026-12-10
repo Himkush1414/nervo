@@ -1,0 +1,17 @@
+/* nervo-expect: 2 */
+.muted {
+  color: #aaaaaa;
+  background-color: #ffffff;
+}
+
+.badge {
+  color: #ffffff;
+  background: #ffcc00;
+}
+
+/* Large text may use 3:1. #949494 on white is about 3.03:1, so this is not a finding. */
+.hero-title {
+  font-size: 32px;
+  color: #949494;
+  background-color: #ffffff;
+}

@@ -1,0 +1,28 @@
+id: a11y-contrast-ui
+title: Controls and their borders are visible
+area: a11y
+severity: floor
+modes: [all]
+why: >
+  If the edge of an input or the outline of a button is too faint, people can't
+  find the control at all. Text contrast alone isn't enough when the shape that
+  says "you can type here" disappears.
+do:
+  - Give the border, fill or icon that identifies a control a 3:1 contrast against the colours next to it.
+  - Make focus and selected states at least as visible as the resting state.
+dont:
+  - Use a pale grey hairline as the only sign that a field exists.
+  - Rely on a subtle background tint to mark a control.
+check:
+  kind: static
+  impl: contrast-ui
+  params: { min: 3 }
+sources:
+  - title: "WCAG 2.2 Understanding SC 1.4.11: Non-text Contrast"
+    url: https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html
+    checked: 2026-12-10
+examples:
+  bad: fixtures/a11y-contrast-ui/bad.css
+  good: fixtures/a11y-contrast-ui/good.css
+since: 0.1.0
+status: active

@@ -1,0 +1,10 @@
+.icon-button {
+  width: 16px;
+  height: 16px;
+  padding: 4px;
+}
+
+button.close {
+  min-height: 44px;
+  min-width: 44px;
+}

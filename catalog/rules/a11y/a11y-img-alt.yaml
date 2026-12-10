@@ -1,0 +1,29 @@
+id: a11y-img-alt
+title: Every image has a text alternative
+area: a11y
+severity: floor
+modes: [all]
+why: >
+  Screen readers can't see pictures. Without alt text they read the file name or
+  skip the image, so the information or the link it carries is lost.
+do:
+  - Describe what an informative image shows or does in its alt attribute.
+  - Use an empty alt for purely decorative images so screen readers skip them.
+  - For an image inside a link, describe where the link goes.
+dont:
+  - Leave out the alt attribute.
+  - Use the file name, or words like "image" or "photo", as the alt text.
+check:
+  kind: static
+  impl: img-alt
+  judge:
+    - Each alt text says what the image means here, not just what it looks like.
+sources:
+  - title: "WCAG 2.2 Understanding SC 1.1.1: Non-text Content"
+    url: https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html
+    checked: 2026-12-10
+examples:
+  bad: fixtures/a11y-img-alt/bad.html
+  good: fixtures/a11y-img-alt/good.html
+since: 0.1.0
+status: active
