@@ -226,6 +226,43 @@ export function generateAll(catalog: Catalog): Map<string, string> {
   return out;
 }
 
+const BLOCK = /<!-- nervo:generated:start ([a-z-]+) -->\n[\s\S]*?<!-- nervo:generated:end -->/g;
+
+/**
+ * Rewrites only the text between `<!-- nervo:generated:start <name> -->` and
+ * `<!-- nervo:generated:end -->` markers in a hand-written file. Throws if a
+ * marker names a block we don't generate, so typos can't go unnoticed.
+ */
+export function fillGeneratedBlocks(text: string, blocks: Record<string, string>): string {
+  return text.replace(BLOCK, (_match, name: string) => {
+    const body = blocks[name];
+    if (body === undefined) throw new Error(`Unknown generated block "${name}"`);
+    return `<!-- nervo:generated:start ${name} -->\n${body}\n<!-- nervo:generated:end -->`;
+  });
+}
+
+/** The generated parts of skills/nervo-design/SKILL.md. */
+export function skillBlocks(catalog: Catalog): Record<string, string> {
+  const list = (sev: Rule["severity"]) =>
+    catalog.rules
+      .filter((r) => r.severity === sev)
+      .sort(byAreaThenSeverity)
+      .map((r) => `- ${r.title} (\`${r.id}\`)`)
+      .join("\n");
+  const refs = AREAS.filter((a) => catalog.rules.some((r) => r.area === a)).map((a) => {
+    const n = catalog.rules.filter((r) => r.area === a).length;
+    return `- \`references/${a}.md\`: ${AREA_TITLE[a].toLowerCase()} (${n} rule${n === 1 ? "" : "s"})`;
+  });
+  refs.push(
+    `- \`references/patterns.md\`: ${catalog.patterns.length} page and component patterns`,
+    "- `references/checklist.md`: the review checklist",
+  );
+  return { floor: list("floor"), reflex: list("reflex"), references: refs.join("\n") };
+}
+
+/** Hand-written files with generated blocks, keyed by repo-relative path. */
+export const FILES_WITH_BLOCKS = ["skills/nervo-design/SKILL.md"] as const;
+
 /** Rough token estimate used for context budgets (characters / 4). */
 export function estimateTokens(text: string): number {
   return Math.ceil(text.length / 4);
