@@ -1,0 +1,16 @@
+id: footer-useful-links
+title: Footer that people actually use
+modes: [persuade, read]
+problem: >
+  Footers are where people look for contact details, legal pages and the things
+  they couldn't find in the header, yet many footers are a dense wall of links.
+solution: >
+  Group links under a few plain headings, put contact and support first, and
+  include the legal and accessibility pages. Keep the text at body size with
+  enough contrast.
+structure: [link-groups, contact, legal, language-switch]
+rules: [a11y-contrast-text, a11y-target-size, content-action-labels, type-min-body-size]
+avoid:
+  - Tiny grey footer text.
+  - Social icons without accessible names.
+status: core

@@ -1,0 +1,17 @@
+id: docs-reading-column
+title: Documentation page built around a reading column
+modes: [read]
+problem: >
+  Long technical pages are tiring when lines run across the whole screen, the
+  navigation scrolls away and there is no way to see where you are.
+solution: >
+  Hold the text to a column of about 65 characters, keep site navigation on one
+  side and an outline of the current page on the other on wide screens, and let
+  both collapse into menus on narrow screens. Code blocks scroll inside
+  themselves instead of widening the page.
+structure: [site-nav, reading-column, page-outline, code-block, prev-next]
+rules: [type-line-length, type-min-body-size, a11y-heading-order, layout-no-horizontal-scroll]
+avoid:
+  - Body text below 16px to fit more on screen.
+  - Code blocks that push the whole page sideways.
+status: core

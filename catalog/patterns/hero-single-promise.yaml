@@ -1,0 +1,20 @@
+id: hero-single-promise
+title: Hero with one promise and one action
+modes: [persuade]
+problem: >
+  Visitors decide within seconds whether a page is for them. A hero that lists
+  features, slogans and three buttons makes them work out the point themselves.
+solution: >
+  State the outcome the visitor gets in one headline, support it with one
+  sentence that says who it is for and how, and offer one primary action. Put
+  real proof, such as a named customer or a screenshot of the product, right
+  below.
+structure: [headline, supporting-line, primary-action, secondary-link, proof]
+tokens:
+  type.headline: "{type.step.5}"
+  space.section: "{space.16}"
+rules: [layout-one-primary-action, content-no-invented-facts, a11y-contrast-text, type-line-length]
+avoid:
+  - Abstract headlines that could describe any product.
+  - Placeholder proof such as invented logos or customer counts.
+status: core

@@ -1,0 +1,17 @@
+id: pricing-honest-tiers
+title: Pricing tiers people can compare honestly
+modes: [persuade, operate]
+problem: >
+  Pricing pages often hide limits, invent urgency or make the expensive plan
+  look like the only sensible choice. People notice, lose trust and leave to
+  compare elsewhere.
+solution: >
+  Show two to four plans side by side with the same rows in the same order.
+  Name the limits plainly, show the price with its billing period, and mark at
+  most one plan as recommended with the reason why.
+structure: [plan-columns, price-with-period, limits-list, plan-action, comparison-table, faq]
+rules: [content-no-invented-facts, layout-one-primary-action, color-not-only-signal, content-action-labels]
+avoid:
+  - Fake countdown timers or "only 3 left" messages.
+  - Prices without the billing period or currency.
+status: core

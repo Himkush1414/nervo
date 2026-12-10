@@ -1,0 +1,16 @@
+id: form-inline-validation
+title: Form that validates when it helps, not while typing
+modes: [operate]
+problem: >
+  Forms that shout errors on the first keystroke feel hostile, and forms that
+  only check on submit send people hunting for what went wrong.
+solution: >
+  Keep labels above fields and visible at all times. Check a field when the
+  person leaves it, show the message next to the field in words with an icon,
+  and on submit move focus to a summary that links to each problem.
+structure: [label, field, hint, inline-error, error-summary, submit]
+rules: [a11y-label-inputs, color-not-only-signal, a11y-focus-visible, a11y-target-size, content-action-labels]
+avoid:
+  - Placeholder text used as the label.
+  - Errors shown only by a red border.
+status: core
