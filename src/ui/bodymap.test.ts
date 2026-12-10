@@ -21,6 +21,22 @@ describe("body map", () => {
       expect(e.id).toBe(`${e.from}>${e.to}`);
     }
   });
+
+  it("routes every nerve on the body, from the sending organ to the receiving one", () => {
+    const at = new Map(ORGANS.map((o) => [o.id, [o.x, o.y]]));
+    for (const e of EDGES) {
+      expect(e.via.length, e.id).toBeGreaterThanOrEqual(3);
+      expect(e.via[0], e.id).toEqual(at.get(e.from));
+      expect(e.via.at(-1), e.id).toEqual(at.get(e.to));
+      for (const [x, y] of e.via) {
+        expect(x > 0 && x < 1000 && y > 0 && y < 720, `${e.id} ${x},${y}`).toBe(true);
+      }
+    }
+    for (const o of ORGANS) {
+      expect([-1, 1]).toContain(o.side);
+      expect(o.ly > 20 && o.ly < 700).toBe(true);
+    }
+  });
 });
 
 describe("SignalRouter", () => {

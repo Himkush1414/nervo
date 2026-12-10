@@ -82,7 +82,8 @@ Open the address it prints (`http://127.0.0.1:…`). You'll see Claude Code, the
 the linter and the MCP server light up as signals travel between them. It runs only on
 your computer.
 
-- **Click an organ** (or focus it and press Enter) to open its **Organ file**: what it does, its health, the nerves it uses, and its recent events.
+- The map is a drawn nervous system: each organ sits where its job lives in the body (the hooks in the hand, the linter in the spinal cord), and signals travel along real nerve routes.
+- **Click an organ** (or focus it and press Enter) to zoom to it and open its **Organ file**: what it does, its health, the nerves it uses, and its recent events.
 - **Ctrl K** (⌘ K on a Mac) or **/** opens search, over organs, nerves, views and actions. Picking a nerve shows only its signals.
 - The **Nervo Lens** panel hides or shows signal directions, labels and motion, and answers questions like "What needs attention?" from the signals on screen.
 - The **time strip** at the bottom shows signals per minute over the last 30 minutes.

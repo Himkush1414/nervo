@@ -124,7 +124,7 @@ describe("viewer shell", () => {
     expect(ask("Which organ is busiest?")).toMatch(/^Reflexes, .*: 3 of 6 signals/);
   });
 
-  it("opens an organ file from the map by keyboard, and Esc returns focus", () => {
+  it("opens an organ file from the map by keyboard, glides to it, and Esc returns focus", async () => {
     const organ = document.querySelector<SVGGElement>('.organ[data-id="thalamus.mcp"]');
     organ?.focus();
     organ?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
@@ -132,9 +132,18 @@ describe("viewer shell", () => {
     expect($("drawer-title").textContent).toBe("Thalamus");
     expect(document.activeElement).toBe($("drawer-title"));
     expect($("drawer-body").textContent).toContain("mcp.call");
+    const viewBox = () => document.getElementById("map")?.getAttribute("viewBox");
+    await new Promise((r) => setTimeout(r, 700));
+    const [x, y, w, h] = (viewBox() ?? "").split(" ").map(Number);
+    expect(w).toBeCloseTo(620);
+    expect(h).toBeCloseTo(446.4);
+    expect(x).toBeGreaterThanOrEqual(0);
+    expect(y).toBeGreaterThanOrEqual(0);
     key("Escape");
     expect($("drawer").hidden).toBe(true);
     expect(document.activeElement).toBe(organ);
+    await new Promise((r) => setTimeout(r, 700));
+    expect(viewBox()).toBe("0.0 0.0 1000.0 720.0");
   });
 
   it("Ctrl+K search finds organs, nerves and actions, with arrow keys and Enter", () => {

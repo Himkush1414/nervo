@@ -268,6 +268,7 @@ kbd {
 
 /* Stage */
 .stage-bar {
+  grid-row: 1;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -288,6 +289,7 @@ kbd {
 }
 
 .banner {
+  grid-row: 2;
   margin: 0;
   padding: var(--space-2) var(--space-5);
   border-bottom: 1px solid var(--health-amber);
@@ -295,6 +297,7 @@ kbd {
 }
 
 .views {
+  grid-row: 3;
   position: relative;
   min-height: 0;
   overflow: auto;
@@ -321,20 +324,44 @@ kbd {
   min-height: 320px;
 }
 
-.body-shape {
+/* Procedural anatomy (decorative) */
+.anatomy-nerves {
   fill: none;
-  stroke: var(--line);
-  stroke-width: 1.5;
+  stroke: var(--text);
+  stroke-linecap: round;
 }
 
-.spine {
-  stroke: var(--muted);
-  stroke-width: 2;
+.anatomy-cord {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2.4;
+}
+
+.anatomy-cord-glow {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 6;
+  stroke-opacity: 0.18;
+}
+
+.anatomy-sulci {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 0.7;
+  stroke-opacity: 0.22;
+}
+
+.anatomy-points {
+  fill: var(--text);
+}
+
+.anatomy-lit {
+  fill: var(--accent);
 }
 
 .edge {
   fill: none;
-  stroke-width: 1.5;
+  stroke-width: 2;
 }
 
 .edge--afferent {
@@ -377,6 +404,16 @@ kbd {
   stroke-width: 2;
 }
 
+.organ-hit {
+  fill: transparent;
+}
+
+.organ-leader {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+
 .organ.is-selected .organ-ring {
   stroke-width: 4;
 }
@@ -394,7 +431,7 @@ kbd {
 }
 
 .organ-label {
-  fill: var(--text);
+  fill: var(--accent);
   font-size: 15px;
   font-weight: 600;
   letter-spacing: 2px;
@@ -406,8 +443,8 @@ kbd {
   font-size: 14px;
 }
 
-.map.no-labels .organ-label,
-.map.no-labels .organ-sub {
+.map.no-labels .organ-callout,
+.map.no-labels .organ-hit {
   display: none;
 }
 
@@ -546,6 +583,7 @@ kbd {
 
 /* Time strip */
 .strip {
+  grid-row: 4;
   padding: var(--space-3) var(--space-5);
   border-top: 1px solid var(--line);
 }
