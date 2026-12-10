@@ -13,26 +13,7 @@ const catalog = compileCatalog(loadCatalog(root));
 const staticRules = catalog.rules.filter((r) => r.check.kind === "static");
 
 /** Check implementations not written yet. Shrinks to empty as M3 lands. */
-const PENDING = new Set<string>([
-  "contrast-text",
-  "contrast-ui",
-  "focus-visible",
-  "target-size",
-  "reduced-motion",
-  "infinite-animation",
-  "duration-range",
-  "line-length",
-  "min-body-size",
-  "type-scale",
-  "font-families",
-  "hardcoded-color",
-  "dtcg-valid",
-  "space-scale",
-  "gradient-text",
-  "decorative-glow",
-  "interactive-states",
-  "font-display",
-]);
+const PENDING = new Set<string>([]);
 
 function implOf(rule: (typeof staticRules)[number]): string {
   return rule.check.kind === "static" ? rule.check.impl : "";
