@@ -51,7 +51,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check:secrets": "bash scripts/precommit-check.sh",
-    "verify": "npm run lint && npm run typecheck && npm test -- --coverage && npm run build"
+    "verify": "npm run lint && npm run typecheck && npm test -- --coverage && npm run build",
+    "gen": "tsc -p . && node scripts/gen.mjs",
+    "gen:check": "tsc -p . && node scripts/gen.mjs --check",
+    "new-rule": "node scripts/new-rule.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
