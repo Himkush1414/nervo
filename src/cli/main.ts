@@ -4,11 +4,19 @@ import { hookCommand } from "./commands/hook.js";
 import { initCommand } from "./commands/init.js";
 import { lintCommand } from "./commands/lint.js";
 import { mcpCommand } from "./commands/mcp.js";
+import { newCommand } from "./commands/new.js";
 import { rulesCommand, UsageError } from "./commands/rules.js";
 import type { Command } from "./commands/types.js";
 import { EXIT, type Io, paint } from "./io.js";
 
-const commands: Command[] = [initCommand, lintCommand, rulesCommand, mcpCommand, hookCommand];
+const commands: Command[] = [
+  initCommand,
+  newCommand,
+  lintCommand,
+  rulesCommand,
+  mcpCommand,
+  hookCommand,
+];
 
 function help(io: Io): void {
   io.out(`${paint(io, "bold", "nervo")}: design rules and a nerve map for building websites and apps with Claude Code
