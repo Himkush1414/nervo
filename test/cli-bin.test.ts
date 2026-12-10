@@ -1,12 +1,8 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 const bin = resolve("dist/cli/index.js");
-
-beforeAll(() => {
-  execFileSync("npm", ["run", "-s", "build"], { stdio: "ignore" });
-}, 120_000);
 
 describe("built nervo binary", () => {
   it("runs --version and rules from dist with the prebuilt catalog", () => {

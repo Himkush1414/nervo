@@ -1,14 +1,10 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 const bin = resolve("dist/cli/index.js");
-
-beforeAll(() => {
-  execFileSync("npm", ["run", "-s", "build"], { stdio: "ignore" });
-}, 120_000);
 
 describe("lint performance", () => {
   it("lints a 500-line CSS file and a 500-line TSX file end to end in under 1.5 s each", () => {
