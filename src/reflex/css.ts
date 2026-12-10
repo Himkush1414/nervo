@@ -154,7 +154,10 @@ export function parseCss(
     const c = m[i];
     if (c === "{") {
       const prelude = m.slice(segStart, i).trim();
-      const preludeText = text.slice(segStart, i).trim();
+      const preludeText = text
+        .slice(segStart, i)
+        .replace(/\/\*[\s\S]*?\*\//g, " ")
+        .trim();
       const lead =
         segStart + (m.slice(segStart, i).length - m.slice(segStart, i).trimStart().length);
       const inKeyframes = stack.some((f) => f.keyframes);
