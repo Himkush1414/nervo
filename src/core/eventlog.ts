@@ -12,6 +12,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { errorMessage, NervoError } from "./errors.js";
+import { withFileLock } from "./lock.js";
 import { resolveInsideProject } from "./paths.js";
 import { type Signal, signalSchema } from "./signal.js";
 
@@ -32,9 +33,9 @@ export function eventLogPath(projectRoot: string): string {
 
 /**
  * Appends signals as JSON lines. Several processes (hooks, CLI, MCP server)
- * write to the same file; each signal is one small append, so lines don't
- * interleave in practice. Rotation renames files, so a reader that tails by
- * byte offset must restart when the file shrinks.
+ * write to the same file, so each append and rotation runs under a lock file:
+ * plain O_APPEND is not atomic on every filesystem (Windows drives under WSL
+ * lose lines). Rotation renames files; readers detect it by inode.
  */
 export class EventLogWriter {
   readonly path: string;
@@ -51,8 +52,10 @@ export class EventLogWriter {
     const line = `${JSON.stringify(signal)}\n`;
     try {
       mkdirSync(dirname(this.path), { recursive: true });
-      this.#rotateIfNeeded(Buffer.byteLength(line));
-      appendFileSync(this.path, line, { encoding: "utf8", mode: 0o600 });
+      withFileLock(this.path, () => {
+        this.#rotateIfNeeded(Buffer.byteLength(line));
+        appendFileSync(this.path, line, { encoding: "utf8", mode: 0o600 });
+      });
     } catch (e) {
       throw new NervoError("IO_ERROR", `Could not write the event log: ${errorMessage(e)}`, {}, e);
     }
