@@ -146,7 +146,7 @@ export function rulesIndex(rules: Rule[]): string {
   return lines.join("\n");
 }
 
-/** skills/nervo/references/<area>.md: compact rules for Claude, one file per area. */
+/** skills/nervo-design/references/<area>.md: compact rules for Claude, one file per area. */
 export function skillReference(area: Area, rules: Rule[]): string {
   const inArea = rules.filter((r) => r.area === area).sort(byAreaThenSeverity);
   const lines = [GENERATED_BANNER, "", `# ${AREA_TITLE[area]} rules`, ""];
@@ -164,7 +164,7 @@ export function skillReference(area: Area, rules: Rule[]): string {
   return lines.join("\n");
 }
 
-/** skills/nervo/references/patterns.md: all patterns, compact. */
+/** skills/nervo-design/references/patterns.md: all patterns, compact. */
 export function patternsReference(patterns: Pattern[]): string {
   const lines = [GENERATED_BANNER, "", "# Patterns", ""];
   for (const p of [...patterns].sort((a, b) => a.id.localeCompare(b.id))) {
@@ -177,7 +177,7 @@ export function patternsReference(patterns: Pattern[]): string {
   return lines.join("\n");
 }
 
-/** skills/nervo/references/checklist.md: what to check by eye before calling work done. */
+/** skills/nervo-design/references/checklist.md: what to check by eye before calling work done. */
 export function reviewChecklist(rules: Rule[]): string {
   const lines = [
     GENERATED_BANNER,
@@ -215,11 +215,11 @@ export function generateAll(catalog: Catalog): Map<string, string> {
   out.set("docs/rules/README.md", rulesIndex(catalog.rules));
   for (const area of AREAS) {
     if (catalog.rules.some((r) => r.area === area)) {
-      out.set(`skills/nervo/references/${area}.md`, skillReference(area, catalog.rules));
+      out.set(`skills/nervo-design/references/${area}.md`, skillReference(area, catalog.rules));
     }
   }
-  out.set("skills/nervo/references/patterns.md", patternsReference(catalog.patterns));
-  out.set("skills/nervo/references/checklist.md", reviewChecklist(catalog.rules));
+  out.set("skills/nervo-design/references/patterns.md", patternsReference(catalog.patterns));
+  out.set("skills/nervo-design/references/checklist.md", reviewChecklist(catalog.rules));
   for (const [name, schema] of Object.entries(jsonSchemas())) {
     out.set(`schemas/${name}`, `${JSON.stringify(schema, null, 2)}\n`);
   }
