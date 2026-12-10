@@ -1,0 +1,8 @@
+/* nervo-expect: 2 */
+.card {
+  box-shadow: 0 0 40px rgba(124, 58, 237, 0.6);
+}
+
+.title {
+  text-shadow: 0 0 12px #22d3ee;
+}

@@ -1,0 +1,14 @@
+:root {
+  --color-ink: #1a1a1f;
+  --color-accent: #1c4dd9;
+}
+
+.button {
+  color: var(--color-ink);
+  background: var(--color-accent);
+}
+
+.overlay {
+  background: transparent;
+  border-color: currentColor;
+}
