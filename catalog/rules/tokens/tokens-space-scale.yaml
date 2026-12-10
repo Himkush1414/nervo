@@ -1,0 +1,22 @@
+id: tokens-space-scale
+title: Spacing comes from the spacing scale
+area: tokens
+severity: reflex
+modes: [all]
+why: >
+  Consistent steps between elements create rhythm and make a layout feel
+  deliberate. Odd values like 13px or 27px are a sign of nudging by eye, and
+  they add up to a page that looks slightly off everywhere.
+do:
+  - Use the spacing tokens, or values from the project's spacing scale, for margin, padding and gap.
+  - Add a step to the scale if a new distance is needed in many places.
+dont:
+  - Fine-tune spacing with one-off pixel values.
+check:
+  kind: static
+  impl: space-scale
+examples:
+  bad: fixtures/tokens-space-scale/bad.css
+  good: fixtures/tokens-space-scale/good.css
+since: 0.1.0
+status: active

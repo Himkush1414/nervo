@@ -1,0 +1,9 @@
+/* nervo-expect: 3 */
+.card {
+  padding: 13px;
+  margin-bottom: 27px;
+}
+
+.stack {
+  gap: 10px;
+}

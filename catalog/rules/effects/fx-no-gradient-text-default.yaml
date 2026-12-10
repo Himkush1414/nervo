@@ -1,0 +1,22 @@
+id: fx-no-gradient-text-default
+title: Gradient text only with a stated reason
+area: effects
+severity: reflex
+modes: [all]
+why: >
+  Text filled with a gradient changes contrast along its length, so part of it
+  is often too faint, and contrast checkers can't measure it. It has also become
+  a stock look that makes a page feel generated rather than designed.
+do:
+  - Use a solid text colour with measured contrast.
+  - If gradient text really serves the brand, keep it to a large display word and record why with a waiver.
+dont:
+  - Fill headings or body text with a gradient by default.
+check:
+  kind: static
+  impl: gradient-text
+examples:
+  bad: fixtures/fx-no-gradient-text-default/bad.css
+  good: fixtures/fx-no-gradient-text-default/good.css
+since: 0.1.0
+status: active

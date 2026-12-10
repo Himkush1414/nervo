@@ -1,0 +1,23 @@
+{
+  "$description": "Example project tokens",
+  "color": {
+    "$type": "color",
+    "brand": { "$value": { "colorSpace": "srgb", "components": [0.11, 0.3, 0.85], "hex": "#1c4dd9" } },
+    "white": { "$value": { "colorSpace": "hsl", "components": ["none", 0, 100], "alpha": 1 } },
+    "link": { "$value": "{color.brand}" }
+  },
+  "space": {
+    "$type": "dimension",
+    "0": { "$value": { "value": 0, "unit": "px" } },
+    "4": { "$value": { "value": 1, "unit": "rem" } }
+  },
+  "font": {
+    "body": { "$type": "fontFamily", "$value": ["Inter", "system-ui", "sans-serif"] },
+    "bold": { "$type": "fontWeight", "$value": "bold" },
+    "leading": { "$type": "number", "$value": 1.5 }
+  },
+  "motion": {
+    "fast": { "$type": "duration", "$value": { "value": 150, "unit": "ms" } },
+    "ease": { "$type": "cubicBezier", "$value": [0.2, 0, 0, 1] }
+  }
+}

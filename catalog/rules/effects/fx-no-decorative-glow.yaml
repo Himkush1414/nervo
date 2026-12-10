@@ -1,0 +1,22 @@
+id: fx-no-decorative-glow
+title: No coloured glow as decoration
+area: effects
+severity: reflex
+modes: [all]
+why: >
+  Shadows tell the eye where light comes from and what sits above what. A
+  coloured halo with no offset implies no light source, adds blur that lowers
+  contrast at the edges, and has become a default look of auto-generated pages.
+do:
+  - Use offset shadows in neutral colours to show depth.
+  - Use a coloured ring only for a real state such as focus.
+dont:
+  - Add zero-offset coloured glows around cards, buttons or text for decoration.
+check:
+  kind: static
+  impl: decorative-glow
+examples:
+  bad: fixtures/fx-no-decorative-glow/bad.css
+  good: fixtures/fx-no-decorative-glow/good.css
+since: 0.1.0
+status: active

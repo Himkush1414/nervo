@@ -1,0 +1,9 @@
+/* nervo-expect: 3 */
+.button {
+  color: #ffffff;
+  background: rgb(28 77 217);
+}
+
+.alert {
+  border-color: hsl(0 80% 45%);
+}

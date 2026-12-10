@@ -1,0 +1,12 @@
+{
+  "$description": "nervo-expect: 5",
+  "color": {
+    "brand": { "$type": "color", "$value": "#1c4dd9" },
+    "text.muted": { "$type": "color", "$value": { "colorSpace": "srgb", "components": [0.4, 0.4, 0.4] } }
+  },
+  "space": {
+    "4": { "$type": "dimension", "$value": "16px" },
+    "6": { "$type": "dimension", "$value": { "value": 24, "unit": "em" } }
+  },
+  "alias": { "$value": "{color.missing}" }
+}
