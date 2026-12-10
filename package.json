@@ -1,6 +1,6 @@
 {
   "name": "nervo-wns",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "World Nervous System: a package that gives Claude Code pro-level design patterns for building websites and apps.",
   "type": "module",
   "license": "MIT",
