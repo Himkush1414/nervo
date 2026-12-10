@@ -22,6 +22,14 @@ describe("Claude Code plugin files", () => {
     expect(plugin.license).toBe(pkg.license);
   });
 
+  it("declares the MCP server inline, running the packaged CLI", () => {
+    const plugin = json(".claude-plugin/plugin.json");
+    expect(plugin.mcpServers).toEqual({
+      nervo: { command: "node", args: [`\${CLAUDE_PLUGIN_ROOT}/${pkg.bin.nervo}`, "mcp"] },
+    });
+    expect(existsSync(join(root, ".mcp.json"))).toBe(false);
+  });
+
   it("the marketplace installs the plugin from the release branch", () => {
     const market = json(".claude-plugin/marketplace.json");
     expect(market.plugins).toEqual([
