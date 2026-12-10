@@ -1,3 +1,4 @@
+import { anatomy, type Dot, smooth } from "./anatomy.js";
 import { DotScheduler, easeOut, Ring } from "./scheduler.js";
 
 type Direction = "afferent" | "efferent" | "internal";
@@ -11,6 +12,8 @@ interface Organ {
   purpose: string;
   x: number;
   y: number;
+  side: -1 | 1;
+  ly: number;
 }
 interface Edge {
   id: string;
@@ -18,6 +21,8 @@ interface Edge {
   to: string;
   direction: Direction;
   nerves: string[];
+  /** Absent from servers older than v0.2. */
+  via?: [number, number][];
 }
 interface BodyMap {
   viewBox: number[];
@@ -131,16 +136,6 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // ---------- body map ----------
 
-function edgePath(a: Organ, b: Organ): string {
-  const mx = (a.x + b.x) / 2;
-  const my = (a.y + b.y) / 2;
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const len = Math.hypot(dx, dy) || 1;
-  const bend = 28; // two-way pairs curve apart instead of overlapping
-  return `M ${a.x} ${a.y} Q ${mx - (dy / len) * bend} ${my + (dx / len) * bend} ${b.x} ${b.y}`;
-}
-
 function glyph(color: Color): SVGElement {
   const g = svgEl("g", { class: "organ-glyph", "aria-hidden": "true" });
   const fill = `var(--health-${color})`;
@@ -165,57 +160,175 @@ function glyph(color: Color): SVGElement {
   return g;
 }
 
+/** The procedurally drawn body (decorative; the organs carry the meaning). */
+function anatomyLayer(): SVGGElement {
+  const body = anatomy(1414, 500);
+  const g = svgEl("g", { class: "anatomy", "aria-hidden": "true" });
+  const byStyle = new Map<string, string>();
+  for (const [d, w, o] of body.nerves)
+    byStyle.set(`${w}|${o}`, `${byStyle.get(`${w}|${o}`) ?? ""}${d}`);
+  const nerves = svgEl("g", { class: "anatomy-nerves" });
+  for (const [k, d] of byStyle) {
+    const [w, o] = k.split("|");
+    nerves.append(svgEl("path", { d, "stroke-width": w ?? 1, "stroke-opacity": o ?? 0.3 }));
+  }
+  for (const limb of [body.armL, body.armR, body.legL, body.legR]) {
+    nerves.append(
+      svgEl("path", { d: smooth(limb.slice(1)), "stroke-width": 1.4, "stroke-opacity": 0.8 }),
+    );
+  }
+  nerves.append(
+    svgEl("path", { d: "M500 150L500 188", "stroke-width": 3.2, "stroke-opacity": 0.9 }),
+  );
+  const cordD = smooth(body.cord);
+  g.append(
+    nerves,
+    svgEl("path", { class: "anatomy-cord-glow", d: cordD }),
+    svgEl("path", { class: "anatomy-cord", d: cordD }),
+    svgEl("path", { class: "anatomy-sulci", d: body.sulci.join("") }),
+  );
+  const dots = (pts: Dot[], cls: string, opacity?: number) => {
+    const group = svgEl("g", { class: cls, ...(opacity ? { "fill-opacity": opacity } : {}) });
+    for (const [x, y, r] of pts)
+      group.append(svgEl("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(2) }));
+    return group;
+  };
+  g.append(dots(body.dust, "anatomy-points", 0.5));
+  [0.3, 0.5, 0.72, 0.95].forEach((o, i) => {
+    g.append(dots(body.brain[i] ?? [], "anatomy-points", o));
+  });
+  g.append(dots(body.lit, "anatomy-lit"));
+  return g;
+}
+
+const LABEL_EDGE = { "-1": 330, "1": 670 } as const;
+
+function organGroup(o: Organ): SVGGElement {
+  const g = svgEl("g", {
+    class: "organ",
+    "data-id": o.id,
+    tabindex: 0,
+    role: "button",
+    "aria-haspopup": "dialog",
+  });
+  const edge = LABEL_EDGE[o.side];
+  const elbow = o.side < 0 ? Math.min(o.x - 24, edge + 40) : Math.max(o.x + 24, edge - 40);
+  const textX = edge + o.side * 10;
+  const anchor = o.side < 0 ? "end" : "start";
+  // A generous invisible hit area over the label makes it easy to click.
+  g.append(
+    svgEl("rect", {
+      class: "organ-hit",
+      x: o.side < 0 ? edge - 250 : edge,
+      y: o.ly - 26,
+      width: 250,
+      height: 50,
+    }),
+  );
+  const callout = svgEl("g", { class: "organ-callout" });
+  callout.append(
+    svgEl("polyline", {
+      class: "organ-leader",
+      points: `${o.x},${o.y} ${elbow},${o.ly} ${edge},${o.ly}`,
+    }),
+  );
+  const label = svgEl("text", {
+    class: "organ-label",
+    x: textX,
+    y: o.ly - 5,
+    "text-anchor": anchor,
+  });
+  label.textContent = o.biology;
+  const sub = svgEl("text", { class: "organ-sub", x: textX, y: o.ly + 15, "text-anchor": anchor });
+  sub.textContent = o.label;
+  callout.append(label, sub);
+  const marker = svgEl("g", { class: "organ-marker", transform: `translate(${o.x} ${o.y})` });
+  marker.append(svgEl("circle", { class: "organ-ring", r: 14 }));
+  g.append(callout, marker);
+  g.addEventListener("click", () => openOrgan(o.id, g));
+  g.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" || ev.key === " ") {
+      ev.preventDefault();
+      ev.stopPropagation();
+      openOrgan(o.id, g);
+    }
+  });
+  return g;
+}
+
 function renderMap(map: BodyMap): void {
   const svg = $<SVGSVGElement>("map");
-  svg.setAttribute("viewBox", map.viewBox.join(" "));
+  svg.setAttribute("viewBox", HOME.join(" "));
   const title = svg.querySelector("title");
   svg.replaceChildren(...(title ? [title] : []));
-  // Our own hairline body outline and spine. Decorative only.
-  svg.append(
-    svgEl("path", {
-      class: "body-shape",
-      "aria-hidden": "true",
-      d: "M500 10 a90 90 0 1 1 -0.1 0 Z M455 175 h90 v30 h-90 Z M380 205 h240 q60 0 80 60 l90 190 q10 30 -20 40 q-25 8 -40 -20 l-80 -160 v300 q0 60 -60 60 h-140 q-60 0 -60 -60 v-300 l-80 160 q-15 28 -40 20 q-30 -10 -20 -40 l90 -190 q20 -60 80 -60 Z",
-    }),
-    svgEl("line", { class: "spine", x1: 500, y1: 180, x2: 500, y2: 600, "aria-hidden": "true" }),
-  );
+  svg.append(anatomyLayer());
   const edgeLayer = svgEl("g", { "aria-hidden": "true" });
   for (const e of map.edges) {
     const a = organById(e.from);
     const b = organById(e.to);
-    if (!a || !b) continue;
-    const path = svgEl("path", { class: `edge edge--${e.direction}`, d: edgePath(a, b) });
+    const route =
+      e.via ??
+      (a && b
+        ? ([
+            [a.x, a.y],
+            [b.x, b.y],
+          ] as [number, number][])
+        : []);
+    const path = svgEl("path", { class: `edge edge--${e.direction}`, d: smooth(route) });
     edgeLayer.append(path);
     paths.set(e.id, { path, length: 0, direction: e.direction });
   }
   svg.append(edgeLayer, dotLayer);
-  for (const o of map.organs) {
-    const g = svgEl("g", {
-      class: "organ",
-      "data-id": o.id,
-      transform: `translate(${o.x} ${o.y})`,
-      tabindex: 0,
-      role: "button",
-      "aria-haspopup": "dialog",
-    });
-    g.append(svgEl("circle", { class: "organ-ring", r: 28 }));
-    const label = svgEl("text", { class: "organ-label", y: 52, "text-anchor": "middle" });
-    label.textContent = o.biology;
-    const sub = svgEl("text", { class: "organ-sub", y: 70, "text-anchor": "middle" });
-    sub.textContent = o.label;
-    g.append(label, sub);
-    g.addEventListener("click", () => openOrgan(o.id, g));
-    g.addEventListener("keydown", (ev) => {
-      if (ev.key === "Enter" || ev.key === " ") {
-        ev.preventDefault();
-        ev.stopPropagation();
-        openOrgan(o.id, g);
-      }
-    });
-    svg.append(g);
-  }
+  for (const o of map.organs) svg.append(organGroup(o));
   for (const p of paths.values()) p.length = p.path.getTotalLength();
   renderMini(map);
+}
+
+// ---------- camera: glide the view box to an organ and back ----------
+
+const HOME = [0, 0, 1000, 720];
+let viewBox = [...HOME];
+let glideFrame = 0;
+
+function setViewBox(vb: number[]): void {
+  viewBox = vb;
+  $<SVGSVGElement>("map").setAttribute("viewBox", vb.map((v) => v.toFixed(1)).join(" "));
+}
+
+let glideTimer: number | undefined;
+
+function glide(to: number[]): void {
+  cancelAnimationFrame(glideFrame);
+  window.clearTimeout(glideTimer);
+  if (!state.motion) {
+    setViewBox(to);
+    return;
+  }
+  const from = [...viewBox];
+  const start = performance.now();
+  const step = () => {
+    const t = Math.min(1, (performance.now() - start) / 450);
+    const k = easeOut(t);
+    setViewBox(from.map((v, i) => v + ((to[i] ?? v) - v) * k));
+    if (t < 1) glideFrame = requestAnimationFrame(step);
+  };
+  glideFrame = requestAnimationFrame(step);
+  // Animation frames pause in background tabs; always land on the target.
+  glideTimer = window.setTimeout(() => {
+    cancelAnimationFrame(glideFrame);
+    setViewBox(to);
+  }, 600);
+}
+
+function focusOn(o: Organ): void {
+  const w = 620;
+  const h = (w * 720) / 1000;
+  const labelX = o.side < 0 ? LABEL_EDGE["-1"] - 120 : LABEL_EDGE["1"] + 120;
+  const cx = (o.x + labelX) / 2;
+  const cy = (o.y + o.ly) / 2;
+  const x = Math.max(0, Math.min(1000 - w, cx - w / 2));
+  const y = Math.max(0, Math.min(720 - h, cy - h / 2));
+  glide([x, y, w, h]);
 }
 
 function applyShow(): void {
@@ -235,7 +348,7 @@ function renderMini(map: BodyMap): void {
       svg.append(svgEl("line", { class: "mini-edge", x1: a.x, y1: a.y, x2: b.x, y2: b.y }));
   }
   for (const o of map.organs)
-    svg.append(svgEl("circle", { class: "mini-node", "data-id": o.id, cx: o.x, cy: o.y, r: 26 }));
+    svg.append(svgEl("circle", { class: "mini-node", "data-id": o.id, cx: o.x, cy: o.y, r: 22 }));
 }
 
 function pulseMini(organ: string): void {
@@ -256,7 +369,9 @@ function renderHealth(): void {
     const g = document.querySelector<SVGGElement>(`.organ[data-id="${o.id}"]`);
     if (g) {
       g.querySelector(".organ-glyph")?.remove();
-      g.append(glyph(v.color));
+      const mark = glyph(v.color);
+      mark.setAttribute("transform", "scale(0.7)");
+      g.querySelector(".organ-marker")?.append(mark);
       g.querySelector(".organ-ring")?.setAttribute("stroke", `var(--health-${v.color})`);
       g.setAttribute(
         "aria-label",
@@ -370,6 +485,8 @@ function openOrgan(id: string, from?: HTMLElement | SVGElement): void {
     g.classList.toggle("is-selected", g.getAttribute("data-id") === id);
   $<HTMLElement>("drawer").hidden = false;
   renderDrawer();
+  const o = organById(id);
+  if (o && state.view === "map") focusOn(o);
   $<HTMLElement>("drawer-title").focus();
 }
 
@@ -378,6 +495,7 @@ function closeOrgan(): void {
   state.selected = undefined;
   for (const g of document.querySelectorAll(".organ")) g.classList.remove("is-selected");
   $<HTMLElement>("drawer").hidden = true;
+  glide(HOME);
   state.returnFocus?.focus();
 }
 
