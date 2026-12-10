@@ -1,0 +1,25 @@
+id: motion-duration-range
+title: Interface transitions take 100 to 500 milliseconds
+area: motion
+severity: polish
+modes: [all]
+why: >
+  Transitions under about 100 ms are too quick to notice, so they add nothing.
+  Interface transitions over about half a second make the product feel slow,
+  because people wait for the motion to end before they act. Longer motion
+  belongs to deliberate storytelling, not to buttons and menus.
+do:
+  - Keep hover, open and close transitions between 100 and 500 ms.
+  - Use the shorter end for small changes and the longer end for large panels.
+dont:
+  - Animate a menu for a full second.
+  - Use 50 ms transitions that read as flicker.
+check:
+  kind: static
+  impl: duration-range
+  params: { min: 100, max: 500 }
+examples:
+  bad: fixtures/motion-duration-range/bad.css
+  good: fixtures/motion-duration-range/good.css
+since: 0.1.0
+status: active

@@ -1,0 +1,8 @@
+.new-badge {
+  animation: pulse 1.5s ease-in-out 3;
+}
+
+/* nervo-waive motion-no-infinite-decoration: the spinner shows that the report is still being generated */
+.spinner {
+  animation: spin 1s linear infinite;
+}

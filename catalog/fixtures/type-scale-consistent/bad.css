@@ -1,0 +1,10 @@
+/* nervo-expect: 1 */
+h1 { font-size: 41px; }
+h2 { font-size: 29px; }
+h3 { font-size: 23px; }
+.lead { font-size: 19px; }
+p { font-size: 17px; }
+.card p { font-size: 15px; }
+.meta { font-size: 13px; }
+.tag { font-size: 11px; }
+.footer { font-size: 14.5px; }

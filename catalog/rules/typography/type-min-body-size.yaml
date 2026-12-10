@@ -1,0 +1,28 @@
+id: type-min-body-size
+title: Body text is at least 16 pixels and can scale
+area: typography
+severity: reflex
+modes: [all]
+why: >
+  Small body text tires the eyes and is hard to read on phones. Setting the root
+  font size in pixels also stops text from following the reader's browser font
+  setting, which many people with low vision rely on.
+do:
+  - Set body text to 1rem or more, which is 16px by default.
+  - Size text in rem so it follows the user's font setting.
+dont:
+  - Set the html font-size in px.
+  - Use 12px or 14px for paragraphs to fit more in.
+check:
+  kind: static
+  impl: min-body-size
+  params: { minPx: 16 }
+sources:
+  - title: "WCAG 2.2 Understanding SC 1.4.4: Resize Text"
+    url: https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html
+    checked: 2026-12-10
+examples:
+  bad: fixtures/type-min-body-size/bad.css
+  good: fixtures/type-min-body-size/good.css
+since: 0.1.0
+status: active

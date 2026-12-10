@@ -1,0 +1,8 @@
+/* nervo-expect: 2 */
+article p {
+  max-width: 120ch;
+}
+
+.prose {
+  max-width: 30ch;
+}

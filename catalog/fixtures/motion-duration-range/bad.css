@@ -1,0 +1,8 @@
+/* nervo-expect: 2 */
+.menu {
+  transition: opacity 1200ms ease;
+}
+
+.tab {
+  transition-duration: 0.05s;
+}

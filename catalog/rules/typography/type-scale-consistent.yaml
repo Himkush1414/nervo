@@ -1,0 +1,23 @@
+id: type-scale-consistent
+title: Font sizes come from one scale
+area: typography
+severity: polish
+modes: [all]
+why: >
+  A small set of sizes that relate to each other gives a page a clear hierarchy.
+  Many one-off sizes, like 15px here and 17px there, make it look unplanned and
+  make headings and body text harder to tell apart.
+do:
+  - Define a type scale once, as tokens or CSS custom properties, and use only those sizes.
+  - Keep the number of distinct sizes small, usually six to eight.
+dont:
+  - Pick font sizes by eye for each component.
+check:
+  kind: static
+  impl: type-scale
+  params: { maxDistinct: 8 }
+examples:
+  bad: fixtures/type-scale-consistent/bad.css
+  good: fixtures/type-scale-consistent/good.css
+since: 0.1.0
+status: active
