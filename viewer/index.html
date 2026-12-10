@@ -8,46 +8,116 @@
     <script type="module" src="app.js"></script>
   </head>
   <body>
-    <a class="skip-link" href="#feed-title">Skip to recent signals</a>
-    <header class="topbar">
-      <h1 class="title">Nervo <span class="title-project" id="project"></span></h1>
-      <p class="status" id="status" role="status" aria-live="polite">Connecting…</p>
-      <div class="controls">
-        <button type="button" class="control" id="pause" aria-pressed="false">Pause</button>
-        <button type="button" class="control" id="toggle-list" aria-pressed="false">List view</button>
-      </div>
-    </header>
-    <p class="banner" id="banner" role="alert" hidden>Disconnected from nervo view. Retrying…</p>
-
-    <main class="layout">
-      <section class="map-area" aria-labelledby="map-title">
-        <h2 class="visually-hidden" id="map-title">Nerve map</h2>
-        <svg class="map" id="map"><title>Nerve map: Nervo's organs and the nerves between them</title></svg>
-        <table class="organ-table" id="organ-table" hidden>
-          <caption>Organs and their health</caption>
-          <thead>
-            <tr><th scope="col">Organ</th><th scope="col">What it is</th><th scope="col">Health</th></tr>
-          </thead>
-          <tbody id="organ-rows"></tbody>
-        </table>
-        <p class="legend">
-          Keys: <kbd>Space</kbd> pause · <kbd>L</kbd> list view · <kbd>Esc</kbd> close details.
-          Health: green active, blue idle, amber warnings, red failing, gray no data.
-        </p>
-      </section>
-
-      <aside class="side" aria-label="Details and recent signals">
-        <section class="details" id="details" aria-labelledby="details-title">
-          <h2 id="details-title">Details</h2>
-          <p class="muted" id="details-empty">Select an organ on the map to see what it does and its recent signals.</p>
-          <div id="details-body" hidden></div>
+    <a class="skip-link" href="#main">Skip to the map</a>
+    <div class="shell" id="shell">
+      <nav class="sidebar" aria-label="Nervo">
+        <p class="brand">NERVO <span class="brand-sub">nerve map</span></p>
+        <p class="project" id="project"></p>
+        <button type="button" class="search-open" id="search-open" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">
+          <span>Search</span><kbd id="search-key">Ctrl K</kbd>
+        </button>
+        <ul class="nav">
+          <li><button type="button" class="nav-item" data-view="map" aria-current="page">Body map</button></li>
+          <li><button type="button" class="nav-item" data-view="organs">Organs</button></li>
+          <li><button type="button" class="nav-item" data-view="signals">Signals</button></li>
+        </ul>
+        <section class="counts" aria-labelledby="counts-title">
+          <h2 class="eyebrow" id="counts-title">In view</h2>
+          <table class="counts-table">
+            <caption class="visually-hidden">Counts over the signals loaded in this view</caption>
+            <tbody id="counts-rows"></tbody>
+          </table>
         </section>
-        <section class="feed" aria-labelledby="feed-title">
-          <h2 id="feed-title" tabindex="-1">Recent signals</h2>
-          <p class="muted" id="feed-empty">No signals yet. Run Claude Code with the Nervo plugin in this project, or run <code>nervo lint</code>, to see the system work.</p>
-          <ol class="feed-list" id="feed-list"></ol>
+        <section class="mini" aria-labelledby="mini-title">
+          <h2 class="eyebrow" id="mini-title">Activity</h2>
+          <svg class="mini-map" id="mini" aria-hidden="true"></svg>
+          <p class="mini-caption" id="mini-caption">No activity yet.</p>
         </section>
+      </nav>
+
+      <main class="stage" id="main" tabindex="-1">
+        <h1 class="visually-hidden">Nervo nerve map</h1>
+        <header class="stage-bar">
+          <p class="status" id="status" role="status" aria-live="polite">Connecting…</p>
+          <div class="stage-actions">
+            <button type="button" class="control" id="pause" aria-pressed="false" aria-keyshortcuts="Space">Pause</button>
+            <button type="button" class="control" id="lens-toggle" aria-expanded="true" aria-controls="lens">Lens</button>
+          </div>
+        </header>
+        <p class="banner" id="banner" role="alert" hidden>Disconnected from nervo view. Retrying…</p>
+
+        <div class="views">
+          <section class="view view--map" id="view-map" aria-labelledby="map-title">
+            <h2 class="visually-hidden" id="map-title">Body map</h2>
+            <svg class="map" id="map"><title>Nerve map: Nervo's organs and the nerves between them</title></svg>
+          </section>
+
+          <section class="view view--organs" id="view-organs" aria-labelledby="organs-title" hidden>
+            <h2 class="view-title" id="organs-title">Organs</h2>
+            <table class="organ-table">
+              <caption class="visually-hidden">Organs, what they are in Nervo, and their health</caption>
+              <thead>
+                <tr><th scope="col">Organ</th><th scope="col">What it is</th><th scope="col">Health</th></tr>
+              </thead>
+              <tbody id="organ-rows"></tbody>
+            </table>
+          </section>
+
+          <section class="view view--signals" id="view-signals" aria-labelledby="signals-title" hidden>
+            <h2 class="view-title" id="signals-title">Signals</h2>
+            <p class="filter" id="signals-filter" hidden>
+              <span id="signals-filter-text"></span>
+              <button type="button" class="control" id="signals-clear">Show all</button>
+            </p>
+            <p class="muted" id="feed-empty">No signals yet. Run Claude Code with the Nervo plugin in this project, or run <code>nervo lint</code>, to see the system work.</p>
+            <ol class="feed-list" id="feed-list"></ol>
+          </section>
+
+          <aside class="lens" id="lens" aria-labelledby="lens-title">
+            <h2 class="eyebrow" id="lens-title">Nervo Lens</h2>
+            <fieldset class="lens-group">
+              <legend class="eyebrow">Show</legend>
+              <label class="check"><input type="checkbox" id="show-afferent" checked> Signals in <span class="swatch swatch--afferent" aria-hidden="true"></span></label>
+              <label class="check"><input type="checkbox" id="show-efferent" checked> Results out <span class="swatch swatch--efferent" aria-hidden="true"></span></label>
+              <label class="check"><input type="checkbox" id="show-internal" checked> Internal <span class="swatch swatch--internal" aria-hidden="true"></span></label>
+              <label class="check"><input type="checkbox" id="show-labels" checked> Labels</label>
+              <label class="check"><input type="checkbox" id="show-motion" checked> Motion</label>
+            </fieldset>
+            <fieldset class="lens-group">
+              <legend class="eyebrow">Ask</legend>
+              <div class="chips" id="questions"></div>
+              <p class="answer" id="answer" aria-live="polite">Pick a question. Answers come from the signals in view.</p>
+            </fieldset>
+          </aside>
+        </div>
+
+        <section class="strip" aria-labelledby="strip-title">
+          <h2 class="eyebrow" id="strip-title">Last 30 minutes</h2>
+          <svg class="strip-chart" id="strip" viewBox="0 0 600 40" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <p class="strip-summary" id="strip-summary">No signals in the last 30 minutes.</p>
+          <p class="legend">
+            Keys: <kbd>Ctrl K</kbd> search · <kbd>Space</kbd> pause · <kbd>L</kbd> organs list · <kbd>Esc</kbd> close.
+            Nerves: solid in, dashed out, dotted internal. Health: ● active · • idle · ◐ warning · ✕ failing · ○ no data.
+          </p>
+        </section>
+      </main>
+
+      <aside class="drawer" id="drawer" aria-labelledby="drawer-title" hidden>
+        <div class="drawer-head">
+          <p class="eyebrow">Organ file</p>
+          <button type="button" class="control" id="drawer-close">Close</button>
+        </div>
+        <h2 class="drawer-title" id="drawer-title" tabindex="-1">Organ</h2>
+        <p class="drawer-sub" id="drawer-sub"></p>
+        <div id="drawer-body"></div>
       </aside>
-    </main>
+    </div>
+
+    <dialog class="search" id="search" aria-labelledby="search-title">
+      <h2 class="visually-hidden" id="search-title">Search</h2>
+      <input class="search-input" id="search-input" type="text" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" aria-label="Search organs, nerves and actions" placeholder="Search organs, nerves and actions" autocomplete="off">
+      <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+      <p class="hint">↑ ↓ to move · Enter to open · Esc to close</p>
+    </dialog>
   </body>
 </html>
