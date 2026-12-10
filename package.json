@@ -46,7 +46,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p . && tsc -p tsconfig.test.json",
     "build": "tsc -p . && node scripts/build-catalog.mjs",
-    "lint": "biome check .",
+    "lint": "biome check --error-on-warnings .",
     "format": "biome check --write .",
     "test": "vitest run",
     "test:watch": "vitest",
