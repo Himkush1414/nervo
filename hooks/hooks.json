@@ -1,0 +1,44 @@
+{
+  "description": "Nervo: lint UI files after each edit, check the floor before Claude finishes, add one line of context at session start.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/dist/cli/index.js", "hook", "post-tool-use"],
+            "timeout": 10,
+            "statusMessage": "Nervo: checking design rules"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/dist/cli/index.js", "hook", "stop"],
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/dist/cli/index.js", "hook", "session-start"],
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

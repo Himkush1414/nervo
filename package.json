@@ -33,6 +33,7 @@
   },
   "files": [
     "dist",
+    "bin",
     "catalog",
     "skills",
     "hooks",
