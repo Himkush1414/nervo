@@ -1,0 +1,245 @@
+{
+  "$description": "Starter design tokens from nervo init (DTCG 2025.10). Change the values to fit your product; keep the names so the rules can check against them.",
+  "color": {
+    "$type": "color",
+    "text": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1059, 0.1216, 0.1412],
+        "hex": "#1b1f24"
+      },
+      "$description": "Body text. 16.6:1 on background."
+    },
+    "text-muted": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.3294, 0.3569, 0.3922],
+        "hex": "#545b64"
+      },
+      "$description": "Secondary text. 6.9:1 on background, 6.3:1 on surface."
+    },
+    "background": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 1.0, 1.0],
+        "hex": "#ffffff"
+      },
+      "$description": "Page background."
+    },
+    "surface": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9569, 0.9608, 0.9686],
+        "hex": "#f4f5f7"
+      },
+      "$description": "Cards and panels."
+    },
+    "border": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.5412, 0.5686, 0.6039],
+        "hex": "#8a919a"
+      },
+      "$description": "Control borders. 3.2:1 on background (UI minimum is 3:1)."
+    },
+    "primary": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1137, 0.3725, 0.749],
+        "hex": "#1d5fbf"
+      },
+      "$description": "Main action and links. 6.1:1 on background."
+    },
+    "primary-contrast": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 1.0, 1.0],
+        "hex": "#ffffff"
+      },
+      "$description": "Text on primary. 6.1:1."
+    },
+    "danger": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.6902, 0.1647, 0.1216],
+        "hex": "#b02a1f"
+      },
+      "$description": "Errors. 6.6:1 on background. Pair with an icon or text, never colour alone."
+    },
+    "success": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1294, 0.4784, 0.2353],
+        "hex": "#217a3c"
+      },
+      "$description": "Success. 5.4:1 on background. Pair with an icon or text, never colour alone."
+    },
+    "focus": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1137, 0.3725, 0.749],
+        "hex": "#1d5fbf"
+      },
+      "$description": "Focus ring."
+    }
+  },
+  "space": {
+    "$type": "dimension",
+    "1": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      }
+    },
+    "2": {
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      }
+    },
+    "3": {
+      "$value": {
+        "value": 12,
+        "unit": "px"
+      }
+    },
+    "4": {
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      }
+    },
+    "6": {
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      }
+    },
+    "8": {
+      "$value": {
+        "value": 32,
+        "unit": "px"
+      }
+    },
+    "12": {
+      "$value": {
+        "value": 48,
+        "unit": "px"
+      }
+    },
+    "16": {
+      "$value": {
+        "value": 64,
+        "unit": "px"
+      }
+    },
+    "24": {
+      "$value": {
+        "value": 96,
+        "unit": "px"
+      }
+    }
+  },
+  "font-size": {
+    "$type": "dimension",
+    "sm": {
+      "$value": {
+        "value": 14,
+        "unit": "px"
+      }
+    },
+    "base": {
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      }
+    },
+    "lg": {
+      "$value": {
+        "value": 18,
+        "unit": "px"
+      }
+    },
+    "xl": {
+      "$value": {
+        "value": 20,
+        "unit": "px"
+      }
+    },
+    "2xl": {
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      }
+    },
+    "3xl": {
+      "$value": {
+        "value": 30,
+        "unit": "px"
+      }
+    },
+    "4xl": {
+      "$value": {
+        "value": 36,
+        "unit": "px"
+      }
+    },
+    "5xl": {
+      "$value": {
+        "value": 48,
+        "unit": "px"
+      }
+    }
+  },
+  "font-family": {
+    "$type": "fontFamily",
+    "sans": {
+      "$value": ["system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"]
+    },
+    "mono": {
+      "$value": ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"]
+    }
+  },
+  "radius": {
+    "$type": "dimension",
+    "sm": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      }
+    },
+    "md": {
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      }
+    },
+    "lg": {
+      "$value": {
+        "value": 12,
+        "unit": "px"
+      }
+    }
+  },
+  "duration": {
+    "$type": "duration",
+    "fast": {
+      "$value": {
+        "value": 120,
+        "unit": "ms"
+      }
+    },
+    "base": {
+      "$value": {
+        "value": 200,
+        "unit": "ms"
+      }
+    },
+    "slow": {
+      "$value": {
+        "value": 320,
+        "unit": "ms"
+      }
+    }
+  }
+}
