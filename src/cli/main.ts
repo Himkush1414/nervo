@@ -8,6 +8,7 @@ import { mcpCommand } from "./commands/mcp.js";
 import { newCommand } from "./commands/new.js";
 import { rulesCommand, UsageError } from "./commands/rules.js";
 import type { Command } from "./commands/types.js";
+import { viewCommand } from "./commands/view.js";
 import { EXIT, type Io, paint } from "./io.js";
 
 const commands: Command[] = [
@@ -16,6 +17,7 @@ const commands: Command[] = [
   lintCommand,
   rulesCommand,
   doctorCommand,
+  viewCommand,
   mcpCommand,
   hookCommand,
 ];
