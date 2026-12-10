@@ -15,6 +15,18 @@ Estimates are honest ranges, not promises. A milestone is done only when all of 
 | M6 Nerve map | `nervo view`: live 2D map, health colours, details, list view, replay | Bundle within budget; keyboard and list view work; the viewer passes Nervo's own lint | Done except replay (moved to v0.2). About 7 KB gzipped |
 | M7 Release | README, release workflow, first npm publish, GitHub Release | `npx nervo-wns@0.1.0 --help` works from a clean directory | In progress. v0.1.0 ships as a GitHub Release; npm publishing follows when an npm account is available |
 
+## v0.2, workstream 1 (first): visual identity and Nerve Map 2
+
+| Milestone | What | Rating |
+|---|---|---|
+| VM1 Public look | README rewrite with an original animated hero illustration | REALISTIC |
+| VM2 Viewer shell | Sidebar, Ctrl/Cmd+K search, the Nervo Lens panel, Organ file drawer, time strip, a corner mini-map that pulses on real activity | REALISTIC |
+| VM3 Anatomy renderer | A procedurally drawn body where every organ is a real Nervo part; click to focus; live pulses; works offline; 2D fallback when WebGL is missing | STRETCH (the 2D fallback ships first) |
+| VM4 Body to Evidence | A slider that morphs the body into charts of real data: rules by severity, findings over time, events by organ, session replay | STRETCH |
+| VM5 Polish and proof | Performance and accessibility pass, real screenshots, v0.2.0 | REALISTIC |
+
+The map shows only real events. Any demo mode is labelled SIMULATED.
+
 ## v0.x after the first release
 
 - Render checks in a real browser (optional Playwright): contrast, overflow and tiny text at several widths
