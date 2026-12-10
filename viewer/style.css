@@ -1,0 +1,346 @@
+:root {
+  color-scheme: dark light;
+  --bg: #0f1419;
+  --surface: #161c24;
+  --line: #3a4552;
+  --text: #e6e8eb;
+  --muted: #9aa4ae;
+  --accent: #5aa9f0;
+  --health-green: #4cc26b;
+  --health-blue: #5aa9f0;
+  --health-amber: #e0a43a;
+  --health-red: #f06a5d;
+  --health-gray: #8b949e;
+  --afferent: #5aa9f0;
+  --efferent: #e0a43a;
+  --internal: #8b949e;
+  --body: #1b232d;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #ffffff;
+    --surface: #f4f5f7;
+    --line: #8a919a;
+    --text: #1b1f24;
+    --muted: #545b64;
+    --accent: #1d5fbf;
+    --health-green: #1a7a37;
+    --health-blue: #1d5fbf;
+    --health-amber: #9a5b00;
+    --health-red: #c0362c;
+    --health-gray: #636a75;
+    --afferent: #1d5fbf;
+    --efferent: #9a5b00;
+    --internal: #636a75;
+    --body: #eef0f3;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -64px;
+  padding: 8px 16px;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.skip-link:focus {
+  top: 16px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.title-project {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.status {
+  margin: 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.control {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.control:hover,
+.control:focus-visible {
+  border-color: var(--accent);
+}
+
+.control:active {
+  background: var(--bg);
+}
+
+.control[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.banner {
+  margin: 0;
+  padding: 8px 24px;
+  color: var(--bg);
+  background: var(--health-amber);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+  min-height: calc(100vh - 70px);
+}
+
+@media (max-width: 860px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.map-area {
+  padding: 16px;
+}
+
+.map {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 80vh;
+}
+
+.body-shape {
+  fill: var(--body);
+}
+
+.edge {
+  fill: none;
+  stroke-width: 2;
+  opacity: 0.55;
+}
+
+.edge--afferent {
+  stroke: var(--afferent);
+}
+
+.edge--efferent {
+  stroke: var(--efferent);
+}
+
+.edge--internal {
+  stroke: var(--internal);
+}
+
+.dot--afferent {
+  fill: var(--afferent);
+}
+
+.dot--efferent {
+  fill: var(--efferent);
+}
+
+.dot--internal {
+  fill: var(--internal);
+}
+
+.organ {
+  cursor: pointer;
+}
+
+.organ-ring {
+  fill: var(--surface);
+  stroke-width: 3;
+}
+
+.organ-label,
+.organ-sub {
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.organ-label {
+  fill: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.organ-sub {
+  fill: var(--muted);
+  font-size: 13px;
+}
+
+.organ.is-selected .organ-ring {
+  stroke-width: 6;
+}
+
+.organ.is-flash .organ-ring {
+  fill: var(--line);
+}
+
+.organ:focus-visible {
+  outline: none;
+}
+
+.organ:focus-visible .organ-ring {
+  stroke: var(--accent);
+  stroke-width: 6;
+}
+
+.map.is-stale .organ {
+  opacity: 0.5;
+}
+
+.organ-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.organ-table caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: 8px;
+}
+
+.organ-table th,
+.organ-table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.legend {
+  max-width: 70ch;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+kbd {
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-family: inherit;
+}
+
+.side {
+  padding: 16px 24px;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.side h2 {
+  margin: 8px 0;
+  font-size: 1.125rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.health {
+  font-weight: 700;
+}
+
+.health--green {
+  color: var(--health-green);
+}
+
+.health--blue {
+  color: var(--health-blue);
+}
+
+.health--amber {
+  color: var(--health-amber);
+}
+
+.health--red {
+  color: var(--health-red);
+}
+
+.health--gray {
+  color: var(--health-gray);
+}
+
+.feed-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feed-item {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.feed-time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.feed-nerve {
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .control {
+    transition: none;
+  }
+}
