@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -19,7 +18,6 @@ const text = (r: unknown) => {
 const json = (r: unknown) => JSON.parse(text(r));
 
 beforeAll(async () => {
-  execFileSync("npm", ["run", "-s", "build"], { stdio: "ignore" });
   root = mkdtempSync(join(tmpdir(), "nervo-mcp-"));
   writeFileSync(join(root, "package.json"), "{}");
   mkdirSync(join(root, "src"));
