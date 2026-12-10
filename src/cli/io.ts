@@ -6,6 +6,15 @@ export interface Io {
   color: boolean;
   /** Working directory for project lookups. */
   cwd: string;
+  /** Reads all of standard input (hook commands get JSON there). */
+  stdin(): Promise<string>;
+}
+
+async function readProcessStdin(): Promise<string> {
+  if (process.stdin.isTTY) return "";
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) chunks.push(Buffer.from(chunk));
+  return Buffer.concat(chunks).toString("utf8");
 }
 
 export function processIo(): Io {
@@ -14,11 +23,15 @@ export function processIo(): Io {
     err: (t) => process.stderr.write(`${t}\n`),
     color: Boolean(process.stdout.isTTY) && !process.env.NO_COLOR,
     cwd: process.cwd(),
+    stdin: readProcessStdin,
   };
 }
 
 /** Collects output in memory, for tests. */
-export function bufferIo(cwd = process.cwd()): Io & { stdout: string[]; stderr: string[] } {
+export function bufferIo(
+  cwd = process.cwd(),
+  input = "",
+): Io & { stdout: string[]; stderr: string[] } {
   const stdout: string[] = [];
   const stderr: string[] = [];
   return {
@@ -28,6 +41,7 @@ export function bufferIo(cwd = process.cwd()): Io & { stdout: string[]; stderr: 
     err: (t) => stderr.push(t),
     color: false,
     cwd,
+    stdin: async () => input,
   };
 }
 
