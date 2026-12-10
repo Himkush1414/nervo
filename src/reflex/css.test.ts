@@ -62,6 +62,11 @@ describe("parseCss", () => {
     expect(rules[0]?.decls[0]?.line).toBe(3);
   });
 
+  it("keeps comments out of selectors but keeps attribute strings", () => {
+    const { rules } = parseCss(`/* note */\n.card,\n/* x */ input[type="email"] { color: red }`);
+    expect(rules[0]?.selectors).toEqual([".card", 'input[type="email"]']);
+  });
+
   it("survives unbalanced input without throwing", () => {
     expect(() => parseCss(".a { color: red; .b { ")).not.toThrow();
     expect(() => parseCss("}}} .a { }")).not.toThrow();
