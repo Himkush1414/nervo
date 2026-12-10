@@ -1,0 +1,5 @@
+{
+  "description": "Plain HTML and CSS, no build step",
+  "mode": "persuade",
+  "start": "open index.html in a browser (or: npx serve .)"
+}

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{name}}</title>
+    <meta name="description" content="Say in one sentence what this site offers.">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="/">{{name}}</a>
+      <nav aria-label="Main">
+        <ul class="nav-list">
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#contact">Contact</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-title">
+        <h1 id="hero-title">Say what you do, for whom, in one line</h1>
+        <p class="lead">
+          Replace this with two sentences about the problem you solve. Use real facts only:
+          if you don't have numbers or quotes yet, leave them out.
+        </p>
+        <a class="button button-primary" href="#contact">Get in touch</a>
+      </section>
+
+      <section id="how" class="section" aria-labelledby="how-title">
+        <h2 id="how-title">How it works</h2>
+        <ol class="steps">
+          <li>
+            <h3>First step</h3>
+            <p>What the visitor does or gets first.</p>
+          </li>
+          <li>
+            <h3>Second step</h3>
+            <p>What happens next, in plain words.</p>
+          </li>
+          <li>
+            <h3>Third step</h3>
+            <p>The result they can expect.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section id="contact" class="section" aria-labelledby="contact-title">
+        <h2 id="contact-title">Contact</h2>
+        <p>Tell visitors how to reach you and how soon you reply.</p>
+        <p><a href="mailto:hello@example.com">hello@example.com</a></p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>{{name}}</p>
+    </footer>
+  </body>
+</html>
