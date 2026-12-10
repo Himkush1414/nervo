@@ -3,9 +3,18 @@
   "displayName": "Nervo",
   "version": "0.0.0",
   "description": "Design rules, a linter that checks UI after every edit, and a floor gate before Claude finishes. For building websites and apps that are accessible, honest and not generic.",
-  "author": { "name": "Himkush1414", "url": "https://github.com/Himkush1414" },
+  "author": {
+    "name": "Himkush1414",
+    "url": "https://github.com/Himkush1414"
+  },
   "homepage": "https://github.com/Himkush1414/nervo",
   "repository": "https://github.com/Himkush1414/nervo",
   "license": "MIT",
-  "keywords": ["design", "accessibility", "ui", "lint", "design-tokens", "frontend"]
+  "keywords": ["design", "accessibility", "ui", "lint", "design-tokens", "frontend"],
+  "mcpServers": {
+    "nervo": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/dist/cli/index.js", "mcp"]
+    }
+  }
 }
