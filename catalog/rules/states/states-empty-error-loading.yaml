@@ -1,0 +1,23 @@
+id: states-empty-error-loading
+title: Data views design their empty, error and loading states
+area: states
+severity: reflex
+modes: [operate]
+why: >
+  Real data is often missing, slow or broken, and new users always start with
+  nothing. A screen designed only for the happy case shows a blank area, a
+  frozen spinner or a raw error message exactly when people need help.
+do:
+  - Design an empty state that explains what will appear and offers the next step.
+  - Show progress while loading, and keep the layout stable when data arrives.
+  - Write error messages that say what happened and what to do, with a way to retry.
+dont:
+  - Leave a blank panel when a list has no items.
+  - Show raw error codes or stack traces to users.
+check:
+  kind: judge
+  judge:
+    - Every list, table, chart and search result has a designed empty state with a next step.
+    - Every view that loads data shows a loading state and an error state with a retry.
+since: 0.1.0
+status: active

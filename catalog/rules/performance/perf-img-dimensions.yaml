@@ -1,0 +1,29 @@
+id: perf-img-dimensions
+title: Images reserve their space before they load
+area: performance
+severity: reflex
+modes: [all]
+why: >
+  An image without known dimensions takes no space until it loads, then pushes
+  everything below it down. People lose their place or tap the wrong thing.
+  This layout shift is measured by Core Web Vitals.
+do:
+  - Give img elements width and height attributes that match the image's aspect ratio.
+  - Or set aspect-ratio in CSS on the image or its container.
+dont:
+  - Leave images without dimensions in content that loads above other elements.
+check:
+  kind: static
+  impl: img-dimensions
+sources:
+  - title: "web.dev: Cumulative Layout Shift (CLS)"
+    url: https://web.dev/articles/cls
+    checked: 2026-12-10
+  - title: "MDN: <img> element"
+    url: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/img
+    checked: 2026-12-10
+examples:
+  bad: fixtures/perf-img-dimensions/bad.html
+  good: fixtures/perf-img-dimensions/good.html
+since: 0.1.0
+status: active

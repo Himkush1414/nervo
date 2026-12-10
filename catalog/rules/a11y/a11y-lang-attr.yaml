@@ -1,0 +1,27 @@
+id: a11y-lang-attr
+title: The page declares its language
+area: a11y
+severity: floor
+modes: [all]
+why: >
+  Screen readers choose a voice and pronunciation from the page language.
+  Without it, an English page may be read with French rules, and translation
+  and hyphenation also guess wrong.
+do:
+  - Set the lang attribute on the html element, for example lang="en".
+  - Mark passages in another language with their own lang attribute.
+dont:
+  - Leave the html element without lang.
+  - Set a language that doesn't match the content.
+check:
+  kind: static
+  impl: html-lang
+sources:
+  - title: "WCAG 2.2 Understanding SC 3.1.1: Language of Page"
+    url: https://www.w3.org/WAI/WCAG22/Understanding/language-of-page.html
+    checked: 2026-12-10
+examples:
+  bad: fixtures/a11y-lang-attr/bad.html
+  good: fixtures/a11y-lang-attr/good.html
+since: 0.1.0
+status: active

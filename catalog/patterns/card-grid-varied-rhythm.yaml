@@ -1,0 +1,16 @@
+id: card-grid-varied-rhythm
+title: Card grid with a deliberate rhythm
+modes: [persuade, read]
+problem: >
+  Rows of identical cards with an icon, a title and two lines each look
+  generated and give the eye no place to start.
+solution: >
+  Decide which item matters most and give it more room or a different shape.
+  Group the rest by meaning, keep spacing from the scale, and use one card style
+  without nesting cards inside cards.
+structure: [featured-item, grouped-items, section-heading]
+rules: [layout-no-nested-cards, tokens-space-scale, fx-no-decorative-glow, type-scale-consistent]
+avoid:
+  - Identical three-column feature grids with generic icons.
+  - Glow or gradient effects to make cards stand out.
+status: core

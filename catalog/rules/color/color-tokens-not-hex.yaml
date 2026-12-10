@@ -1,0 +1,26 @@
+id: color-tokens-not-hex
+title: Components use colour tokens, not raw values
+area: color
+severity: reflex
+modes: [all]
+why: >
+  When a project has design tokens, they are the single place where colour is
+  decided. A raw hex value in a component slips past theme changes and dark
+  mode, and a palette slowly turns into dozens of near-duplicates.
+do:
+  - Use the project's colour tokens or CSS custom properties in components.
+  - Add a new token when a new colour is really needed, then use it.
+dont:
+  - Type hex, rgb or hsl values into component styles when tokens exist.
+check:
+  kind: static
+  impl: hardcoded-color
+sources:
+  - title: Design Tokens Format Module 2025.10
+    url: https://www.designtokens.org/tr/2025.10/format/
+    checked: 2026-12-10
+examples:
+  bad: fixtures/color-tokens-not-hex/bad.css
+  good: fixtures/color-tokens-not-hex/good.css
+since: 0.1.0
+status: active

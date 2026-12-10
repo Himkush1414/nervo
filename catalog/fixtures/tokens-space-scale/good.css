@@ -1,0 +1,13 @@
+.card {
+  padding: 16px;
+  margin: 0 auto 24px;
+}
+
+.stack {
+  gap: var(--space-2);
+}
+
+.hairline {
+  margin-top: 1px;
+  padding-inline: 5%;
+}

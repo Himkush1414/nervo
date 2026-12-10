@@ -1,0 +1,31 @@
+id: tokens-dtcg-valid
+title: The tokens file follows the DTCG format
+area: tokens
+severity: floor
+modes: [all]
+why: >
+  design.tokens.json is the source every tool reads: Nervo's checks, code
+  generators and design apps. If it doesn't follow the standard format, tools
+  silently misread colours and sizes and the whole system drifts.
+do:
+  - Give every token a $value and a known $type, directly or from its group.
+  - Write colours as objects with colorSpace and components, and dimensions as objects with value and a px or rem unit.
+  - Point references at tokens that exist, using the {group.token} form.
+dont:
+  - Write colours as bare hex strings in the 2025.10 format.
+  - Use names that start with $ or contain dots or curly braces.
+check:
+  kind: static
+  impl: dtcg-valid
+sources:
+  - title: Design Tokens Format Module 2025.10
+    url: https://www.designtokens.org/tr/2025.10/format/
+    checked: 2026-12-10
+  - title: Design Tokens Color Module 2025.10
+    url: https://www.designtokens.org/tr/2025.10/color/
+    checked: 2026-12-10
+examples:
+  bad: fixtures/tokens-dtcg-valid/bad.tokens.json
+  good: fixtures/tokens-dtcg-valid/good.tokens.json
+since: 0.1.0
+status: active

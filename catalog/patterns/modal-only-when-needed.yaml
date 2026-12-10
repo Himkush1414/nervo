@@ -1,0 +1,16 @@
+id: modal-only-when-needed
+title: Modal dialogs only when the task needs one
+modes: [operate]
+problem: >
+  Modals interrupt, trap focus and hide the context people need. They are often
+  used for content that would work better inline or on its own page.
+solution: >
+  Use a modal only for a short, focused decision that blocks the current task,
+  such as confirming a deletion. Give it a clear title, move focus into it,
+  close it with Escape and return focus to where it came from.
+structure: [title, short-content, primary-action, cancel-action]
+rules: [a11y-focus-visible, layout-one-primary-action, content-action-labels, motion-reduced-motion]
+avoid:
+  - Opening a modal on page load.
+  - Long forms or multi-step flows inside a modal.
+status: core

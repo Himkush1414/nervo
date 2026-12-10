@@ -1,0 +1,23 @@
+id: type-max-two-families
+title: At most two typefaces, plus one for code
+area: typography
+severity: polish
+modes: [all]
+why: >
+  Each extra typeface adds download weight and visual noise. One family for
+  text, and maybe one contrasting family for headings, is enough for almost
+  every product. A monospace face for code doesn't count.
+do:
+  - Choose one text family and at most one display family.
+  - Get variety from weight and size inside a family.
+dont:
+  - Mix three or more decorative families on one site.
+check:
+  kind: static
+  impl: font-families
+  params: { max: 2 }
+examples:
+  bad: fixtures/type-max-two-families/bad.css
+  good: fixtures/type-max-two-families/good.css
+since: 0.1.0
+status: active

@@ -1,0 +1,9 @@
+/* nervo-expect: 2 */
+.new-badge {
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.dot {
+  animation-name: glow;
+  animation-iteration-count: infinite;
+}

@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+/* Values mirror design.tokens.json. Change both together. */
+@theme {
+  --color-text: #1b1f24;
+  --color-text-muted: #545b64;
+  --color-background: #ffffff;
+  --color-surface: #f4f5f7;
+  --color-border: #8a919a;
+  --color-primary: #1d5fbf;
+  --color-primary-contrast: #ffffff;
+  --color-danger: #b02a1f;
+  --color-success: #217a3c;
+  --color-focus: #1d5fbf;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius-md: 8px;
+}
+
+body {
+  color: var(--color-text);
+  background: var(--color-background);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none;
+    transition: none;
+    scroll-behavior: auto;
+  }
+}

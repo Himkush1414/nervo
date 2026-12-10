@@ -1,0 +1,7 @@
+/* nervo-expect: 1 */
+.headline {
+  background: linear-gradient(90deg, #7c3aed, #db2777);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}

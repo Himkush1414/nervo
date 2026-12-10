@@ -1,0 +1,16 @@
+id: empty-state-next-step
+title: Empty state that shows the next step
+modes: [operate]
+problem: >
+  New users start with nothing, and a blank list makes them wonder whether the
+  product is broken or what they should do first.
+solution: >
+  Explain in one sentence what will appear here, and offer the one action that
+  creates the first item. If it helps, show a small example or link to a short
+  guide. Use the same layout as the filled state so nothing jumps later.
+structure: [illustration-optional, explanation, primary-action, help-link]
+rules: [states-empty-error-loading, content-action-labels, layout-one-primary-action]
+avoid:
+  - A bare "No data" message.
+  - Large decorative illustrations that push the action below the fold.
+status: core

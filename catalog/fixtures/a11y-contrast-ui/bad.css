@@ -1,0 +1,6 @@
+/* nervo-expect: 1 */
+input,
+textarea {
+  border: 1px solid #e5e5e5;
+  background-color: #ffffff;
+}
