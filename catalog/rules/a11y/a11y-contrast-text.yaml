@@ -1,0 +1,31 @@
+id: a11y-contrast-text
+title: Text has enough contrast with its background
+area: a11y
+severity: floor
+modes: [all]
+why: >
+  Low-contrast text is hard or impossible to read for people with low vision,
+  older people, anyone on a cheap or dim screen, and anyone outdoors in sunlight.
+  Pale grey on white looks refined in a design tool and fails in real life.
+do:
+  - Keep normal text at a contrast ratio of 4.5:1 or more against its background.
+  - Allow 3:1 only for large text, which means at least 24px, or at least 18.66px when bold.
+  - Check text that sits on images, gradients or tinted panels against the lightest part behind it.
+dont:
+  - Use light grey body text on a white or off-white background.
+  - Put coloured text on a coloured background without measuring the pair.
+check:
+  kind: static
+  impl: contrast-text
+  params: { min: 4.5, minLarge: 3 }
+  judge:
+    - Text over images or gradients stays readable at the lightest point behind it.
+sources:
+  - title: "WCAG 2.2 Understanding SC 1.4.3: Contrast (Minimum)"
+    url: https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html
+    checked: 2026-12-10
+examples:
+  bad: fixtures/a11y-contrast-text/bad.css
+  good: fixtures/a11y-contrast-text/good.css
+since: 0.1.0
+status: active

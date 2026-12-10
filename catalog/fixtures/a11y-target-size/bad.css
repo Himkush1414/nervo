@@ -1,0 +1,11 @@
+/* nervo-expect: 2 */
+.icon-button {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+}
+
+button.close {
+  min-height: 20px;
+  min-width: 20px;
+}

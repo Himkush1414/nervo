@@ -1,0 +1,15 @@
+.muted {
+  color: #595959;
+  background-color: #ffffff;
+}
+
+.badge {
+  color: #1a1a1a;
+  background: #ffcc00;
+}
+
+.hero-title {
+  font-size: 32px;
+  color: #767676;
+  background-color: #ffffff;
+}
