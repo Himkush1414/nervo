@@ -1,9 +1,3 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/nervo-hero-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/nervo-hero-light.svg">
-  <img alt="Illustration of a nervous system: a point-cloud brain, spinal cord and branching nerves, labelled with the Nervo part each one stands for" src="docs/assets/nervo-hero-dark.svg" width="100%">
-</picture>
-
 <h1 align="center">Nervo</h1>
 
 <p align="center"><b>World Nervous System</b><br>
@@ -70,7 +64,7 @@ Each body part is named for the real Nervo component that does its job. The stat
 | Heart and homeostasis | Heartbeats and health colours. An organ is never shown green without data | SHIPPED | REALISTIC |
 | Interface | The CLI and the 2D nerve map (`nervo view`) | SHIPPED | REALISTIC |
 | Nerve Map 2 | Sidebar, search, the Nervo Lens panel, Organ files, a time strip | PLANNED · v0.2 | REALISTIC |
-| 3D anatomy | A procedurally drawn 3D body with live pulses, and a 2D fallback | PLANNED · v0.2 | STRETCH |
+| 3D anatomy | A real anatomical 3D model from openly licensed mesh data: bones, brain, spinal cord, nerves and vessels you can click, with live signal pulses | PLANNED · v0.2 | STRETCH |
 | Eyes | Render checks in a real browser: contrast, overflow, tiny text | PLANNED | REALISTIC |
 | Proprioception | File watcher while the map is open | PLANNED | REALISTIC |
 | Cerebellum | Compares design tokens with what actually renders | PLANNED | REALISTIC |
@@ -124,8 +118,6 @@ git config --global url."https://github.com/".insteadOf "git@github.com:"
 
 Browse them with `nervo rules`, or read [every rule](docs/rules/README.md).
 
-The hero image above follows the same rules: its signal wave plays once for 5 seconds and doesn't loop, and with reduced motion turned on it shows the final frame straight away.
-
 ## The nerve map
 
 `nervo view` serves a live map on `127.0.0.1`. Organs light up as signals arrive, each one shows its health as a colour **and** a symbol, and there's a list view and full keyboard control. It's about 7 KB gzipped, with no dependencies.
@@ -139,7 +131,7 @@ The hero image above follows the same rules: its signal wave plays once for 5 se
 Ratings are honest: **REALISTIC** is planned and doable, **STRETCH** is ambitious and may slip, **MOONSHOT** is research that never blocks a release.
 
 - **v0.1.0: shipped.** Rules, linter, plugin, MCP server, scaffolds, 2D nerve map.
-- **v0.2: in progress.** Nerve Map 2 (REALISTIC), then a 3D anatomy view with a "Body to Evidence" morph into charts of your real findings (STRETCH). Render checks in a real browser (REALISTIC).
+- **v0.2: in progress.** Nerve Map 2 (REALISTIC), then a 3D view built from real anatomical meshes, where every bone, nerve and vessel can be clicked, and signals travel as live pulses (STRETCH). Render checks in a real browser (REALISTIC).
 - **Later in v0.x:** a public evaluation with wins and losses published, a docs site, `nervo study <url>` (measure a reference without copying it), and mobile rules.
 - **v2, organs:** an organ API, a community registry with review, learning from outcomes.
 - **v3, voice and sandbox:** local voice, and a WebAssembly sandbox for untrusted organs.
@@ -152,4 +144,4 @@ Issues and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.
 
 ## Licence
 
-[MIT](LICENSE). The rules, patterns, scaffolds and artwork are original work.
+[MIT](LICENSE). The rules, patterns and scaffolds are original work.
