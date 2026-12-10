@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": [],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "rootDir": "viewer/src",
+    "outDir": "dist/viewer",
+    "sourceMap": false,
+    "skipLibCheck": true
+  },
+  "include": ["viewer/src/**/*.ts"],
+  "exclude": ["viewer/src/**/*.test.ts"]
+}
