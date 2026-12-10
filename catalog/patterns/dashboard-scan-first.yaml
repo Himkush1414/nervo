@@ -1,0 +1,16 @@
+id: dashboard-scan-first
+title: Dashboard that answers the first question at a glance
+modes: [operate]
+problem: >
+  Dashboards that show every metric at the same size make people hunt for the
+  one number they came for, and every chart competes for attention.
+solution: >
+  Put the two to four numbers that answer "is everything all right?" at the top
+  with their trend and comparison period. Group details below by the question
+  they answer, and give every chart a plain title that states what it shows.
+structure: [key-figures, status-summary, grouped-detail, filters, last-updated]
+rules: [color-not-only-signal, states-empty-error-loading, a11y-contrast-text, type-scale-consistent]
+avoid:
+  - Gauges and 3D charts that hide the actual value.
+  - Colour as the only sign that a number is good or bad.
+status: core

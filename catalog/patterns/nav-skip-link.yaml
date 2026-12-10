@@ -1,0 +1,14 @@
+id: nav-skip-link
+title: Skip link before the navigation
+modes: [all]
+problem: >
+  Keyboard and screen reader users must move through every navigation link on
+  every page before they reach the content.
+solution: >
+  Make the first focusable element a link to the main content. Hide it visually
+  until it receives focus, then show it clearly at the top of the page.
+structure: [skip-link, header, nav, main]
+rules: [a11y-focus-visible, a11y-contrast-text, content-action-labels]
+avoid:
+  - Hiding the skip link with display none, which removes it for keyboard users too.
+status: core
