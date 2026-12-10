@@ -1,7 +1,7 @@
 {
   "name": "nervo",
   "displayName": "Nervo",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Design rules, a linter that checks UI after every edit, and a floor gate before Claude finishes. For building websites and apps that are accessible, honest and not generic.",
   "author": {
     "name": "Himkush1414",
