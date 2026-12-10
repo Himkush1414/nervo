@@ -1,0 +1,29 @@
+id: motion-no-infinite-decoration
+title: No endless decorative animation
+area: motion
+severity: reflex
+modes: [all]
+why: >
+  Something that pulses, bounces or scrolls forever pulls the eye away from the
+  content, makes reading hard for people with attention difficulties, and
+  quickly looks cheap. Endless motion should mean something, like a loading
+  spinner while work is in progress.
+do:
+  - Let decorative animation run once or a few times, then stop.
+  - Keep endless animation for status that is really ongoing, like a loading indicator.
+  - Give people a way to pause anything that moves for more than five seconds.
+dont:
+  - Add pulsing dots, glowing badges or marquees that never stop.
+  - Use the Tailwind ping, pulse or bounce utilities on static content.
+check:
+  kind: static
+  impl: infinite-animation
+sources:
+  - title: "WCAG 2.2 Understanding SC 2.2.2: Pause, Stop, Hide"
+    url: https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html
+    checked: 2026-12-10
+examples:
+  bad: fixtures/motion-no-infinite-decoration/bad.css
+  good: fixtures/motion-no-infinite-decoration/good.css
+since: 0.1.0
+status: active

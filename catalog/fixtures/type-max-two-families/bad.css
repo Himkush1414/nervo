@@ -1,0 +1,5 @@
+/* nervo-expect: 1 */
+body { font-family: "Inter", system-ui, sans-serif; }
+h1, h2 { font-family: "Playfair Display", Georgia, serif; }
+.quote { font-family: "Caveat", cursive; }
+code { font-family: "JetBrains Mono", monospace; }

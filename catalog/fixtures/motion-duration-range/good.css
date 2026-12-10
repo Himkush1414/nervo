@@ -1,0 +1,11 @@
+.menu {
+  transition: opacity 250ms ease;
+}
+
+.tab {
+  transition-duration: 0.15s;
+}
+
+.instant {
+  transition: none;
+}

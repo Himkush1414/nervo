@@ -1,0 +1,30 @@
+id: type-line-length
+title: Body text lines stay a comfortable length
+area: typography
+severity: reflex
+modes: [read, persuade]
+why: >
+  Very long lines make the eye lose its place when it jumps back to the start of
+  the next line. Very short lines break the rhythm of reading. About 45 to 80
+  characters per line is comfortable for most readers.
+do:
+  - Limit the width of running text, for example max-width between 60ch and 75ch.
+  - In Tailwind, use max-w-prose or a similar limit on article text.
+dont:
+  - Let paragraphs stretch across a wide desktop screen.
+  - Squeeze body text into very narrow columns.
+check:
+  kind: static
+  impl: line-length
+  params: { minCh: 45, maxCh: 80 }
+  judge:
+    - Running text on wide screens is held to a readable column.
+sources:
+  - title: "WCAG 2.2 Understanding SC 1.4.8: Visual Presentation"
+    url: https://www.w3.org/WAI/WCAG22/Understanding/visual-presentation.html
+    checked: 2026-12-10
+examples:
+  bad: fixtures/type-line-length/bad.css
+  good: fixtures/type-line-length/good.css
+since: 0.1.0
+status: active

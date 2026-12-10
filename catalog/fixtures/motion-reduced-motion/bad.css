@@ -1,0 +1,13 @@
+/* nervo-expect: 2 */
+.card {
+  transition: transform 300ms ease;
+}
+
+.banner {
+  animation: slide-in 600ms ease-out;
+}
+
+@keyframes slide-in {
+  from { transform: translateY(20px); }
+  to { transform: none; }
+}
