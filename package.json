@@ -1,0 +1,63 @@
+{
+  "name": "nervo-wns",
+  "version": "0.0.0",
+  "description": "World Nervous System: a package that gives Claude Code pro-level design patterns for building websites and apps.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Himkush1414",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Himkush1414/nervo.git"
+  },
+  "homepage": "https://github.com/Himkush1414/nervo#readme",
+  "bugs": {
+    "url": "https://github.com/Himkush1414/nervo/issues"
+  },
+  "keywords": [
+    "claude-code",
+    "design",
+    "design-system",
+    "accessibility",
+    "linter",
+    "mcp",
+    "plugin"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "nervo": "dist/cli/index.js"
+  },
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "catalog",
+    "skills",
+    "hooks",
+    "scaffolds",
+    "schemas",
+    ".claude-plugin",
+    ".mcp.json",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "build": "tsc -p .",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check:secrets": "bash scripts/precommit-check.sh",
+    "verify": "npm run lint && npm run typecheck && npm test -- --coverage && npm run build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@types/node": "^24.19.4",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
