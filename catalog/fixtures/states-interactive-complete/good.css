@@ -1,0 +1,20 @@
+.button:hover,
+.button:focus-visible {
+  background: #1e40af;
+}
+
+.button:active {
+  transform: translateY(1px);
+}
+
+.button:disabled {
+  opacity: 0.5;
+}
+
+.nav a:hover {
+  text-decoration: underline;
+}
+
+.nav a:focus-visible {
+  outline: 2px solid currentColor;
+}

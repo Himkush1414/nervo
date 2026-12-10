@@ -1,0 +1,21 @@
+id: layout-one-primary-action
+title: One primary action per view
+area: layout
+severity: reflex
+modes: [persuade]
+why: >
+  When three buttons all shout, none of them is heard. A page that persuades
+  works when the next step is obvious: one action looks primary, and the
+  others look clearly secondary.
+do:
+  - Give each view or section one visually primary button.
+  - Style other actions as secondary or as text links.
+dont:
+  - Put two or more filled, high-contrast buttons side by side with equal weight.
+check:
+  kind: judge
+  judge:
+    - Each view has exactly one action that looks primary.
+    - Secondary actions are visibly quieter than the primary one.
+since: 0.1.0
+status: active

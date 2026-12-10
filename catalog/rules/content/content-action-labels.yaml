@@ -1,0 +1,28 @@
+id: content-action-labels
+title: Buttons and links say what they do
+area: content
+severity: reflex
+modes: [all]
+why: >
+  Screen reader users often list all links on a page, out of context. Ten links
+  called "click here" or "read more" tell them nothing. Clear labels also help
+  everyone who scans instead of reading.
+do:
+  - Name the action or destination, like "Download the 2026 report" or "Compare plans".
+  - Make repeated links unique, for example "Read more about pricing".
+dont:
+  - Use "click here", "here", "read more" or "learn more" as the whole label.
+check:
+  kind: static
+  impl: vague-link-text
+  judge:
+    - Every button and link label still makes sense when read on its own.
+sources:
+  - title: "WCAG 2.2 Understanding SC 2.4.4: Link Purpose (In Context)"
+    url: https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html
+    checked: 2026-12-10
+examples:
+  bad: fixtures/content-action-labels/bad.html
+  good: fixtures/content-action-labels/good.html
+since: 0.1.0
+status: active

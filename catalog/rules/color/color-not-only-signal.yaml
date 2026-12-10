@@ -4,9 +4,8 @@ area: color
 severity: floor
 modes: [all]
 why: >
-  About one in twelve men and one in two hundred women have some colour vision
-  deficiency, and everyone loses colour on a greyscale printout or in bright
-  sun. If red alone means "error" or green alone means "selected", many people
+  Many people have some form of colour vision deficiency, and everyone loses
+  colour on a greyscale printout or in bright sun. If red alone means "error" or green alone means "selected", many people
   miss it.
 do:
   - Pair colour with text, an icon, a pattern or a change in shape.

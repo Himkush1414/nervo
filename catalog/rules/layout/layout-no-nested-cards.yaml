@@ -1,0 +1,22 @@
+id: layout-no-nested-cards
+title: No cards inside cards
+area: layout
+severity: reflex
+modes: [all]
+why: >
+  A card says "this is one separate thing". Boxes inside boxes add borders,
+  shadows and padding without adding meaning, waste space on small screens, and
+  make it hard to see what belongs together.
+do:
+  - Use spacing, a divider or a heading to group content inside a card.
+  - Flatten the structure when a card holds a list of items.
+dont:
+  - Put bordered or shadowed card containers inside other cards.
+check:
+  kind: static
+  impl: nested-cards
+examples:
+  bad: fixtures/layout-no-nested-cards/bad.html
+  good: fixtures/layout-no-nested-cards/good.html
+since: 0.1.0
+status: active
