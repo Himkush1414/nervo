@@ -1,0 +1,8 @@
+/* nervo-expect: 2 */
+.button:hover {
+  background: #1e40af;
+}
+
+.nav a:hover {
+  text-decoration: underline;
+}

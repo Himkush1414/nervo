@@ -1,0 +1,28 @@
+id: states-interactive-complete
+title: Interactive elements style every state
+area: states
+severity: reflex
+modes: [all]
+why: >
+  People need feedback: this can be clicked, this has focus, this is being
+  pressed, this is unavailable. A control styled only for hover gives nothing to
+  keyboard users and nothing on touch screens, where hover doesn't exist.
+do:
+  - When you style hover, also style focus-visible.
+  - Style active and disabled states for buttons and links.
+dont:
+  - Add a hover effect and forget keyboard focus.
+check:
+  kind: static
+  impl: interactive-states
+  judge:
+    - Disabled controls look disabled and active controls respond when pressed.
+sources:
+  - title: "WCAG 2.2 Understanding SC 2.4.7: Focus Visible"
+    url: https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html
+    checked: 2026-12-10
+examples:
+  bad: fixtures/states-interactive-complete/bad.css
+  good: fixtures/states-interactive-complete/good.css
+since: 0.1.0
+status: active

@@ -1,0 +1,29 @@
+id: layout-no-horizontal-scroll
+title: No sideways scrolling on a 320 pixel wide screen
+area: layout
+severity: floor
+modes: [all]
+why: >
+  People who zoom to 400 percent, and people on small phones, see the page at
+  about 320 CSS pixels wide. If content then needs sideways scrolling, every
+  line has to be read by scrolling back and forth, which is close to unusable.
+do:
+  - Let layouts reflow into one column at narrow widths.
+  - Give images, videos, tables and code blocks max-width 100 percent or their own scroll container.
+  - Let long words and URLs wrap.
+dont:
+  - Set fixed widths in pixels on page sections.
+  - Let one wide element push the whole page sideways.
+check:
+  kind: render
+  impl: no-horizontal-scroll
+  params: { width: 320 }
+  judge:
+    - At 320 pixels wide nothing needs horizontal scrolling, except content that needs two dimensions such as maps, data tables or code.
+    - No section, image or table has a fixed pixel width wider than a phone screen.
+sources:
+  - title: "WCAG 2.2 Understanding SC 1.4.10: Reflow"
+    url: https://www.w3.org/WAI/WCAG22/Understanding/reflow.html
+    checked: 2026-12-10
+since: 0.1.0
+status: active

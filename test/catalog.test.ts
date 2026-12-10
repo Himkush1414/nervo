@@ -22,6 +22,12 @@ describe("the shipped catalog", () => {
     });
   }
 
+  it("ships the v0.1 rule set: 30 rules, 12 floor, 14 reflex, 4 polish", () => {
+    const count = (sev: string) => catalog.rules.filter((r) => r.severity === sev).length;
+    expect(catalog.rules).toHaveLength(30);
+    expect([count("floor"), count("reflex"), count("polish")]).toEqual([12, 14, 4]);
+  });
+
   it("every floor rule cites at least one source checked on a real date", () => {
     for (const r of catalog.rules.filter((x) => x.severity === "floor" && x.area !== "content")) {
       expect(r.sources.length, r.id).toBeGreaterThan(0);
