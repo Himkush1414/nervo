@@ -82,7 +82,7 @@ Open the address it prints (`http://127.0.0.1:…`). You'll see Claude Code, the
 the linter and the MCP server light up as signals travel between them. It runs only on
 your computer.
 
-![The nerve map](images/nerve-map-light.png)
+![The nerve map](assets/nerve-map-light.png)
 
 ## The three severities
 

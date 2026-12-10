@@ -35,11 +35,12 @@ describe("published package contents", () => {
     }
   });
 
-  it("leaves out secrets, private notes, sources' tests and dev files", () => {
+  it("leaves out secrets, private notes, docs and README assets, sources, tests and dev files", () => {
     const bad = files.filter(
       (f) =>
         /(^|\/)\.env/.test(f) ||
         f.startsWith("private/") ||
+        f.startsWith("docs/") ||
         f.startsWith("src/") ||
         f.startsWith("test/") ||
         f.startsWith("node_modules/") ||
