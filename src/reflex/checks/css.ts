@@ -91,6 +91,9 @@ const contrastText: Check = {
 const CONTROL =
   /(^|[\s>+~,(])(input|select|textarea|button)\b|\.(btn|button)\b|\[role=["']?button/i;
 
+/** Below this ratio two colours look the same. */
+const SAME_COLOR = 1.1;
+
 const contrastUi: Check = {
   impl: "contrast-ui",
   langs: ["css", "html", "jsx"],
@@ -105,6 +108,10 @@ const contrastUi: Check = {
       const bg = backgroundOf(rule);
       if (!edge || !bg) continue;
       const ratio = contrastRatio(edge, bg);
+      // A border the same colour as the fill is part of a solid control: its
+      // visible edge is the fill against the page, which a static check can't
+      // see. Skipping it avoids a floor false positive that can't be waived.
+      if (ratio !== undefined && ratio < SAME_COLOR) continue;
       if (ratio !== undefined && ratio < min) {
         out.push(
           declAt(
