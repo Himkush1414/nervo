@@ -305,6 +305,7 @@ async function showBody(lod: "default" | "low", forced = false): Promise<void> {
   renderHealth();
   showCore();
   if (state.selected) focusOrgan(state.selected);
+  else if (new URLSearchParams(location.hash.slice(1)).get("preset") === "hero") heroPreset();
 }
 
 function resolveOrgans(m: Manifest): void {
@@ -373,6 +374,29 @@ const NERVE_FOCUS: Partial<Record<Layer, Partial<LayerLook>>> = {
   nerves: { opacity: 1, visible: true },
   organs: { visible: false },
 };
+/** The README hero: head to waist, bones faint, nerves, vessels and brain glowing. */
+const HERO: Partial<Record<Layer, Partial<LayerLook>>> = {
+  skeleton: { opacity: 0.06, rim: 0.25, visible: true },
+  skin: { opacity: 0.08, visible: true },
+  brain: { opacity: 0.75, rim: 1, visible: true },
+  vessels: { opacity: 1, base: 0.3, rim: 1, visible: true },
+  nerves: { opacity: 1, visible: true },
+  organs: { visible: false },
+};
+
+/** #preset=hero: the camera preset used for the README screenshots. */
+function heroPreset(): void {
+  const b = body;
+  if (!b) return;
+  setLens(false);
+  for (const layer of Object.keys(LAYER_NAMES) as Layer[]) {
+    const base = defaults[layer];
+    if (base) b.setLayer(layer, { ...base, ...HERO[layer] });
+  }
+  renderLayers();
+  b.frame(0.98, 1.76, 0.32);
+}
+
 function setLook(look: Look): void {
   const b = body;
   if (!b) return;
@@ -640,6 +664,7 @@ function showCore(): void {
 function renderCoreActivity(): void {
   const perMinute = allSignals(within(MINUTE)).length;
   core?.setActivity(perMinute);
+  body?.setMindCore(perMinute / 30);
   $<HTMLElement>("core-caption").textContent = state.connected
     ? state.signals.newest(1).length === 0
       ? "Idle: no signals yet. Run nervo lint here to send one."

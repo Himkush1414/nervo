@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="180" viewBox="0 0 640 180" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">Design rules by severity (30)</title>
+<desc id="d">floor: 12; reflex: 14; polish: 4</desc>
+<text x="0" y="18" font-size="15" font-weight="600" fill="#e6edf3">Design rules by severity (30)</text>
+<line x1="190" y1="36" x2="190" y2="138" stroke="#3d444d" stroke-width="1"/>
+<text x="180" y="55" font-size="13" text-anchor="end" fill="#e6edf3">floor</text>
+<path d="M190 44 h304.57142857142856 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-304.57142857142856 z" fill="#5fd4ff"/>
+<text x="506.57142857142856" y="55" font-size="13" fill="#e6edf3">12</text>
+<text x="180" y="89" font-size="13" text-anchor="end" fill="#e6edf3">reflex</text>
+<path d="M190 78 h356 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-356 z" fill="#5fd4ff"/>
+<text x="558" y="89" font-size="13" fill="#e6edf3">14</text>
+<text x="180" y="123" font-size="13" text-anchor="end" fill="#e6edf3">polish</text>
+<path d="M190 112 h98.85714285714286 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-98.85714285714286 z" fill="#5fd4ff"/>
+<text x="300.8571428571429" y="123" font-size="13" fill="#e6edf3">4</text>
+<text x="0" y="172" font-size="12" fill="#9198a1">From catalog/rules at 9f0c7fb. 26 have a static check; 3 are judged by Claude, 1 needs a browser.</text>
+
+</svg>

@@ -1,0 +1,282 @@
+{
+  "generated": "2026-12-11",
+  "commit": "9f0c7fb",
+  "version": "0.1.0",
+  "rules": {
+    "floor": 12,
+    "reflex": 14,
+    "polish": 4
+  },
+  "rulesTotal": 30,
+  "checks": 26,
+  "checkKinds": {
+    "static": 26,
+    "judge": 3,
+    "render": 1
+  },
+  "patterns": 10,
+  "passing": {
+    "passed": 399,
+    "failed": 0,
+    "skipped": 1
+  },
+  "history": [
+    {
+      "sha": "9910bf8",
+      "date": "2026-12-10",
+      "tests": 0
+    },
+    {
+      "sha": "23cbaa2",
+      "date": "2026-12-10",
+      "tests": 0
+    },
+    {
+      "sha": "47cbed7",
+      "date": "2026-12-10",
+      "tests": 4
+    },
+    {
+      "sha": "4556e4f",
+      "date": "2026-12-10",
+      "tests": 4
+    },
+    {
+      "sha": "11a5b32",
+      "date": "2026-12-10",
+      "tests": 4
+    },
+    {
+      "sha": "d0fca82",
+      "date": "2026-12-10",
+      "tests": 22
+    },
+    {
+      "sha": "0099c44",
+      "date": "2026-12-10",
+      "tests": 32
+    },
+    {
+      "sha": "c169090",
+      "date": "2026-12-10",
+      "tests": 49
+    },
+    {
+      "sha": "2950c69",
+      "date": "2026-12-10",
+      "tests": 68
+    },
+    {
+      "sha": "27b90ad",
+      "date": "2026-12-10",
+      "tests": 91
+    },
+    {
+      "sha": "15fe146",
+      "date": "2026-12-10",
+      "tests": 94
+    },
+    {
+      "sha": "c98c893",
+      "date": "2026-12-10",
+      "tests": 94
+    },
+    {
+      "sha": "71d8719",
+      "date": "2026-12-10",
+      "tests": 94
+    },
+    {
+      "sha": "45c50b6",
+      "date": "2026-12-10",
+      "tests": 95
+    },
+    {
+      "sha": "8b4a698",
+      "date": "2026-12-10",
+      "tests": 95
+    },
+    {
+      "sha": "532ae27",
+      "date": "2026-12-10",
+      "tests": 102
+    },
+    {
+      "sha": "7170bdc",
+      "date": "2026-12-10",
+      "tests": 102
+    },
+    {
+      "sha": "218d8b5",
+      "date": "2026-12-10",
+      "tests": 113
+    },
+    {
+      "sha": "eaf920e",
+      "date": "2026-12-10",
+      "tests": 132
+    },
+    {
+      "sha": "3ad6c0b",
+      "date": "2026-12-10",
+      "tests": 149
+    },
+    {
+      "sha": "7c9ee15",
+      "date": "2026-12-10",
+      "tests": 164
+    },
+    {
+      "sha": "179d903",
+      "date": "2026-12-10",
+      "tests": 172
+    },
+    {
+      "sha": "d760469",
+      "date": "2026-12-10",
+      "tests": 185
+    },
+    {
+      "sha": "0b18cac",
+      "date": "2026-12-10",
+      "tests": 202
+    },
+    {
+      "sha": "f6ea1e5",
+      "date": "2026-12-10",
+      "tests": 214
+    },
+    {
+      "sha": "db52cb1",
+      "date": "2026-12-10",
+      "tests": 221
+    },
+    {
+      "sha": "b883111",
+      "date": "2026-12-10",
+      "tests": 232
+    },
+    {
+      "sha": "1990d61",
+      "date": "2026-12-10",
+      "tests": 235
+    },
+    {
+      "sha": "6e1c4a0",
+      "date": "2026-12-10",
+      "tests": 254
+    },
+    {
+      "sha": "3bea297",
+      "date": "2026-12-10",
+      "tests": 257
+    },
+    {
+      "sha": "26f3432",
+      "date": "2026-12-10",
+      "tests": 257
+    },
+    {
+      "sha": "2d02cd1",
+      "date": "2026-12-10",
+      "tests": 257
+    },
+    {
+      "sha": "7358c07",
+      "date": "2026-12-10",
+      "tests": 257
+    },
+    {
+      "sha": "b2c3e46",
+      "date": "2026-12-10",
+      "tests": 257
+    },
+    {
+      "sha": "9587f09",
+      "date": "2026-12-10",
+      "tests": 257
+    },
+    {
+      "sha": "830790a",
+      "date": "2026-12-10",
+      "tests": 257
+    },
+    {
+      "sha": "f59d7b2",
+      "date": "2026-12-10",
+      "tests": 264
+    },
+    {
+      "sha": "7ec7576",
+      "date": "2026-12-10",
+      "tests": 270
+    },
+    {
+      "sha": "b0637ff",
+      "date": "2026-12-10",
+      "tests": 270
+    },
+    {
+      "sha": "1201ec0",
+      "date": "2026-12-11",
+      "tests": 270
+    },
+    {
+      "sha": "6162b1f",
+      "date": "2026-12-11",
+      "tests": 275
+    },
+    {
+      "sha": "8474384",
+      "date": "2026-12-11",
+      "tests": 285
+    },
+    {
+      "sha": "f61659e",
+      "date": "2026-12-11",
+      "tests": 283
+    },
+    {
+      "sha": "70b9473",
+      "date": "2026-12-11",
+      "tests": 296
+    },
+    {
+      "sha": "8db27e5",
+      "date": "2026-12-11",
+      "tests": 301
+    },
+    {
+      "sha": "9f0c7fb",
+      "date": "2026-12-11",
+      "tests": 304
+    }
+  ],
+  "lint": [
+    {
+      "file": "viewer/index.html",
+      "lines": 192,
+      "medianMs": 3
+    },
+    {
+      "file": "viewer/style.css",
+      "lines": 1300,
+      "medianMs": 116
+    },
+    {
+      "file": "scaffolds/next-app/app/page.tsx",
+      "lines": 42,
+      "medianMs": 2
+    }
+  ],
+  "machine": "Intel(R) Core(TM) i7-14700, Node v24.19.0",
+  "package": {
+    "bytes": 528323,
+    "unpacked": 1707914,
+    "files": 317
+  },
+  "nodes": {
+    "connected": 9,
+    "planned": 10
+  }
+}

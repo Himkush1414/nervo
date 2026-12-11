@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="240" viewBox="0 0 640 240" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">Test cases on main, commit by commit</title>
+<desc id="d">46 commits from 2026-12-10 · 9910bf8 (0) to 2026-12-11 · 9f0c7fb (304)</desc>
+<text x="0" y="18" font-size="15" font-weight="600" fill="#e6edf3">Test cases on main, commit by commit</text>
+<line x1="48" y1="194" x2="570" y2="194" stroke="#3d444d" stroke-width="1"/>
+<text x="40" y="198" font-size="12" text-anchor="end" fill="#9198a1">0</text>
+<line x1="48" y1="117" x2="570" y2="117" stroke="#3d444d" stroke-width="1"/>
+<text x="40" y="121" font-size="12" text-anchor="end" fill="#9198a1">200</text>
+<line x1="48" y1="40" x2="570" y2="40" stroke="#3d444d" stroke-width="1"/>
+<text x="40" y="44" font-size="12" text-anchor="end" fill="#9198a1">400</text>
+<path d="M48.0 194.0 L59.6 194.0 L71.2 192.5 L82.8 192.5 L94.4 192.5 L106.0 185.5 L117.6 181.7 L129.2 175.1 L140.8 167.8 L152.4 159.0 L164.0 157.8 L175.6 157.8 L187.2 157.8 L198.8 157.4 L210.4 157.4 L222.0 154.7 L233.6 154.7 L245.2 150.5 L256.8 143.2 L268.4 136.6 L280.0 130.9 L291.6 127.8 L303.2 122.8 L314.8 116.2 L326.4 111.6 L338.0 108.9 L349.6 104.7 L361.2 103.5 L372.8 96.2 L384.4 95.1 L396.0 95.1 L407.6 95.1 L419.2 95.1 L430.8 95.1 L442.4 95.1 L454.0 95.1 L465.6 92.4 L477.2 90.0 L488.8 90.0 L500.4 90.0 L512.0 88.1 L523.6 84.3 L535.2 85.0 L546.8 80.0 L558.4 78.1 L570.0 77.0" fill="none" stroke="#5fd4ff" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="570" cy="76.96" r="4.5" fill="#5fd4ff"/>
+<text x="579" y="80.96" font-size="13" fill="#e6edf3">304</text>
+<text x="48" y="212" font-size="12" fill="#9198a1">2026-12-10 · 9910bf8</text>
+<text x="570" y="212" font-size="12" text-anchor="end" fill="#9198a1">2026-12-11 · 9f0c7fb</text>
+<text x="0" y="232" font-size="12" fill="#9198a1">it()/test() calls in *.test.ts at each of 46 first-parent commits (git history).</text>
+
+</svg>
