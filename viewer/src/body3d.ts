@@ -125,6 +125,8 @@ export interface Body3D {
   /** Keep the scene centred in the part of the canvas left of `px` pixels on the right (an overlay). */
   setInset(px: number): void;
   fps(): number;
+  /** Points on the real surfaces of a layer, sampled by area (for the Brain Core). */
+  sample(layer: Layer, count: number): V3[];
   /** The generated nerve network (approximate paths). */
   nerves: NerveNet;
   /** Send a pulse along the nerves between two Nervo organs. False when there is no route. */
@@ -843,6 +845,24 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
       });
     },
     nerves: net,
+    sample(layer, count) {
+      const b = batches.get(layer);
+      if (!b) return [];
+      const areas = b.geometries.map((g) => area(g));
+      const total = areas.reduce((a, x) => a + x, 0) || 1;
+      const out: V3[] = [];
+      const tmp = new Vector3();
+      b.geometries.forEach((g, i) => {
+        const n = Math.round((count * (areas[i] ?? 0)) / total);
+        if (n === 0) return;
+        const sampler = new MeshSurfaceSampler({ geometry: g } as unknown as Mesh).build();
+        for (let k = 0; k < n; k++) {
+          sampler.sample(tmp);
+          out.push([tmp.x, tmp.y, tmp.z]);
+        }
+      });
+      return out;
+    },
     pulse(from, to, o) {
       const r = routeOf(from, to);
       if (!r || r.points.length < 2) return false;

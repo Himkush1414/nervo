@@ -46,6 +46,10 @@ vi.mock("../dist/viewer/body3d.js", () => ({
         calls.pulses.push([from, to, o]) > 0,
       alert: (from: string, to: string, c: string | undefined) => calls.alerts.push([from, to, c]),
       setGlow: () => {},
+      sample: () => [
+        [0.02, 1.6, 0],
+        [0.03, 1.62, -0.02],
+      ],
       layer: (l: string) =>
         looks[l] ?? { visible: true, opacity: 0.5, color: "#fff", base: 0, rim: 0 },
       setLayer: (l: string, look: object) => calls.layers.push([l, look]),
@@ -142,7 +146,8 @@ beforeAll(async () => {
   };
   Element.prototype.scrollIntoView = () => {};
   // jsdom has no WebGL; the stand-in above replaces the renderer, so let the probe pass.
-  HTMLCanvasElement.prototype.getContext = (() => ({})) as never;
+  // (2D drawing is skipped: the Brain Core still places its node buttons.)
+  HTMLCanvasElement.prototype.getContext = ((type: string) => (type === "2d" ? null : {})) as never;
   // jsdom lays nothing out: give the stage a size so labels have somewhere to go.
   for (const prop of ["clientWidth", "offsetWidth"])
     Object.defineProperty(HTMLElement.prototype, prop, { configurable: true, get: () => 1200 });
@@ -405,5 +410,37 @@ describe("viewer shell", () => {
     expect(calls.pulses.length).toBe(2);
     expect($("replay-status").textContent).toBe("Replay finished. Live signals are showing again.");
     expect($("replay").textContent).toBe("Replay");
+  });
+
+  it("shows the Brain Core: connected nodes named, planned ones dashed and labelled", () => {
+    expect($("core").hidden).toBe(false);
+    const nodes = [...document.querySelectorAll<HTMLButtonElement>(".core-node")];
+    const connected = nodes.filter((b) => b.classList.contains("is-connected"));
+    const planned = nodes.filter((b) => b.classList.contains("is-planned"));
+    expect(connected.map((b) => b.dataset.id)).toEqual(
+      expect.arrayContaining(["claude-code", "mcp", "linter", "hooks", "event-log", "scaffolds"]),
+    );
+    expect(planned.length).toBeGreaterThanOrEqual(8);
+    for (const b of planned) {
+      expect(b.textContent).toContain("PLANNED");
+      expect(b.getAttribute("aria-label")).toContain("planned, not built yet");
+    }
+    const listed = [...document.querySelectorAll<HTMLButtonElement>(".core-planned-item")];
+    expect(listed).toHaveLength(planned.length);
+    expect($("core-planned-title").textContent).toContain("Planned, not built yet");
+    expect($("core-caption").textContent).toMatch(/^(Idle|Working)/);
+  });
+
+  it("opens a Brain Core node's file with status, licence, cost and real events", () => {
+    document.querySelector<HTMLButtonElement>('.core-node[data-id="local-llm"]')?.click();
+    expect($("drawer-title").textContent).toBe("Local LLM");
+    expect($("drawer-sub").textContent).toBe("Brain core · ● Think · PLANNED (STRETCH)");
+    expect($("drawer-body").textContent).toContain("Ollama: MIT");
+    expect($("drawer-body").textContent).toContain("None: it does not exist yet.");
+    document.querySelector<HTMLButtonElement>('.core-node[data-id="linter"]')?.click();
+    expect($("drawer-sub").textContent).toBe("Brain core · ■ Act · CONNECTED");
+    expect($("drawer-body").textContent).toContain("lint.");
+    key("Escape");
+    expect($("drawer").hidden).toBe(true);
   });
 });

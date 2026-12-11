@@ -14,7 +14,14 @@ for (const file of ["index.html", "style.css"])
   copyFileSync(join(root, "viewer", file), join(out, file));
 // Serve and ship only what the page loads: tsc also emits modules that are
 // bundled into body3d.js, and files of removed sources would linger.
-const SERVED = new Set(["index.html", "style.css", "app.js", "scheduler.js", "body3d.js"]);
+const SERVED = new Set([
+  "index.html",
+  "style.css",
+  "app.js",
+  "scheduler.js",
+  "core.js",
+  "body3d.js",
+]);
 for (const file of readdirSync(out)) if (!SERVED.has(file)) rmSync(join(out, file));
 
 const result = await build({

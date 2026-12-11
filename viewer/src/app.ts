@@ -1,4 +1,5 @@
 import type { Body3D, Layer, LayerLook, Manifest, Part } from "./body3d.js";
+import { type BrainCore, type CoreNode, createBrainCore, NODES, nodeFor, REGIONS } from "./core.js";
 import { Ring } from "./scheduler.js";
 
 type Direction = "afferent" | "efferent" | "internal";
@@ -95,6 +96,7 @@ const state = {
   connected: false,
   motion: !reducedMotion.matches,
   part: undefined as Part | undefined,
+  coreNode: undefined as string | undefined,
 };
 
 /** The 3D body, once the model has loaded; undefined before that or without WebGL. */
@@ -298,7 +300,7 @@ async function showBody(lod: "default" | "low", forced = false): Promise<void> {
   renderLayers();
   renderLabels();
   renderHealth();
-  renderMini();
+  showCore();
   if (state.selected) focusOrgan(state.selected);
 }
 
@@ -430,16 +432,23 @@ function placeLabels(): void {
     if (p && inside) items.push({ el, x: p.x, y: p.y, side: p.x < centre ? -1 : 1, ly: p.y });
   }
   const gap = 46;
+  const top = 64; // below the stage tools
+  // The left column stops above the Brain Core; when it has no room, all labels go right.
+  const coreEl = $<HTMLElement>("core");
+  const bottom = (side: -1 | 1) =>
+    stage.clientHeight - (side < 0 && !coreEl.hidden ? coreEl.offsetHeight + 40 : 70);
+  const fits = (side: -1 | 1) => Math.floor((bottom(side) - top) / gap) + 1;
+  const lefts = items.filter((i) => i.side < 0);
+  if (lefts.length > fits(-1) && items.length <= fits(1)) for (const i of lefts) i.side = 1;
   for (const side of [-1, 1] as const) {
     const col = items.filter((i) => i.side === side).sort((a, b) => a.y - b.y);
-    let next = 28;
+    let next = top;
     for (const i of col) {
       i.ly = Math.max(i.y, next);
       next = i.ly + gap;
     }
     // If the column ran off the bottom, push it back up.
-    // Keep clear of the stage tools and the credit along the bottom.
-    let limit = stage.clientHeight - 110;
+    let limit = bottom(side);
     for (const i of col.reverse()) {
       i.ly = Math.min(i.ly, limit);
       limit = i.ly - gap;
@@ -514,6 +523,7 @@ function focusOrgan(id: string): void {
 function openPart(part: Part, from?: HTMLElement): void {
   const organ = partOrgan.get(part.id);
   state.part = part;
+  state.coreNode = undefined;
   if (organ) {
     openOrgan(organ, from, false);
   } else {
@@ -599,40 +609,96 @@ function renderPartDrawer(part: Part): void {
   );
 }
 
-// ---------- corner constellation ----------
+// ---------- brain core ----------
 
-/** The organs' places on the body, seen from the front, lit by real signals. */
-function renderMini(): void {
-  const svg = $<SVGSVGElement>("mini");
-  svg.replaceChildren();
-  const pts = [...anchors.entries()];
-  if (pts.length === 0) return;
-  const mm = (v: number) => Math.round(v * 1000);
-  const xs = pts.map(([, p]) => mm(p[0]));
-  const ys = pts.map(([, p]) => -mm(p[1]));
-  const pad = 120;
-  const x0 = Math.min(...xs) - pad;
-  const y0 = Math.min(...ys) - pad;
-  svg.setAttribute(
-    "viewBox",
-    `${x0} ${y0} ${Math.max(...xs) - x0 + pad} ${Math.max(...ys) - y0 + pad}`,
-  );
-  const at = new Map(pts.map(([id, p]) => [id, [mm(p[0]), -mm(p[1])] as const]));
-  for (const e of state.map?.edges ?? []) {
-    const a = at.get(e.from);
-    const b = at.get(e.to);
-    if (a && b)
-      svg.append(svgEl("line", { class: "mini-edge", x1: a[0], y1: a[1], x2: b[0], y2: b[1] }));
-  }
-  for (const [id, [x, y]] of at)
-    svg.append(svgEl("circle", { class: "mini-node", "data-id": id, cx: x, cy: y, r: 60 }));
+let core: BrainCore | undefined;
+
+/** The Brain Core panel: the real brain's points, Nervo's parts and planned parts. */
+function showCore(): void {
+  const b = body;
+  if (!b || !manifest) return;
+  core?.dispose();
+  const anchorsByName = new Map(manifest.parts.map((p) => [p.name, p.center]));
+  core = createBrainCore({
+    host: $<HTMLElement>("core-stage"),
+    points: b.sample("brain", 2600),
+    anchors: anchorsByName,
+    plannedList: $<HTMLElement>("core-planned"),
+    reducedMotion: () => !state.motion,
+    onPick: openCoreNode,
+  });
+  $<HTMLElement>("core").hidden = false;
+  // The planned list starts open only where the stage has room for it.
+  $<HTMLDetailsElement>("core-more").open = $<HTMLElement>("stage3d").clientHeight >= 700;
+  renderCoreActivity();
+  placeLabels();
 }
 
-function pulseMini(organ: string): void {
-  const node = document.querySelector(`.mini-node[data-id="${organ}"]`);
-  if (!node) return;
-  node.classList.add("is-hot");
-  window.setTimeout(() => node.classList.remove("is-hot"), 700);
+function renderCoreActivity(): void {
+  const perMinute = allSignals(within(MINUTE)).length;
+  core?.setActivity(perMinute);
+  $<HTMLElement>("core-caption").textContent = state.connected
+    ? perMinute === 0
+      ? "Idle: no signals in the last minute."
+      : `Working: ${plural(perMinute, "signal")} in the last minute.`
+    : "Not connected.";
+}
+
+/** Pulses in the Brain Core for a real signal: along its links, and into the event log. */
+function pulseCore(s: Routed): void {
+  if (!core || !state.map) return;
+  for (const id of s.edges) {
+    const e = state.map.edges.find((x) => x.id === id);
+    const from = e && nodeFor(e.from);
+    const to = e && nodeFor(e.to);
+    if (from && to && from !== to) core.pulse(from, to);
+  }
+  const own = nodeFor(s.organ);
+  if (own) core.pulse(own, "event-log");
+}
+
+function openCoreNode(node: CoreNode, from: HTMLElement): void {
+  state.selected = undefined;
+  state.part = undefined;
+  state.coreNode = node.id;
+  state.returnFocus = from;
+  for (const g of document.querySelectorAll(".organ")) g.classList.remove("is-selected");
+  $<HTMLElement>("drawer").hidden = false;
+  renderDrawer();
+  $<HTMLElement>("drawer-title").focus();
+}
+
+function renderCoreDrawer(node: CoreNode): void {
+  const region = REGIONS[node.region];
+  const planned = node.status === "planned";
+  $<HTMLElement>("drawer-title").textContent = node.label;
+  $<HTMLElement>("drawer-sub").textContent =
+    `Brain core · ${region.shape} ${region.name} · ${planned ? `PLANNED${node.rating ? ` (${node.rating})` : ""}` : "CONNECTED"}`;
+  const mine = (s: Routed) =>
+    node.id === "event-log" || node.id === "mind" || node.organs.includes(s.organ);
+  const recent = planned ? [] : state.signals.newest(10, mine);
+  $<HTMLElement>("drawer-body").replaceChildren(
+    h("h3", { text: "What it is" }),
+    h("p", { text: node.what }),
+    h("h3", { text: "Status" }),
+    h("p", {
+      text: planned
+        ? "Planned: not built yet. It is drawn dashed and dim, and it never pulses."
+        : "Connected: a real part of Nervo that sends real signals.",
+    }),
+    h("h3", { text: planned ? "How it will connect" : "How it connects" }),
+    h("p", { text: node.how }),
+    h("h3", { text: "Licence" }),
+    h("p", { text: node.licence }),
+    h("h3", { text: "Cost" }),
+    h("p", { text: node.cost }),
+    h("h3", { text: "Real events" }),
+    planned
+      ? h("p", { class: "muted", text: "None: it does not exist yet." })
+      : recent.length === 0
+        ? h("p", { class: "muted", text: "None yet." })
+        : h("ol", { class: "feed-list" }, ...recent.map(signalItem)),
+  );
 }
 
 // ---------- health everywhere ----------
@@ -683,10 +749,7 @@ function renderHealth(): void {
   }
   $<HTMLTableSectionElement>("organ-rows").replaceChildren(...rows);
   renderAlerts();
-  const active = map.organs.filter((o) => verdict(o.id).color === "green").length;
-  $<HTMLElement>("mini-caption").textContent = state.connected
-    ? `${plural(active, "organ")} active in the last minute.`
-    : "Not connected.";
+  renderCoreActivity();
   if (state.selected) renderDrawer();
 }
 
@@ -768,6 +831,7 @@ function renderStrip(): void {
 
 function openOrgan(id: string, from?: HTMLElement | SVGElement, glideTo = true): void {
   if (glideTo) state.part = undefined;
+  state.coreNode = undefined;
   state.selected = id;
   state.returnFocus = from;
   for (const g of document.querySelectorAll(".organ"))
@@ -779,9 +843,10 @@ function openOrgan(id: string, from?: HTMLElement | SVGElement, glideTo = true):
 }
 
 function closeOrgan(): void {
-  if (!state.selected && !state.part) return;
+  if (!state.selected && !state.part && !state.coreNode) return;
   state.selected = undefined;
   state.part = undefined;
+  state.coreNode = undefined;
   for (const g of document.querySelectorAll(".organ")) g.classList.remove("is-selected");
   $<HTMLElement>("drawer").hidden = true;
   body?.reset();
@@ -792,6 +857,11 @@ function closeOrgan(): void {
 }
 
 function renderDrawer(): void {
+  const node = NODES.find((n) => n.id === state.coreNode);
+  if (node) {
+    renderCoreDrawer(node);
+    return;
+  }
   const map = state.map;
   const o = state.selected ? organById(state.selected) : undefined;
   if (!o && state.part) {
@@ -904,7 +974,6 @@ function renderQuestions(): void {
 // ---------- motion ----------
 
 function flash(organ: string): void {
-  pulseMini(organ);
   const g = document.querySelector(`#organ-labels .organ[data-id="${organ}"]`);
   if (!g) return;
   g.classList.add("is-flash");
@@ -937,6 +1006,7 @@ function play(s: Routed): void {
   if (state.paused || replay) return;
   flash(s.organ);
   firePulses(s);
+  pulseCore(s);
 }
 
 // ---------- replay: real history from the time strip, compressed ----------
@@ -959,6 +1029,7 @@ function startReplay(): void {
       () => {
         flash(s.organ);
         firePulses(s, Date.parse(s.ts));
+        pulseCore(s);
       },
       (Date.parse(s.ts) - t0) / k,
     ),
@@ -1271,6 +1342,7 @@ function wire(): void {
   });
   // Keep the time strip and relative times current between signals.
   window.setInterval(renderStrip, 20_000);
+  window.setInterval(renderCoreActivity, 5_000);
 }
 
 async function start(): Promise<void> {
