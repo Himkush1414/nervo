@@ -41,6 +41,7 @@ import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { APPROXIMATE, buildNerveNet, type Nerve, type NerveNet, type V3 } from "./nerves.js";
 
+export { type CoreGL, type CoreGLOptions, createCoreGL } from "./core3d.js";
 export { APPROXIMATE, type Nerve, type NerveNet } from "./nerves.js";
 
 export type Layer = "skeleton" | "nerves" | "vessels" | "brain" | "organs" | "skin";

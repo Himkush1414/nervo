@@ -1,6 +1,7 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { ORGANS } from "../src/ui/bodymap.js";
-import { LINKS, NODES, nodeFor, REGIONS } from "../viewer/src/core.js";
+import { createBrainCore, LINKS, NODES, nodeFor, REGIONS } from "../viewer/src/core.js";
 
 describe("Brain Core catalogue", () => {
   it("connects every real Nervo organ to exactly one connected node", () => {
@@ -34,5 +35,94 @@ describe("Brain Core catalogue", () => {
       expect(ids).toContain(b);
     }
     expect(NODES.find((n) => n.id === "mind")?.what).toMatch(/not a mind/);
+  });
+});
+
+describe("Brain Core renderer", () => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  const anchors = new Map(
+    NODES.map((n, i) => [n.anchor, [i * 0.01, 1.6, 0] as [number, number, number]]),
+  );
+  const host = () => {
+    const el = document.createElement("div");
+    document.body.append(el);
+    return el;
+  };
+
+  it("hands the WebGL renderer centred points, the ember and every link, and routes pulses to it", () => {
+    const calls: {
+      pulses: number;
+      ripples: number;
+      links: number;
+      core: unknown;
+      points: number[][];
+    } = {
+      pulses: 0,
+      ripples: 0,
+      links: 0,
+      core: undefined,
+      points: [],
+    };
+    const canvas = document.createElement("canvas");
+    const core = createBrainCore({
+      host: host(),
+      points: [
+        [0, 1.5, 0],
+        [0.2, 1.7, 0.1],
+      ],
+      anchors,
+      reducedMotion: () => true,
+      onPick: () => {},
+      gl: (o) => {
+        calls.links = o.links.length;
+        calls.core = o.core;
+        calls.points = o.points;
+        return {
+          canvas,
+          project: () => [10, 10, 0],
+          render: () => {},
+          pulse: () => {
+            calls.pulses++;
+          },
+          ripple: () => {
+            calls.ripples++;
+          },
+          busy: () => false,
+          resize: () => {},
+          dispose: () => {},
+        };
+      },
+    });
+    expect(canvas.className).toBe("");
+    expect(calls.links).toBe(LINKS.length);
+    expect(calls.core).toBeDefined();
+    // Centred on the middle of the bounding box.
+    expect(calls.points[0]?.[1]).toBeCloseTo(-0.1);
+    core.pulse("claude-code", "hooks");
+    core.pulse("planned-thing", "hooks");
+    expect(calls.pulses).toBe(1);
+    expect(calls.ripples).toBe(1);
+    core.dispose();
+  });
+
+  it("falls back to the 2D canvas when WebGL cannot start", () => {
+    const el = host();
+    const core = createBrainCore({
+      host: el,
+      points: [],
+      anchors,
+      reducedMotion: () => true,
+      onPick: () => {},
+      gl: () => {
+        throw new Error("no WebGL");
+      },
+    });
+    expect(el.querySelector("canvas.core-canvas")).not.toBeNull();
+    expect(el.querySelectorAll(".core-node").length).toBe(NODES.length);
+    core.dispose();
   });
 });
