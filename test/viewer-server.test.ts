@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { projectBus } from "../src/core/project-bus.js";
+import { AnatomyStore } from "../src/ui/anatomy-asset.js";
 import { startViewer, type ViewerServer } from "../src/ui/server.js";
 
 let root: string;
@@ -152,5 +153,43 @@ describe("nervo view server", () => {
       seen.some((s) => s.event === "signals"),
     );
     expect(resumed[0]?.data).toHaveLength(all.length - 1);
+  });
+});
+
+describe("nervo view server: anatomy model", () => {
+  it("says when no model is configured", async () => {
+    const status = JSON.parse((await get("/api/anatomy")).body);
+    expect(status).toMatchObject({ state: "error", retryable: false });
+    expect((await get("/anatomy/body-default.glb")).status).toBe(404);
+  });
+
+  it("serves the verified model files and nothing else, with WASM allowed for the decoder", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "nervo-anatomy-local-"));
+    for (const f of ["manifest.json", "body-default.glb", "body-low.glb"])
+      writeFileSync(join(dir, f), f.endsWith(".json") ? "{}" : "glTF");
+    writeFileSync(join(dir, "other.glb"), "glTF");
+    const statics = mkdtempSync(join(tmpdir(), "nervo-static-"));
+    writeFileSync(join(statics, "index.html"), "<!doctype html><title>t</title>");
+    const anatomy = new AnatomyStore({ localDir: dir });
+    await anatomy.ensure();
+    const second = await startViewer({ root, staticDir: statics, pollMs: 25, anatomy });
+    const prev = viewer;
+    viewer = second;
+    try {
+      expect(JSON.parse((await get("/api/anatomy")).body)).toEqual({
+        state: "ready",
+        source: "local",
+      });
+      const glb = await get("/anatomy/body-default.glb");
+      expect(glb).toMatchObject({ status: 200, type: "model/gltf-binary", body: "glTF" });
+      expect(glb.csp).toContain("script-src 'self' 'wasm-unsafe-eval'");
+      expect((await get("/anatomy/manifest.json")).type).toContain("application/json");
+      expect((await get("/anatomy/other.glb")).status).toBe(404);
+      expect((await get("/anatomy/../package.json")).status).toBe(404);
+      expect((await get("/anatomy/body-low.glb", { Host: "evil.example" })).status).toBe(403);
+    } finally {
+      viewer = prev;
+      await second.close();
+    }
   });
 });

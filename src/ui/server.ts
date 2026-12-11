@@ -1,10 +1,11 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { basename, extname, resolve, sep } from "node:path";
 import { EventLogTail, eventLogPath, readLastSignals } from "../core/eventlog.js";
 import { HealthMonitor, type HealthVerdict } from "../core/health.js";
 import type { Signal } from "../core/signal.js";
+import type { AnatomyStore } from "./anatomy-asset.js";
 import { bodymap, ORGANS, type Routed, SignalRouter } from "./bodymap.js";
 
 /**
@@ -22,6 +23,8 @@ export interface ViewerOptions {
   pollMs?: number;
   /** Signals kept for clients that connect later. */
   backlog?: number;
+  /** The anatomy model; without it /api/anatomy reports that there is none. */
+  anatomy?: AnatomyStore;
 }
 
 export interface ViewerServer {
@@ -37,11 +40,12 @@ const TYPES: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
   ".json": "application/json; charset=utf-8",
+  ".glb": "model/gltf-binary",
 };
 
 const SECURITY_HEADERS = {
   "Content-Security-Policy":
-    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
   "Cache-Control": "no-store",
@@ -135,6 +139,33 @@ export async function startViewer(opts: ViewerOptions): Promise<ViewerServer> {
         JSON.stringify({ ...bodymap(), project: basename(opts.root) }),
         TYPES[".json"],
       );
+    }
+    if (url.pathname === "/api/anatomy" || url.pathname === "/api/anatomy/retry") {
+      const store = opts.anatomy;
+      if (!store)
+        return send(
+          res,
+          200,
+          JSON.stringify({
+            state: "error",
+            error: "No anatomy model configured.",
+            retryable: false,
+          }),
+          TYPES[".json"],
+        );
+      if (url.pathname.endsWith("/retry") && store.status.state === "error") void store.ensure();
+      return send(res, 200, JSON.stringify(store.status), TYPES[".json"]);
+    }
+    if (url.pathname.startsWith("/anatomy/")) {
+      const file = opts.anatomy?.file(url.pathname.slice("/anatomy/".length));
+      if (!file) return send(res, 404, "Not found");
+      res.writeHead(200, {
+        ...SECURITY_HEADERS,
+        "Content-Type": TYPES[extname(file)] ?? "application/octet-stream",
+        "Content-Length": statSync(file).size,
+      });
+      if (req.method === "HEAD") return res.end();
+      return void createReadStream(file).pipe(res);
     }
     if (url.pathname === "/api/health")
       return send(res, 200, JSON.stringify(hub.health()), TYPES[".json"]);

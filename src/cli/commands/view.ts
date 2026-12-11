@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { findProjectRoot } from "../../core/paths.js";
 import { PACKAGE_ROOT } from "../../core/pkg.js";
+import { AnatomyStore } from "../../ui/anatomy-asset.js";
 import { startViewer } from "../../ui/server.js";
 import { EXIT, paint } from "../io.js";
 import { UsageError } from "./rules.js";
@@ -15,6 +16,10 @@ export const viewCommand: Command = {
 
 Serves the nerve map on http://127.0.0.1 (this computer only) and shows
 signals from .nervo/events.jsonl as they happen. Press Ctrl+C to stop.
+
+The first run downloads the 3D anatomy model (BodyParts3D, CC BY 4.0) from
+the Nervo GitHub release, checks its SHA-256 and caches it, so later runs
+work offline. NERVO_ANATOMY_DIR=<folder> uses a local copy instead.
 
 Options:
   --port <n>   port to use (default: a free one)`,
@@ -34,7 +39,16 @@ Options:
       return EXIT.usage;
     }
     const root = findProjectRoot(io.cwd) ?? io.cwd;
-    const viewer = await startViewer({ root, staticDir, port });
+    const anatomy = new AnatomyStore(
+      process.env.NERVO_ANATOMY_DIR ? { localDir: process.env.NERVO_ANATOMY_DIR } : {},
+    );
+    const viewer = await startViewer({ root, staticDir, port, anatomy });
+    void anatomy.ensure().then(() => {
+      const s = anatomy.status;
+      if (s.state === "error") io.err(paint(io, "yellow", `Anatomy model: ${s.error}`));
+      else if (s.state === "ready" && s.source === "download")
+        io.out(paint(io, "gray", `Anatomy model downloaded and verified (${anatomy.dir}).`));
+    });
     io.out(`${paint(io, "bold", "Nerve map")}: ${viewer.url}  (Ctrl+C to stop)`);
     if (!existsSync(join(root, ".nervo"))) {
       io.out(
