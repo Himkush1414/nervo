@@ -15,10 +15,33 @@ function vars(block: string): Record<string, string> {
     [...block.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1], m[2]]),
   );
 }
-const dark = vars(css.slice(0, css.indexOf("@media (prefers-color-scheme: light)")));
-const light = { ...dark, ...vars(css.slice(css.indexOf("@media (prefers-color-scheme: light)"))) };
+/** The declarations of the first rule whose selector starts at `from` (after `after`). */
+function block(selector: string, after = 0): string {
+  const at = css.indexOf(selector, after);
+  if (at < 0) throw new Error(`no ${selector} in style.css`);
+  const open = css.indexOf("{", at + selector.length - 1);
+  return css.slice(open + 1, css.indexOf("}", open));
+}
+const lightAt = css.indexOf("@media (prefers-color-scheme: light)");
+const dark = vars(block(":root {"));
+const light = { ...dark, ...vars(block(":root {", lightAt)) };
+const hcAt = css.indexOf(":root.hc {");
+const hcLightAt = css.indexOf("@media (prefers-color-scheme: light)", hcAt);
+const hcDark = { ...dark, ...vars(block(":root.hc {")) };
+const hcLight = { ...light, ...vars(block(":root.hc {")), ...vars(block(":root.hc {", hcLightAt)) };
 const ratio = (a?: string, b?: string) =>
   contrastRatio(parseColor(a ?? "") as never, parseColor(b ?? "") as never);
+
+describe.each([
+  ["dark", hcDark],
+  ["light", hcLight],
+])("viewer high-contrast palette (%s)", (_name, p) => {
+  it("muted text reaches 7:1 and lines 3:1 against the page", () => {
+    expect(ratio(p.muted, p.bg), "muted on bg").toBeGreaterThanOrEqual(7);
+    expect(ratio(p.text, p.bg), "text on bg").toBeGreaterThanOrEqual(7);
+    expect(ratio(p.line, p.bg), "line on bg").toBeGreaterThanOrEqual(3);
+  });
+});
 
 describe.each([
   ["dark", dark],

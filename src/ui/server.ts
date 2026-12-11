@@ -41,6 +41,7 @@ const TYPES: Record<string, string> = {
   ".svg": "image/svg+xml",
   ".json": "application/json; charset=utf-8",
   ".glb": "model/gltf-binary",
+  ".woff2": "font/woff2",
 };
 
 const SECURITY_HEADERS = {

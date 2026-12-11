@@ -142,7 +142,9 @@ beforeAll(async () => {
     this.open = true;
   };
   HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+    if (!this.open) return;
     this.open = false;
+    this.dispatchEvent(new Event("close"));
   };
   Element.prototype.scrollIntoView = () => {};
   // jsdom has no WebGL; the stand-in above replaces the renderer, so let the probe pass.
@@ -442,5 +444,34 @@ describe("viewer shell", () => {
     expect($("drawer-body").textContent).toContain("lint.");
     key("Escape");
     expect($("drawer").hidden).toBe(true);
+  });
+
+  it("opens the keyboard shortcuts with ? and returns focus when closed", () => {
+    const keys = $("keys") as HTMLDialogElement;
+    key("?");
+    expect(keys.open).toBe(true);
+    expect(document.activeElement?.id).toBe("keys-close");
+    expect($("keys").textContent).toContain("Reset the view");
+    ($("keys-close") as HTMLButtonElement).click();
+    expect(keys.open).toBe(false);
+    ($("keys-open") as HTMLButtonElement).click();
+    expect(keys.open).toBe(true);
+    ($("keys-close") as HTMLButtonElement).click();
+    expect(document.activeElement?.id).toBe("keys-open");
+  });
+
+  it("switches high contrast and reduced motion on the page", () => {
+    const root = document.documentElement;
+    const contrast = $("show-contrast") as HTMLInputElement;
+    contrast.click();
+    expect(root.classList.contains("hc")).toBe(contrast.checked);
+    contrast.click();
+    expect(root.classList.contains("hc")).toBe(contrast.checked);
+    const motion = $("show-motion") as HTMLInputElement;
+    const before = motion.checked;
+    motion.click();
+    expect(root.classList.contains("still")).toBe(before);
+    motion.click();
+    expect(root.classList.contains("still")).toBe(!before);
   });
 });

@@ -1,3 +1,28 @@
+/* Fonts bundled with Nervo (SIL Open Font License 1.1, see fonts/OFL-*.txt). */
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("fonts/inter.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Space Grotesk Variable";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("fonts/space-grotesk.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono Variable";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("fonts/jetbrains-mono.woff2") format("woff2");
+}
+
 :root {
   color-scheme: dark light;
   --bg: #000000;
@@ -15,15 +40,29 @@
   --efferent: #e9edf2;
   --internal: #8b949e;
   --body: #1a1f26;
-  --font: Inter, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  --mono: ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+  --font: "Inter Variable", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --display: "Space Grotesk Variable", "Inter Variable", "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 32px;
-  --radius: 4px;
+  --radius: 6px;
+  --radius-panel: 12px;
+  /* Glass panels float over the dark stage, so they keep dark values in light mode too. */
+  --glass: rgb(8 12 20 / 74%);
+  --glass-line: rgb(143 217 255 / 16%);
+  --glass-shadow: 0 12px 32px rgb(0 0 0 / 45%), inset 0 1px 0 rgb(255 255 255 / 5%);
+  --glow: 0 0 14px rgb(95 212 255 / 28%);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-1: 120ms;
+  --dur-2: 240ms;
+  /* The stage and its panels stay dark in light mode too. */
+  --stage-text: #f2f4f7;
+  --stage-muted: #9ba4ae;
+  --stage-accent: #5fd4ff;
 }
 
 @media (prefers-color-scheme: light) {
@@ -101,6 +140,7 @@ body {
   gap: var(--space-4);
   padding: var(--space-5) var(--space-4);
   border-right: 1px solid var(--line);
+  background-image: linear-gradient(180deg, rgb(95 212 255 / 4%), transparent 40%);
   overflow-y: auto;
 }
 
@@ -119,8 +159,9 @@ body {
 /* Type */
 .brand {
   margin: 0;
-  font-size: 20px;
-  font-weight: 300;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 500;
   letter-spacing: 8px;
 }
 
@@ -129,6 +170,7 @@ body {
   display: block;
   margin: 0 0 var(--space-2);
   padding: 0;
+  font-family: var(--display);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 2px;
@@ -154,8 +196,9 @@ body {
 
 .view-title {
   margin: 0 0 var(--space-3);
-  font-size: 20px;
-  font-weight: 300;
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 400;
 }
 
 kbd {
@@ -180,6 +223,11 @@ kbd {
   font: inherit;
   font-size: 14px;
   cursor: pointer;
+  transition:
+    border-color var(--dur-1) var(--ease),
+    background-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease),
+    box-shadow var(--dur-1) var(--ease);
 }
 
 .search-open {
@@ -226,6 +274,7 @@ kbd {
 .counts-table td {
   text-align: right;
   font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .counts-table th,
@@ -285,11 +334,15 @@ kbd {
   padding-right: var(--space-3);
 }
 
+/* The Organs and Signals views keep their columns clear of the open Lens. */
+@media (min-width: 901px) {
+  .views.has-lens .view:not(.view--map) {
+    padding-right: calc(288px + var(--space-3) + var(--space-5));
+  }
+}
+
 /* 3D anatomy stage: always a dark ground, so the x-ray look works in light mode too. */
 .stage3d {
-  --stage-text: #f2f4f7;
-  --stage-muted: #9ba4ae;
-  --stage-accent: #5fd4ff;
   position: relative;
   height: 100%;
   min-height: 420px;
@@ -381,6 +434,7 @@ kbd {
 
 .organ-label {
   color: var(--stage-accent);
+  font-family: var(--display);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 2px;
@@ -410,8 +464,10 @@ kbd {
   max-width: 320px;
   margin: 0;
   padding: var(--space-1) var(--space-2);
-  border: 1px solid #2a3038;
-  background-color: #0c0f13;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius);
+  background-color: var(--glass);
+  backdrop-filter: blur(8px);
   color: var(--stage-text);
   font-size: 13px;
   pointer-events: none;
@@ -422,10 +478,17 @@ kbd {
   top: 50%;
   left: 50%;
   width: min(440px, calc(100% - 32px));
-  padding: var(--space-4);
-  border: 1px solid #2a3038;
-  background-color: #0c0f13;
+  padding: var(--space-5);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-panel);
+  background-color: var(--glass);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(12px);
   transform: translate(-50%, -50%);
+}
+
+.loader-title {
+  margin: 0 0 var(--space-2);
 }
 
 .loader[hidden] {
@@ -439,8 +502,28 @@ kbd {
 
 .loader-bar {
   width: 100%;
-  height: 8px;
+  height: 6px;
+  border: 0;
+  border-radius: 3px;
+  background-color: rgb(255 255 255 / 8%);
+  appearance: none;
   accent-color: var(--stage-accent);
+}
+
+.loader-bar::-webkit-progress-bar {
+  border-radius: 3px;
+  background-color: rgb(255 255 255 / 8%);
+}
+
+.loader-bar::-webkit-progress-value {
+  border-radius: 3px;
+  background-image: linear-gradient(90deg, #2a8fd0, var(--stage-accent));
+  box-shadow: var(--glow);
+}
+
+.loader-bar::-moz-progress-bar {
+  border-radius: 3px;
+  background-color: var(--stage-accent);
 }
 
 .loader-actions {
@@ -487,12 +570,23 @@ kbd {
   bottom: var(--space-3);
   left: var(--space-3);
   width: 360px;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid rgba(143, 217, 255, 0.18);
-  border-radius: 10px;
-  background: rgba(6, 10, 18, 0.72);
-  backdrop-filter: blur(8px);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-panel);
+  background-color: var(--glass);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(12px);
   color: var(--stage-text);
+  transition:
+    opacity var(--dur-2) var(--ease),
+    transform var(--dur-2) var(--ease);
+}
+
+@starting-style {
+  .core {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 .core-title {
@@ -746,6 +840,10 @@ kbd {
   color: var(--accent);
 }
 
+.filter[hidden] {
+  display: none;
+}
+
 .filter {
   display: flex;
   align-items: center;
@@ -755,13 +853,29 @@ kbd {
 /* Nervo Lens */
 .lens {
   position: absolute;
-  top: var(--space-4);
-  right: var(--space-4);
-  width: 280px;
-  max-width: calc(100% - 32px);
+  top: var(--space-3);
+  right: var(--space-3);
+  width: 288px;
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 24px);
   padding: var(--space-4);
-  border: 1px solid var(--line);
-  background-color: var(--surface);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-panel);
+  background-color: var(--glass);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(12px);
+  color: var(--stage-text);
+  overflow-y: auto;
+  transition:
+    opacity var(--dur-2) var(--ease),
+    transform var(--dur-2) var(--ease);
+}
+
+@starting-style {
+  .lens {
+    opacity: 0;
+    transform: translateX(12px);
+  }
 }
 
 .lens-group {
@@ -799,8 +913,11 @@ kbd {
 .chip {
   min-height: 28px;
   padding: 2px var(--space-2);
+  border-color: var(--glass-line);
+  border-radius: 999px;
   font-size: 13px;
-  background-color: var(--surface);
+  background-color: rgb(255 255 255 / 4%);
+  color: var(--stage-text);
 }
 
 .answer {
@@ -811,14 +928,14 @@ kbd {
 /* Time strip */
 .strip {
   grid-row: 4;
-  padding: var(--space-3) var(--space-5);
+  padding: var(--space-2) var(--space-5) var(--space-3);
   border-top: 1px solid var(--line);
 }
 
 .strip-chart {
   display: block;
   width: 100%;
-  height: 40px;
+  height: 32px;
 }
 
 .strip-bar {
@@ -834,8 +951,16 @@ kbd {
   stroke-width: 1;
 }
 
+.strip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0 0;
+}
+
 .strip-summary {
-  margin: var(--space-1) 0 0;
+  margin: 0;
   font-size: 14px;
 }
 
@@ -843,8 +968,9 @@ kbd {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin: var(--space-2) 0 0;
-  font-size: 14px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .legend {
@@ -858,7 +984,18 @@ kbd {
   width: 340px;
   padding: var(--space-5) var(--space-4);
   border-left: 1px solid var(--line);
+  background-image: linear-gradient(180deg, rgb(95 212 255 / 5%), transparent 30%);
   overflow-y: auto;
+  transition:
+    opacity var(--dur-2) var(--ease),
+    transform var(--dur-2) var(--ease);
+}
+
+@starting-style {
+  .drawer {
+    opacity: 0;
+    transform: translateX(16px);
+  }
 }
 
 .drawer-head {
@@ -869,8 +1006,9 @@ kbd {
 
 .drawer-title {
   margin: var(--space-2) 0 0;
+  font-family: var(--display);
   font-size: 24px;
-  font-weight: 300;
+  font-weight: 400;
 }
 
 .drawer-sub {
@@ -880,6 +1018,7 @@ kbd {
 
 .drawer h3 {
   margin: var(--space-4) 0 var(--space-1);
+  font-family: var(--display);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 2px;
@@ -892,28 +1031,69 @@ kbd {
 }
 
 /* Search */
-.search {
+.search,
+.keys {
   width: 560px;
   max-width: calc(100% - 32px);
   margin: 12vh auto auto;
   padding: var(--space-3);
-  border: 1px solid var(--line);
-  background-color: var(--surface);
-  color: var(--text);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--radius-panel);
+  background-color: var(--glass);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(16px);
+  color: #f2f4f7;
 }
 
-.search::backdrop {
+.search::backdrop,
+.keys::backdrop {
   background-color: rgb(0 0 0 / 60%);
+  backdrop-filter: blur(2px);
+}
+
+/* Keyboard shortcuts */
+.keys {
+  padding: var(--space-4) var(--space-5);
+}
+
+.keys-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.keys-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.keys-table th {
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+.keys-table td {
+  padding: var(--space-2) 0;
+  color: #c4ccd5;
+}
+
+.keys-table tr + tr th,
+.keys-table tr + tr td {
+  border-top: 1px solid rgb(255 255 255 / 8%);
 }
 
 .search-input {
   width: 100%;
   min-height: 40px;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line);
+  border: 1px solid var(--glass-line);
   border-radius: var(--radius);
-  background-color: var(--bg);
-  color: var(--text);
+  background-color: rgb(0 0 0 / 40%);
+  color: #f2f4f7;
   font: inherit;
 }
 
@@ -941,13 +1121,13 @@ kbd {
   font-size: 12px;
   letter-spacing: 2px;
   text-transform: uppercase;
-  color: var(--muted);
+  color: #9ba4ae;
 }
 
 .hint {
   margin: var(--space-2) 0 0;
   font-size: 13px;
-  color: var(--muted);
+  color: #9ba4ae;
 }
 
 /* States (after the base rules so they win) */
@@ -974,6 +1154,7 @@ kbd {
 .control[aria-expanded="true"] {
   border-color: var(--accent);
   color: var(--accent);
+  box-shadow: var(--glow);
 }
 
 .stage3d.is-stale .organ {
@@ -981,14 +1162,99 @@ kbd {
 }
 
 .stage3d .control {
-  border-color: #2a3038;
-  background-color: #0c0f13;
+  border-color: var(--glass-line);
+  background-color: var(--glass);
+  backdrop-filter: blur(8px);
   color: var(--stage-text);
+}
+
+.stage3d .control:hover {
+  border-color: var(--stage-accent);
+}
+
+.stage3d .control:focus-visible {
+  border-color: var(--stage-accent);
+  outline: 2px solid var(--stage-accent);
+  outline-offset: 2px;
 }
 
 .stage3d .control[aria-pressed="true"] {
   border-color: var(--stage-accent);
+  background-color: rgb(95 212 255 / 12%);
   color: var(--stage-accent);
+}
+
+.lens .check,
+.lens .answer {
+  color: var(--stage-text);
+}
+
+.lens .eyebrow,
+.core .eyebrow,
+.loader .eyebrow,
+.keys .eyebrow {
+  color: var(--stage-accent);
+}
+
+/* High contrast (toggle in the Lens; on by default when the system asks for more contrast). */
+:root.hc {
+  --line: #8b949e;
+  --muted: #d0d7de;
+  --stage-muted: #d0d7de;
+  --glass: #05080d;
+  --glass-line: #9fb3c8;
+  --glass-shadow: none;
+}
+
+@media (prefers-color-scheme: light) {
+  :root.hc {
+    --line: #57606a;
+    --muted: #24292f;
+  }
+}
+
+:root.hc .organ-leader {
+  stroke: #d0d7de;
+  stroke-opacity: 1;
+}
+
+:root.hc .control,
+:root.hc .chip,
+:root.hc .core-planned-item {
+  border-width: 2px;
+}
+
+:root.hc .core-node.is-planned {
+  opacity: 0.85;
+}
+
+/* Reduced motion: the system setting, or the Lens "Motion" switch turned off. */
+@media (prefers-reduced-motion: reduce) {
+  .core,
+  .lens,
+  .drawer,
+  .control,
+  .nav-item,
+  .search-open,
+  .chip {
+    transition: none;
+  }
+}
+
+:root.still * {
+  transition: none;
+  animation: none;
+}
+
+/* Tall screens: a larger Brain Core. */
+@media (min-height: 1000px) and (min-width: 1500px) {
+  .core {
+    width: 420px;
+  }
+
+  .core-stage {
+    height: 270px;
+  }
 }
 
 /* Small screens: sidebar on top, drawer over the stage */
