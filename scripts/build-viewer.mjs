@@ -1,11 +1,34 @@
-// Copies the viewer's static files next to its compiled JS in dist/viewer.
+// Copies the viewer's static files next to its compiled JS in dist/viewer, and
+// bundles the 3D view (viewer/src/body3d.ts plus three.js) into body3d.js.
+// tsc compiles the rest of the viewer file by file (no bundler, D-036); only
+// the 3D view needs three's modules, so only it goes through esbuild (D-050).
 import { copyFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "dist", "viewer");
 mkdirSync(out, { recursive: true });
 for (const file of ["index.html", "style.css"])
   copyFileSync(join(root, "viewer", file), join(out, file));
-console.log("build-viewer: copied index.html, style.css");
+
+const result = await build({
+  entryPoints: [join(root, "viewer", "src", "body3d.ts")],
+  outfile: join(out, "body3d.js"),
+  bundle: true,
+  format: "esm",
+  target: "es2022",
+  minify: true,
+  legalComments: "eof",
+  // The meshopt decoder's notice is a line comment, which esbuild drops; keep it.
+  banner: {
+    js: "/*! Includes the meshoptimizer decoder (three/examples/jsm/libs/meshopt_decoder.module.js): MIT License, Copyright (C) 2016-2026 Arseny Kapoulkine. */",
+  },
+  metafile: true,
+  logLevel: "warning",
+});
+const bytes = Object.values(result.metafile.outputs).reduce((n, o) => n + o.bytes, 0);
+console.log(
+  `build-viewer: copied index.html, style.css; body3d.js ${(bytes / 1024).toFixed(0)} KB`,
+);

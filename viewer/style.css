@@ -241,18 +241,20 @@ kbd {
 .mini-map {
   display: block;
   width: 100%;
-  height: auto;
+  height: 160px;
 }
 
 .mini-edge {
   stroke: var(--line);
-  stroke-width: 6;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
 }
 
 .mini-node {
   fill: var(--bg);
   stroke: var(--muted);
-  stroke-width: 6;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
 }
 
 .mini-node.is-hot {
@@ -309,143 +311,219 @@ kbd {
 
 .view--map {
   height: 100%;
-  padding: var(--space-3);
+  padding: 0;
 }
 
 /* Keep organs clear of the open Lens. */
 .views.has-lens .view--map {
-  padding-right: 312px;
+  padding-right: var(--space-3);
 }
 
-.map {
+/* 3D anatomy stage: always a dark ground, so the x-ray look works in light mode too. */
+.stage3d {
+  --stage-text: #f2f4f7;
+  --stage-muted: #9ba4ae;
+  --stage-accent: #5fd4ff;
+  position: relative;
+  height: 100%;
+  min-height: 420px;
+  overflow: hidden;
+  background-color: #000000;
+  color: var(--stage-text);
+}
+
+.body3d {
+  position: absolute;
+  inset: 0;
+}
+
+.body3d-canvas {
   display: block;
   width: 100%;
   height: 100%;
-  min-height: 320px;
+  touch-action: none;
 }
 
-/* Procedural anatomy (decorative) */
-.anatomy-nerves {
-  fill: none;
-  stroke: var(--text);
-  stroke-linecap: round;
+.body3d-canvas:focus-visible {
+  outline: 2px solid var(--stage-accent);
+  outline-offset: -2px;
 }
 
-.anatomy-cord {
-  fill: none;
-  stroke: var(--text);
-  stroke-width: 2.4;
-}
-
-.anatomy-cord-glow {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 6;
-  stroke-opacity: 0.18;
-}
-
-.anatomy-sulci {
-  fill: none;
-  stroke: var(--text);
-  stroke-width: 0.7;
-  stroke-opacity: 0.22;
-}
-
-.anatomy-points {
-  fill: var(--text);
-}
-
-.anatomy-lit {
-  fill: var(--accent);
-}
-
-.edge {
-  fill: none;
-  stroke-width: 2;
-}
-
-.edge--afferent {
-  stroke: var(--afferent);
-}
-
-.edge--efferent {
-  stroke: var(--efferent);
-  stroke-dasharray: 8 6;
-}
-
-.edge--internal {
-  stroke: var(--internal);
-  stroke-dasharray: 2 6;
-}
-
-.edge.is-hidden,
-.dot.is-hidden {
-  display: none;
-}
-
-.dot--afferent {
-  fill: var(--afferent);
-}
-
-.dot--efferent {
-  fill: var(--efferent);
-}
-
-.dot--internal {
-  fill: var(--internal);
-}
-
-.organ {
-  cursor: pointer;
-}
-
-.organ-ring {
-  fill: var(--bg);
-  stroke-width: 2;
-}
-
-.organ-hit {
-  fill: transparent;
+.organ-leaders {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 .organ-leader {
   fill: none;
-  stroke: var(--muted);
+  stroke: #9ba4ae;
+  stroke-opacity: 0.6;
   stroke-width: 1;
 }
 
-.organ.is-selected .organ-ring {
-  stroke-width: 4;
+.organ-dot {
+  fill: #5fd4ff;
 }
 
-.organ.is-flash .organ-ring {
-  fill: var(--body);
+.organ-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.organ {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: 24px auto;
+  column-gap: var(--space-2);
+  align-items: center;
+  min-height: 44px;
+  margin: -22px 0 0;
+  padding: var(--space-1) var(--space-2) var(--space-1) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.organ[hidden] {
+  display: none;
+}
+
+.organ-icon {
+  grid-row: span 2;
+  width: 24px;
+  height: 24px;
+  overflow: visible;
 }
 
 .organ-label,
 .organ-sub {
-  paint-order: stroke;
-  stroke: var(--bg);
-  stroke-width: 4px;
-  stroke-linejoin: round;
+  text-shadow:
+    0 0 3px #000000,
+    0 0 6px #000000;
+  white-space: nowrap;
 }
 
 .organ-label {
-  fill: var(--accent);
-  font-size: 15px;
+  color: var(--stage-accent);
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 2px;
+  line-height: 1.2;
   text-transform: uppercase;
 }
 
 .organ-sub {
-  fill: var(--muted);
+  color: var(--stage-muted);
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.organ.is-selected .organ-label {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.organ.is-flash .organ-icon {
+  filter: brightness(1.8);
+}
+
+.hover-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 320px;
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid #2a3038;
+  background-color: #0c0f13;
+  color: var(--stage-text);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.loader {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(440px, calc(100% - 32px));
+  padding: var(--space-4);
+  border: 1px solid #2a3038;
+  background-color: #0c0f13;
+  transform: translate(-50%, -50%);
+}
+
+.loader[hidden] {
+  display: none;
+}
+
+.loader-text {
+  margin: 0 0 var(--space-3);
   font-size: 14px;
 }
 
-.map.no-labels .organ-callout,
-.map.no-labels .organ-hit {
+.loader-bar {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--stage-accent);
+}
+
+.loader-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+}
+
+.stage-tools[hidden] {
   display: none;
+}
+
+.stage-tools {
+  position: absolute;
+  bottom: var(--space-3);
+  left: var(--space-3);
+  display: flex;
+  gap: var(--space-2);
+}
+
+.credit {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-2);
+  max-width: min(460px, calc(100% - 260px));
+  margin: 0;
+  color: var(--stage-muted);
+  font-size: 12px;
+  text-align: right;
+}
+
+.credit a {
+  color: var(--stage-text);
+}
+
+.layer-row {
+  display: grid;
+  grid-template-columns: 1fr 96px;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.layer-range {
+  width: 96px;
+  accent-color: var(--accent);
+}
+
+.picked {
+  color: var(--accent);
 }
 
 /* Organs table and signals list */
@@ -528,6 +606,10 @@ kbd {
   border: 0;
 }
 
+.lens-group:disabled {
+  opacity: 0.5;
+}
+
 .check {
   display: flex;
   align-items: center;
@@ -542,25 +624,6 @@ kbd {
   height: 24px;
   margin: 0;
   accent-color: var(--accent);
-}
-
-.swatch {
-  display: inline-block;
-  width: 24px;
-  height: 0;
-  border-top-width: 2px;
-}
-
-.swatch--afferent {
-  border-top: 2px solid var(--afferent);
-}
-
-.swatch--efferent {
-  border-top: 2px dashed var(--efferent);
-}
-
-.swatch--internal {
-  border-top: 2px dotted var(--internal);
 }
 
 .chips {
@@ -741,8 +804,19 @@ kbd {
   color: var(--accent);
 }
 
-.map.is-stale .organ {
+.stage3d.is-stale .organ {
   opacity: 0.5;
+}
+
+.stage3d .control {
+  border-color: #2a3038;
+  background-color: #0c0f13;
+  color: var(--stage-text);
+}
+
+.stage3d .control[aria-pressed="true"] {
+  border-color: var(--stage-accent);
+  color: var(--stage-accent);
 }
 
 /* Small screens: sidebar on top, drawer over the stage */
@@ -757,10 +831,8 @@ kbd {
     height: auto;
   }
 
-  .map {
-    height: auto;
-    min-height: 0;
-    aspect-ratio: 1000 / 720;
+  .stage3d {
+    height: 70vh;
   }
 
   .sidebar {
@@ -770,10 +842,6 @@ kbd {
 
   .mini {
     display: none;
-  }
-
-  .views.has-lens .view--map {
-    padding-right: var(--space-3);
   }
 
   .lens {

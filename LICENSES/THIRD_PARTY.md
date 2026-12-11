@@ -14,6 +14,10 @@ Nervo's code, rules and patterns are original work under the [MIT License](../LI
 
 Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), checked on the [official licence page](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html) on 2026-12-10. The changes made to the data are listed in [`scripts/anatomy/LICENSE-ANATOMY.md`](../scripts/anatomy/LICENSE-ANATOMY.md), which also ships with the release, and are made by `scripts/anatomy/build.mjs`. `@gltf-transform/core`, `@gltf-transform/functions` (MIT) and `meshoptimizer` (MIT) are development dependencies used only by that script.
 
+## Bundled into the viewer
+
+`dist/viewer/body3d.js` (in the package) bundles **three.js** 0.187.0 (MIT, © 2010-2026 three.js authors), including its `GLTFLoader`, `OrbitControls`, `MeshSurfaceSampler` and the meshopt decoder from `examples/jsm` (meshoptimizer decoder, MIT, © Arseny Kapoulkine). The bundle keeps their licence notices at the end of the file. `three`, `@types/three` and `esbuild` (MIT) are development dependencies used to build it.
+
 Runtime and development dependencies are installed from npm under their own licenses and are not copied into this repository.
 
 The MCP server in `src/thalamus/` is written from the public Model Context Protocol specification; no SDK code is copied. The official `@modelcontextprotocol/sdk` (MIT, checked on npm 2026-12-10) is a development dependency, used only by tests to check that the server works with a real MCP client.
