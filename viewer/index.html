@@ -54,7 +54,14 @@
               <div class="organ-labels" id="organ-labels"></div>
               <p class="hover-label" id="hover-label" aria-hidden="true" hidden></p>
               <div class="loader" id="loader">
-                <p class="eyebrow loader-title">Nervo · starting</p>
+                <p class="eyebrow loader-title">Nervo · linking organs</p>
+                <ol class="boot" id="boot" aria-label="Start-up steps">
+                  <li data-step="link">Event stream</li>
+                  <li data-step="model">Anatomy model</li>
+                  <li data-step="body">Body</li>
+                  <li data-step="nerves">Nerve network</li>
+                  <li data-step="core">Brain Core</li>
+                </ol>
                 <p class="loader-text" id="loader-text" role="status" aria-live="polite">Loading the anatomy model…</p>
                 <progress class="loader-bar" id="loader-bar" max="1" aria-labelledby="loader-text" hidden></progress>
                 <p class="loader-actions">
@@ -174,7 +181,7 @@
       <table class="keys-table">
         <caption class="visually-hidden">Keys and what they do</caption>
         <tbody>
-          <tr><th scope="row"><kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd></th><td>Search organs, body parts, nerves and actions</td></tr>
+          <tr><th scope="row"><kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd></th><td>Command palette: type what you want ("hide skin", "focus the vagus nerve", "replay last 5 minutes") or search organs, parts and nerves</td></tr>
           <tr><th scope="row"><kbd>Space</kbd></th><td>Pause or resume live signals</td></tr>
           <tr><th scope="row"><kbd>L</kbd></th><td>Organs list (press again for the body map)</td></tr>
           <tr><th scope="row"><kbd>Esc</kbd></th><td>Close a file or dialog</td></tr>
@@ -201,10 +208,10 @@
     </dialog>
 
     <dialog class="search" id="search" aria-labelledby="search-title">
-      <h2 class="visually-hidden" id="search-title">Search</h2>
-      <input class="search-input" id="search-input" type="text" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" aria-label="Search organs, body parts, nerves and actions" placeholder="Search organs, body parts, nerves and actions" autocomplete="off">
+      <h2 class="visually-hidden" id="search-title">Command palette</h2>
+      <input class="search-input" id="search-input" type="text" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" aria-describedby="search-hint" aria-label="Type a command or search" placeholder="Type a command or search: hide skin, focus the sciatic nerve…" autocomplete="off">
       <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
-      <p class="hint">↑ ↓ to move · Enter to open · Esc to close</p>
+      <p class="hint" id="search-hint">Try <kbd>show only nerves</kbd> <kbd>replay last 10 minutes</kbd> <kbd>open reflex file</kbd> <kbd>high contrast on</kbd> · ↑ ↓ move · Enter runs · Esc closes</p>
     </dialog>
   </body>
 </html>

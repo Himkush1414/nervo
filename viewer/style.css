@@ -679,6 +679,63 @@ code {
   margin: 0 0 var(--space-2);
 }
 
+/* Start-up steps: a hollow ring while waiting, a filled ember dot once it really happened. */
+.boot {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.boot li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.boot li::before {
+  content: "○";
+  color: var(--muted);
+}
+
+.boot li.is-done {
+  color: var(--text);
+}
+
+.boot li.is-done::before {
+  content: "●";
+  color: var(--ember);
+}
+
+/* A hairline grid that sweeps in behind the loader. */
+.loader::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image:
+    linear-gradient(rgb(160 200 255 / 6%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(160 200 255 / 6%) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: linear-gradient(90deg, #000000, transparent);
+  animation: boot-grid 1.6s var(--ease) both;
+  pointer-events: none;
+}
+
+@keyframes boot-grid {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
 .loader-text {
   margin: 0 0 var(--space-3);
   font-size: 13px;
@@ -1438,6 +1495,17 @@ code {
   color: var(--ember-hot);
 }
 
+/* A parsed command: the first row, marked by an ember edge and the word DO. */
+.search-results [data-kind="do"] {
+  border-left: 2px solid var(--ember);
+  background-color: rgb(255 122 26 / 6%);
+}
+
+.hint kbd {
+  margin: 0 2px;
+  white-space: nowrap;
+}
+
 .result-kind {
   color: var(--muted);
   font-family: var(--display);
@@ -1445,6 +1513,10 @@ code {
   font-weight: 600;
   letter-spacing: var(--hud-track);
   text-transform: uppercase;
+}
+
+.search-results [data-kind="do"] .result-kind {
+  color: var(--ember);
 }
 
 .hint {
@@ -1542,6 +1614,10 @@ code {
 
 /* Reduced motion: the system setting, or the Lens "Motion" switch turned off. */
 @media (prefers-reduced-motion: reduce) {
+  .loader::before {
+    animation: none;
+  }
+
   .check input,
   .core,
   .lens,
