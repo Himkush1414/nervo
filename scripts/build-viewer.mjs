@@ -2,7 +2,7 @@
 // bundles the 3D view (viewer/src/body3d.ts plus three.js) into body3d.js.
 // tsc compiles the rest of the viewer file by file (no bundler, D-036); only
 // the 3D view needs three's modules, so only it goes through esbuild (D-050).
-import { copyFileSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
@@ -12,6 +12,9 @@ const out = join(root, "dist", "viewer");
 mkdirSync(out, { recursive: true });
 for (const file of ["index.html", "style.css"])
   copyFileSync(join(root, "viewer", file), join(out, file));
+// Fonts (SIL OFL 1.1) with their licences, so the viewer works offline.
+rmSync(join(out, "fonts"), { recursive: true, force: true });
+cpSync(join(root, "viewer", "fonts"), join(out, "fonts"), { recursive: true });
 // Serve and ship only what the page loads: tsc also emits modules that are
 // bundled into body3d.js, and files of removed sources would linger.
 const SERVED = new Set([
@@ -21,6 +24,7 @@ const SERVED = new Set([
   "scheduler.js",
   "core.js",
   "body3d.js",
+  "fonts",
 ]);
 for (const file of readdirSync(out)) if (!SERVED.has(file)) rmSync(join(out, file));
 
@@ -41,5 +45,5 @@ const result = await build({
 });
 const bytes = Object.values(result.metafile.outputs).reduce((n, o) => n + o.bytes, 0);
 console.log(
-  `build-viewer: copied index.html, style.css; body3d.js ${(bytes / 1024).toFixed(0)} KB`,
+  `build-viewer: copied index.html, style.css, fonts; body3d.js ${(bytes / 1024).toFixed(0)} KB`,
 );

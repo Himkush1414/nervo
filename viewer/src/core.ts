@@ -328,9 +328,11 @@ export function createBrainCore(opts: BrainCoreOptions): BrainCore {
 
   // Centre and scale of the brain, from the sampled points (or the anchors).
   const all = opts.points.length > 0 ? opts.points : [...opts.anchors.values()];
-  const mid: V3 = [0, 1, 2].map(
-    (i) => all.reduce((a, p) => a + (p[i] as number), 0) / Math.max(1, all.length),
-  ) as V3;
+  // The middle of the bounding box, so the brain sits centred in the panel.
+  const mid: V3 = [0, 1, 2].map((i) => {
+    const v = all.map((p) => p[i] as number);
+    return v.length === 0 ? 0 : (Math.min(...v) + Math.max(...v)) / 2;
+  }) as V3;
   // Half-sizes front to back and top to bottom (turning mixes in left to right).
   const reach = (i: number) =>
     Math.max(0.02, ...all.map((p) => Math.abs((p[i] as number) - (mid[i] as number))));

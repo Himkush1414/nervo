@@ -5,6 +5,9 @@ Nervo's code, rules and patterns are original work under the [MIT License](../LI
 | Material | Where | License | Source | Notes |
 |---|---|---|---|---|
 | Contributor Covenant 2.1 | `CODE_OF_CONDUCT.md` | CC BY 4.0 | https://www.contributor-covenant.org/version/2/1/code_of_conduct/ | Adapted: contact method filled in. Attribution kept in the file |
+| Inter 4 (variable, Latin subset) | `viewer/fonts/inter.woff2` | SIL OFL 1.1 | https://github.com/rsms/inter, via `@fontsource-variable/inter` 5.3.1 | Unmodified; licence in `viewer/fonts/OFL-inter.txt`, shipped beside the font. No Reserved Font Name |
+| Space Grotesk (variable, Latin subset) | `viewer/fonts/space-grotesk.woff2` | SIL OFL 1.1 | https://github.com/floriankarsten/space-grotesk, via `@fontsource-variable/space-grotesk` 5.3.1 | Unmodified; licence in `viewer/fonts/OFL-space-grotesk.txt`. No Reserved Font Name |
+| JetBrains Mono (variable, Latin subset) | `viewer/fonts/jetbrains-mono.woff2` | SIL OFL 1.1 | https://github.com/JetBrains/JetBrainsMono, via `@fontsource-variable/jetbrains-mono` 5.3.1 | Unmodified; licence in `viewer/fonts/OFL-jetbrains-mono.txt`. No Reserved Font Name |
 
 ## Anatomy model (not in the repository or the package)
 

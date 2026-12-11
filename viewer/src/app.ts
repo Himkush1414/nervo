@@ -180,9 +180,12 @@ const TINT: Partial<Record<Color, string>> = {
   red: "#ff5c5c",
 };
 
+let keysReturn: HTMLElement | undefined;
+
 function stageMessage(text: string, opts: { progress?: number; retry?: boolean } = {}): void {
   $<HTMLElement>("loader").hidden = false;
-  $<HTMLElement>("loader-text").textContent = text;
+  const pct = opts.progress === undefined ? "" : ` (${Math.round(opts.progress * 100)}%)`;
+  $<HTMLElement>("loader-text").textContent = text + pct;
   const bar = $<HTMLProgressElement>("loader-bar");
   bar.hidden = opts.progress === undefined;
   if (opts.progress !== undefined) bar.value = opts.progress;
@@ -638,9 +641,11 @@ function renderCoreActivity(): void {
   const perMinute = allSignals(within(MINUTE)).length;
   core?.setActivity(perMinute);
   $<HTMLElement>("core-caption").textContent = state.connected
-    ? perMinute === 0
-      ? "Idle: no signals in the last minute."
-      : `Working: ${plural(perMinute, "signal")} in the last minute.`
+    ? state.signals.newest(1).length === 0
+      ? "Idle: no signals yet. Run nervo lint here to send one."
+      : perMinute === 0
+        ? "Idle: no signals in the last minute."
+        : `Working: ${plural(perMinute, "signal")} in the last minute.`
     : "Not connected.";
 }
 
@@ -1312,9 +1317,29 @@ function wire(): void {
   $<HTMLButtonElement>("loader-organs").addEventListener("click", () => setView("organs"));
   const motion = $<HTMLInputElement>("show-motion");
   motion.checked = state.motion;
+  document.documentElement.classList.toggle("still", !state.motion);
   motion.addEventListener("change", () => {
     state.motion = motion.checked;
+    document.documentElement.classList.toggle("still", !state.motion);
   });
+  const contrast = $<HTMLInputElement>("show-contrast");
+  contrast.checked = window.matchMedia("(prefers-contrast: more)").matches;
+  document.documentElement.classList.toggle("hc", contrast.checked);
+  contrast.addEventListener("change", () =>
+    document.documentElement.classList.toggle("hc", contrast.checked),
+  );
+  const keys = $<HTMLDialogElement>("keys");
+  const openKeys = (from: HTMLElement | undefined) => {
+    if (keys.open) return;
+    keysReturn = from;
+    keys.showModal();
+    $<HTMLButtonElement>("keys-close").focus();
+  };
+  $<HTMLButtonElement>("keys-open").addEventListener("click", (ev) =>
+    openKeys(ev.currentTarget as HTMLElement),
+  );
+  $<HTMLButtonElement>("keys-close").addEventListener("click", () => keys.close());
+  keys.addEventListener("close", () => (keysReturn ?? $<HTMLElement>("main")).focus());
   renderQuestions();
 
   document.addEventListener("keydown", (ev) => {
@@ -1323,7 +1348,7 @@ function wire(): void {
       openSearch();
       return;
     }
-    if ($<HTMLDialogElement>("search").open) return;
+    if ($<HTMLDialogElement>("search").open || keys.open) return;
     if (ev.key === "Escape") {
       closeOrgan();
       return;
@@ -1338,6 +1363,9 @@ function wire(): void {
     } else if (ev.key === "/") {
       ev.preventDefault();
       openSearch();
+    } else if (ev.key === "?") {
+      ev.preventDefault();
+      openKeys(document.activeElement instanceof HTMLElement ? document.activeElement : undefined);
     }
   });
   // Keep the time strip and relative times current between signals.
