@@ -47,6 +47,8 @@ export interface Twig {
   /** The nerve this branch grows from. */
   nerve: number;
   points: V3[];
+  /** Branching generation: 0 grows from the nerve, 1 and 2 from a branch's end. */
+  gen: number;
 }
 
 export interface NerveNet {
@@ -1169,8 +1171,10 @@ function finish(defs: Def[], W: Map<string, V3>, seed: number): NerveNet {
   }));
 
   // Fine branching: twigs along each nerve, splitting again near their ends.
+  // DENSITY sets how often a branch leaves a nerve (per metre, times the nerve's twig weight).
+  const DENSITY = 190;
   const twigs: Twig[] = [];
-  const grow = (from: V3, dir: V3, length: number, depth: number, owner: number) => {
+  const grow = (from: V3, dir: V3, length: number, depth: number, owner: number, gen = 0) => {
     const pts: V3[] = [from];
     let p = from;
     let d = dir;
@@ -1181,10 +1185,11 @@ function finish(defs: Def[], W: Map<string, V3>, seed: number): NerveNet {
       p = add(p, scale(d, length / segs));
       pts.push(p);
     }
-    twigs.push({ nerve: owner, points: smooth(pts, 0.003) });
+    twigs.push({ nerve: owner, points: smooth(pts, 0.003), gen });
     if (depth > 0) {
       const n = random() < 0.65 ? 2 : 1;
-      for (let i = 0; i < n; i++) grow(p, d, length * (0.45 + random() * 0.25), depth - 1, owner);
+      for (let i = 0; i < n; i++)
+        grow(p, d, length * (0.45 + random() * 0.25), depth - 1, owner, gen + 1);
     }
   };
   const perpendicular = (t: V3): V3 => {
@@ -1197,12 +1202,12 @@ function finish(defs: Def[], W: Map<string, V3>, seed: number): NerveNet {
       let since = 0;
       for (let j = 1; j < pts.length - 1; j++) {
         since += dist(pts[j] as V3, pts[j - 1] as V3);
-        if (since < 0.006) continue;
-        if (random() > d.twigs * since * 100) continue;
+        if (since < 0.004) continue;
+        if (random() > d.twigs * since * DENSITY) continue;
         since = 0;
         const t = norm(sub(pts[j + 1] as V3, pts[j - 1] as V3));
         const dir = norm(add(scale(t, 0.55 + random() * 0.4), perpendicular(t)));
-        grow(pts[j] as V3, dir, 0.008 + random() * 0.022, random() < 0.5 ? 1 : 0, i);
+        grow(pts[j] as V3, dir, 0.006 + random() * 0.02, random() < 0.4 ? 2 : 1, i);
       }
     }
     // Terminal brushes at fingertips, toes and the ends of facial and cutaneous branches.

@@ -52,6 +52,7 @@ vi.mock("../dist/viewer/body3d.js", () => ({
       setGlow: () => {},
       frame: () => {},
       setMindCore: () => {},
+      setFlow: () => {},
       sample: () => [
         [0.02, 1.6, 0],
         [0.03, 1.62, -0.02],
@@ -394,11 +395,12 @@ describe("viewer shell", () => {
     key("Escape");
   });
 
-  it("switches looks: nerve focus dims bones and brightens nerves and vessels", () => {
+  it("switches looks: nerve focus dims bones, brightens nerves and keeps vessels secondary", () => {
     calls.layers.length = 0;
     document.querySelector<HTMLButtonElement>('[data-look="nerves"]')?.click();
     expect(calls.layers).toContainEqual(["skeleton", expect.objectContaining({ opacity: 0.12 })]);
-    expect(calls.layers).toContainEqual(["vessels", expect.objectContaining({ opacity: 1 })]);
+    // Vessels stay visible but step back (DESIGN.md: nerves lead in Nerve focus).
+    expect(calls.layers).toContainEqual(["vessels", expect.objectContaining({ opacity: 0.55 })]);
     expect(calls.modes.at(-1)).toBe("xray");
     expect(document.querySelector('[data-look="nerves"]')?.getAttribute("aria-pressed")).toBe(
       "true",

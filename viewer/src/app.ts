@@ -282,8 +282,10 @@ async function showBody(lod: "default" | "low", forced = false): Promise<void> {
       return;
     }
   }
-  // Still slow on the light model: drop the glow pass, keep everything else.
-  if (lod === "low" && !forced && (await body.benchmark(10)) > 40) body.setGlow(0);
+  // Still slow on the light model: drop the glow pass and the flowing light, keep everything else.
+  slowMachine = lod === "low" && !forced && (await body.benchmark(10)) > 40;
+  if (slowMachine) body.setGlow(0);
+  body.setFlow(state.motion && !slowMachine);
   const loaded = body;
   defaults = Object.fromEntries(
     (Object.keys(LAYER_NAMES) as Layer[]).map((l) => [l, loaded.layer(l)]),
@@ -372,7 +374,7 @@ const NERVE_FOCUS: Partial<Record<Layer, Partial<LayerLook>>> = {
   skeleton: { opacity: 0.12, rim: 0.35, visible: true },
   skin: { opacity: 0.12, visible: true },
   brain: { opacity: 0.45, visible: true },
-  vessels: { opacity: 1, base: 0.25, rim: 1, visible: true },
+  vessels: { opacity: 0.55, base: 0.2, rim: 1, visible: true },
   nerves: { opacity: 1, visible: true },
   organs: { visible: false },
 };
@@ -641,6 +643,8 @@ function renderPartDrawer(part: Part): void {
 // ---------- brain core ----------
 
 let core: BrainCore | undefined;
+/** The light model was still slow: no glow pass and no flowing light. */
+let slowMachine = false;
 /** The WebGL Brain Core renderer, from the 3D bundle once it has loaded. */
 let coreGL: Parameters<typeof createBrainCore>[0]["gl"];
 
@@ -884,6 +888,7 @@ function closeOrgan(): void {
   state.coreNode = undefined;
   for (const g of document.querySelectorAll(".organ")) g.classList.remove("is-selected");
   $<HTMLElement>("drawer").hidden = true;
+  $<HTMLElement>("stage3d").classList.remove("has-file");
   body?.reset();
   state.returnFocus?.focus();
   // A label can be hidden (its place is off screen); then focus the stage instead.
@@ -892,6 +897,8 @@ function closeOrgan(): void {
 }
 
 function renderDrawer(): void {
+  // While a file is open the camera is close in: the Brain Core steps back.
+  $<HTMLElement>("stage3d").classList.add("has-file");
   const node = NODES.find((n) => n.id === state.coreNode);
   if (node) {
     renderCoreDrawer(node);
@@ -1406,6 +1413,7 @@ function wire(): void {
   motion.addEventListener("change", () => {
     state.motion = motion.checked;
     document.documentElement.classList.toggle("still", !state.motion);
+    body?.setFlow(state.motion && !slowMachine);
   });
   const contrast = $<HTMLInputElement>("show-contrast");
   contrast.checked = window.matchMedia("(prefers-contrast: more)").matches;
