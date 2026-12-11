@@ -51,7 +51,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check:secrets": "bash scripts/precommit-check.sh",
-    "verify": "npm run lint && npm run typecheck && npm test -- --coverage && npm run build",
+    "verify": "npm run lint && npm run typecheck && npm run build && npm test -- --coverage",
     "gen": "tsc -p . && node scripts/gen.mjs",
     "gen:check": "tsc -p . && node scripts/gen.mjs --check",
     "new-rule": "node scripts/new-rule.mjs"

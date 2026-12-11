@@ -4,7 +4,7 @@
 
 ## How tested
 <!-- List the exact commands you ran and their results. Mark anything you did not run. -->
-- [ ] `npm run verify` (lint, typecheck, tests, build)
+- [ ] `npm run verify` (lint, typecheck, build, tests)
 - [ ] `npm run check:secrets`
 
 ## Checklist
