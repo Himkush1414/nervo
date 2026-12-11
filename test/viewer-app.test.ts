@@ -3,8 +3,80 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { bodymap } from "../src/ui/bodymap.js";
+
+// The 3D view needs WebGL, which jsdom lacks: a stand-in records what the app asks of it.
+const calls: { focus: string[][]; mark: [string[], string | undefined][]; layers: unknown[] } = {
+  focus: [],
+  mark: [],
+  layers: [],
+};
+let pick: ((part: unknown) => void) | undefined;
+vi.mock("../dist/viewer/body3d.js", () => ({
+  createBody3D: async (opts: {
+    onPick?: (p: unknown) => void;
+    manifest: { parts: { id: string }[] };
+  }) => {
+    pick = opts.onPick;
+    const looks: Record<string, { visible: boolean; opacity: number }> = {};
+    return {
+      parts: new Map(opts.manifest.parts.map((p) => [p.id, p])),
+      layer: (l: string) =>
+        looks[l] ?? { visible: true, opacity: 0.5, color: "#fff", base: 0, rim: 0 },
+      setLayer: (l: string, look: object) => calls.layers.push([l, look]),
+      setMode: () => {},
+      focus: (ids: string[]) => calls.focus.push(ids),
+      mark: (ids: string[], c: string | undefined) => calls.mark.push([ids, c]),
+      reset: () => calls.focus.push([]),
+      orbit: () => {},
+      zoom: () => {},
+      project: (p: number[]) => ({ x: 400 + (p[0] ?? 0) * 500, y: 600 - (p[1] ?? 0) * 300 }),
+      render: () => {},
+      setInset: () => {},
+      fps: () => 60,
+      benchmark: async () => 5,
+      canvas: document.createElement("canvas"),
+      dispose: () => {},
+    };
+  },
+}));
+
+const part = (id: string, name: string, layer: string, center: number[]) => ({
+  id,
+  name,
+  layer,
+  center,
+  size: [0.05, 0.05, 0.05],
+});
+const manifest = {
+  source: { attribution: "BodyParts3D", licence: "CC BY 4.0", licenceUrl: "", url: "" },
+  parts: [
+    part("FMA1", "left cerebral hemisphere part", "brain", [0.05, 1.6, 0]),
+    part("FMA2", "left hippocampus", "brain", [0.03, 1.58, 0]),
+    part("FMA3", "hypothalamus", "brain", [0, 1.57, 0]),
+    part("FMA4", "left lunate", "skeleton", [0.3, 0.8, 0]),
+    part("FMA5", "central canal of spinal cord", "nerves", [0, 1.5, -0.05]),
+    part("FMA6", "fifth thoracic vertebra", "skeleton", [0, 1.25, -0.05]),
+    part("FMA7", "right lunate", "skeleton", [-0.3, 0.8, 0]),
+    part("FMA8", "right talus", "skeleton", [-0.1, 0.05, 0]),
+    part("FMA9", "thyroid cartilage", "skeleton", [0, 1.45, 0.04]),
+    part("FMA24474", "right femur", "skeleton", [-0.1, 0.7, 0]),
+  ],
+  groups: [
+    { id: "FMA61819", name: "left cerebral hemisphere", parts: ["FMA1", "FMA2"] },
+    { id: "FMA67292", name: "right cerebral hemisphere", parts: [] },
+    { id: "FMA72713", name: "right hippocampus", parts: [] },
+    { id: "FMA72714", name: "left hippocampus", parts: ["FMA2"] },
+    { id: "FMA62001", name: "diencephalon", parts: ["FMA3"] },
+    { id: "FMA9714", name: "left hand", parts: ["FMA4"] },
+    { id: "FMA7647", name: "spinal cord", parts: ["FMA5"] },
+    { id: "FMA13478", name: "vertebral column", parts: ["FMA6"] },
+    { id: "FMA9713", name: "right hand", parts: ["FMA7"] },
+    { id: "FMA11343", name: "right foot", parts: ["FMA8"] },
+    { id: "FMA55108", name: "laryngeal cartilage", parts: ["FMA9"] },
+  ],
+};
 
 // Drives the built viewer (dist/viewer, built by the global setup) in jsdom with
 // a fake server: the real body map, and signals pushed through a fake EventSource.
@@ -45,7 +117,25 @@ beforeAll(async () => {
     this.open = false;
   };
   Element.prototype.scrollIntoView = () => {};
-  globalThis.fetch = (async () => ({ json: async () => map })) as never;
+  // jsdom has no WebGL; the stand-in above replaces the renderer, so let the probe pass.
+  HTMLCanvasElement.prototype.getContext = (() => ({})) as never;
+  // jsdom lays nothing out: give the stage a size so labels have somewhere to go.
+  for (const prop of ["clientWidth", "offsetWidth"])
+    Object.defineProperty(HTMLElement.prototype, prop, { configurable: true, get: () => 1200 });
+  Object.defineProperty(HTMLElement.prototype, "clientHeight", {
+    configurable: true,
+    get: () => 800,
+  });
+  globalThis.ResizeObserver = class {
+    observe() {}
+    disconnect() {}
+  } as never;
+  const routes: Record<string, unknown> = {
+    "/api/bodymap": map,
+    "/api/anatomy": { state: "ready", source: "local" },
+    "/anatomy/manifest.json": manifest,
+  };
+  globalThis.fetch = (async (url: string) => ({ json: async () => routes[url] })) as never;
   globalThis.EventSource = class {
     addEventListener(type: string, fn: (ev: { data?: string }) => void) {
       listeners.set(type, fn);
@@ -53,7 +143,8 @@ beforeAll(async () => {
   } as never;
   const app = pathToFileURL(join(root, "dist", "viewer", "app.js")).href;
   await import(app);
-  await new Promise((r) => setTimeout(r, 0));
+  for (let i = 0; i < 50 && !document.getElementById("loader")?.hidden; i++)
+    await new Promise((r) => setTimeout(r, 10));
   listeners.get("open")?.({});
   listeners.get("signals")?.({
     data: JSON.stringify([
@@ -99,10 +190,27 @@ describe("viewer shell", () => {
     expect($("strip-summary").textContent).toMatch(/^6 signals in the last 30 minutes/);
   });
 
-  it("marks health with words and shapes, not colour alone", () => {
+  it("loads the model, enables the layer controls and puts organ labels on the body", () => {
+    expect($("loader").hidden).toBe(true);
+    expect(($("layers") as HTMLFieldSetElement).disabled).toBe(false);
+    expect(document.querySelectorAll("#layer-rows input[type=checkbox]")).toHaveLength(6);
+    const labels = [...document.querySelectorAll<HTMLElement>("#organ-labels .organ")];
+    expect(labels.map((l) => l.dataset.id).sort()).toEqual(map.organs.map((o) => o.id).sort());
+    expect(labels.every((l) => l.style.transform.startsWith("translate("))).toBe(true);
+    const box = $("layer-skin") as HTMLInputElement;
+    box.checked = false;
+    box.dispatchEvent(new Event("change"));
+    expect(calls.layers.at(-1)).toEqual(["skin", { visible: false }]);
+  });
+
+  it("marks health with words and shapes, not colour alone, and tints the organ's parts", () => {
     const organ = document.querySelector('.organ[data-id="reflex.linter"]');
     expect(organ?.getAttribute("aria-label")).toContain("warning, 1 recoverable error");
     expect(organ?.querySelector(".organ-glyph path")).not.toBeNull(); // half-filled ring
+    // The vertebral column and the cord carry the reflexes; amber tint, never colour alone.
+    expect(calls.mark).toContainEqual([["FMA5", "FMA6"], "#ffb547"]);
+    // The hippocampus belongs to memory, not to the hemisphere around it.
+    expect(calls.mark).toContainEqual([["FMA1"], undefined]);
     const row = [...document.querySelectorAll("#organ-rows tr")].find((r) =>
       r.textContent?.includes("Reflexes"),
     );
@@ -124,26 +232,46 @@ describe("viewer shell", () => {
     expect(ask("Which organ is busiest?")).toMatch(/^Reflexes, .*: 3 of 6 signals/);
   });
 
-  it("opens an organ file from the map by keyboard, glides to it, and Esc returns focus", async () => {
-    const organ = document.querySelector<SVGGElement>('.organ[data-id="thalamus.mcp"]');
+  it("opens an organ file from its label, glides to it, and Esc returns focus", () => {
+    const organ = document.querySelector<HTMLButtonElement>('.organ[data-id="thalamus.mcp"]');
     organ?.focus();
-    organ?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    organ?.click();
     expect($("drawer").hidden).toBe(false);
     expect($("drawer-title").textContent).toBe("Thalamus");
     expect(document.activeElement).toBe($("drawer-title"));
     expect($("drawer-body").textContent).toContain("mcp.call");
-    const viewBox = () => document.getElementById("map")?.getAttribute("viewBox");
-    await new Promise((r) => setTimeout(r, 700));
-    const [x, y, w, h] = (viewBox() ?? "").split(" ").map(Number);
-    expect(w).toBeCloseTo(620);
-    expect(h).toBeCloseTo(446.4);
-    expect(x).toBeGreaterThanOrEqual(0);
-    expect(y).toBeGreaterThanOrEqual(0);
+    expect($("drawer-body").textContent).toContain("Diencephalon");
+    expect(calls.focus.at(-1)).toEqual(["FMA3"]);
     key("Escape");
     expect($("drawer").hidden).toBe(true);
     expect(document.activeElement).toBe(organ);
-    await new Promise((r) => setTimeout(r, 700));
-    expect(viewBox()).toBe("0.0 0.0 1000.0 720.0");
+    expect(calls.focus.at(-1)).toEqual([]);
+  });
+
+  it("opens the organ a picked part belongs to, or a part file when it maps to none", () => {
+    pick?.(manifest.parts[3]);
+    expect($("drawer-title").textContent).toBe("Touch");
+    expect($("drawer-body").textContent).toContain("You picked: left lunate (FMA4)");
+    expect(calls.focus.at(-1)).toEqual(["FMA4"]);
+    pick?.(manifest.parts[9]);
+    expect($("drawer-title").textContent).toBe("right femur");
+    expect($("drawer-sub").textContent).toBe("FMA24474 · Skeleton");
+    expect($("drawer-body").textContent).toContain("Not mapped to a Nervo component");
+    key("Escape");
+    expect($("drawer").hidden).toBe(true);
+  });
+
+  it("finds any body part in search and jumps to it", () => {
+    key("k", { ctrlKey: true });
+    const input = $("search-input") as HTMLInputElement;
+    input.value = "femur";
+    input.dispatchEvent(new Event("input"));
+    const first = document.querySelector('#search-results [role="option"]');
+    expect(first?.textContent).toBe("right femurpart");
+    key("Enter", {}, input);
+    expect($("drawer-title").textContent).toBe("right femur");
+    expect(calls.focus.at(-1)).toEqual(["FMA24474"]);
+    key("Escape");
   });
 
   it("Ctrl+K search finds organs, nerves and actions, with arrow keys and Enter", () => {
@@ -179,15 +307,5 @@ describe("viewer shell", () => {
     $("lens-toggle").click();
     expect($("lens").hidden).toBe(true);
     expect($("lens-toggle").getAttribute("aria-expanded")).toBe("false");
-  });
-
-  it("hides a nerve direction from the Lens", () => {
-    const box = $("show-efferent") as HTMLInputElement;
-    box.checked = false;
-    box.dispatchEvent(new Event("change"));
-    const hidden = [...document.querySelectorAll(".edge--efferent")].every((e) =>
-      e.classList.contains("is-hidden"),
-    );
-    expect(hidden).toBe(true);
   });
 });

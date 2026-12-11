@@ -62,7 +62,7 @@ Each body part is named for the real Nervo component that does its job. The stat
 | Withdrawal reflex | Floor gate: asks Claude once to fix floor issues before it finishes | SHIPPED | REALISTIC |
 | Motor | `nervo init` and `nervo new` | SHIPPED | REALISTIC |
 | Heart and homeostasis | Heartbeats and health colours. An organ is never shown green without data | SHIPPED | REALISTIC |
-| Interface | The CLI and the 2D nerve map (`nervo view`) | SHIPPED | REALISTIC |
+| Interface | The CLI and the nerve map (`nervo view`), now a real 3D anatomy | SHIPPED (3D on main, unreleased) | REALISTIC |
 | Nerve Map 2 | Sidebar, search, the Nervo Lens panel, Organ files, a time strip | PLANNED · v0.2 | REALISTIC |
 | 3D anatomy | A real anatomical 3D model from openly licensed mesh data: bones, brain, spinal cord, nerves and vessels you can click, with live signal pulses | PLANNED · v0.2 | STRETCH |
 | Eyes | Render checks in a real browser: contrast, overflow, tiny text | PLANNED | REALISTIC |
@@ -120,11 +120,13 @@ Browse them with `nervo rules`, or read [every rule](docs/rules/README.md).
 
 ## The nerve map
 
-`nervo view` serves a live map on `127.0.0.1`. Organs light up as signals arrive, each one shows its health as a colour **and** a symbol, and there's a list view and full keyboard control. It's about 7 KB gzipped, with no dependencies.
+`nervo view` serves a live map on `127.0.0.1`. Since v0.2 the body is a real anatomical 3D model, a dark x-ray of BodyParts3D meshes with every bone, vessel and brain region as its own clickable part. Nervo's organs sit on real anatomy: the cortex on the cerebral hemispheres, memory on the hippocampi, reflexes in the spinal column, touch in the left hand. Organs light up as signals arrive, and each one shows its health as a colour **and** a symbol. You can turn, zoom and pan the body, switch to a point cloud, toggle and fade the layers (skeleton, nerves, vessels, brain, organs, skin), and search any of the 1,074 parts. The organs list and full keyboard control still work.
+
+The first run downloads the model (about 17 MB, [CC BY 4.0](#credits)) from the `anatomy-v1` release, checks its SHA-256 and caches it, so later runs work offline. Without WebGL, the viewer says so, and the organs and signals views keep working.
 
 ![Screenshot of nervo view during a real Claude Code session: organs on a body outline, with health states and a live signal feed](docs/assets/nerve-map-dark.png)
 
-*A real screenshot of v0.1.0, taken during a Claude Code session.*
+*A real screenshot of the v0.1.0 2D map, taken during a Claude Code session. Screenshots of the 3D view come with v0.2.*
 
 ## Roadmap
 
@@ -145,3 +147,7 @@ Issues and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.
 ## Licence
 
 [MIT](LICENSE). The rules, patterns and scaffolds are original work.
+
+## Credits
+
+The 3D body in `nervo view` comes from **BodyParts3D**, © The Database Center for Life Science, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Nervo simplified, renamed and recoloured it. Every change is listed in [LICENSE-ANATOMY.md](scripts/anatomy/LICENSE-ANATOMY.md), and the model is downloaded separately from the code. The viewer renders it with [three.js](https://threejs.org) (MIT). More in [LICENSES/THIRD_PARTY.md](LICENSES/THIRD_PARTY.md).

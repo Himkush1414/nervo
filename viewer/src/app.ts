@@ -1,5 +1,5 @@
-import { anatomy, type Dot, smooth } from "./anatomy.js";
-import { DotScheduler, easeOut, Ring } from "./scheduler.js";
+import type { Body3D, Layer, Manifest, Part } from "./body3d.js";
+import { Ring } from "./scheduler.js";
 
 type Direction = "afferent" | "efferent" | "internal";
 type Color = "green" | "blue" | "amber" | "red" | "gray";
@@ -10,10 +10,8 @@ interface Organ {
   biology: string;
   label: string;
   purpose: string;
-  x: number;
-  y: number;
-  side: -1 | 1;
-  ly: number;
+  anatomy: string[];
+  site: string;
 }
 interface Edge {
   id: string;
@@ -21,11 +19,8 @@ interface Edge {
   to: string;
   direction: Direction;
   nerves: string[];
-  /** Absent from servers older than v0.2. */
-  via?: [number, number][];
 }
 interface BodyMap {
-  viewBox: number[];
   organs: Organ[];
   edges: Edge[];
   project?: string;
@@ -97,12 +92,17 @@ const state = {
   signals: new Ring<Routed>(5000),
   count: 0,
   connected: false,
-  show: { afferent: true, efferent: true, internal: true },
   motion: !reducedMotion.matches,
+  part: undefined as Part | undefined,
 };
-const dots = new DotScheduler(200);
-const paths = new Map<string, { path: SVGPathElement; length: number; direction: Direction }>();
-const dotLayer = svgEl("g", { "aria-hidden": "true" });
+
+/** The 3D body, once the model has loaded; undefined before that or without WebGL. */
+let body: Body3D | undefined;
+let manifest: Manifest | undefined;
+/** Organ id → the model parts it lives in, and part id → organ id (most specific wins). */
+const organParts = new Map<string, string[]>();
+const partOrgan = new Map<string, string>();
+const anchors = new Map<string, [number, number, number]>();
 
 // ---------- helpers over real data ----------
 
@@ -160,195 +160,375 @@ function glyph(color: Color): SVGElement {
   return g;
 }
 
-/** The procedurally drawn body (decorative; the organs carry the meaning). */
-function anatomyLayer(): SVGGElement {
-  const body = anatomy(1414, 500);
-  const g = svgEl("g", { class: "anatomy", "aria-hidden": "true" });
-  const byStyle = new Map<string, string>();
-  for (const [d, w, o] of body.nerves)
-    byStyle.set(`${w}|${o}`, `${byStyle.get(`${w}|${o}`) ?? ""}${d}`);
-  const nerves = svgEl("g", { class: "anatomy-nerves" });
-  for (const [k, d] of byStyle) {
-    const [w, o] = k.split("|");
-    nerves.append(svgEl("path", { d, "stroke-width": w ?? 1, "stroke-opacity": o ?? 0.3 }));
-  }
-  for (const limb of [body.armL, body.armR, body.legL, body.legR]) {
-    nerves.append(
-      svgEl("path", { d: smooth(limb.slice(1)), "stroke-width": 1.4, "stroke-opacity": 0.8 }),
+// ---------- 3D anatomy stage ----------
+
+const LAYER_NAMES: Record<Layer, string> = {
+  skeleton: "Skeleton",
+  nerves: "Nerves",
+  vessels: "Vessels",
+  brain: "Brain",
+  organs: "Organs",
+  skin: "Skin",
+};
+/** Health tints on the anatomy. Idle and no-data keep the normal look; the label glyph still says it. */
+const TINT: Partial<Record<Color, string>> = {
+  green: "#4be08a",
+  amber: "#ffb547",
+  red: "#ff5c5c",
+};
+
+function stageMessage(text: string, opts: { progress?: number; retry?: boolean } = {}): void {
+  $<HTMLElement>("loader").hidden = false;
+  $<HTMLElement>("loader-text").textContent = text;
+  const bar = $<HTMLProgressElement>("loader-bar");
+  bar.hidden = opts.progress === undefined;
+  if (opts.progress !== undefined) bar.value = opts.progress;
+  $<HTMLElement>("loader-retry").hidden = !opts.retry;
+  $<HTMLElement>("loader-organs").hidden = !opts.retry;
+}
+
+const mb = (n: number) => `${(n / 1e6).toFixed(1)} MB`;
+
+/** Polls the server until the model is downloaded and verified, then loads it. */
+async function loadAnatomy(): Promise<void> {
+  const probe = document.createElement("canvas");
+  if (!probe.getContext("webgl2") && !probe.getContext("webgl")) {
+    stageMessage(
+      "The 3D body needs WebGL, which this browser has turned off or doesn't support. The Organs and Signals views still work.",
+      { retry: false },
     );
-  }
-  nerves.append(
-    svgEl("path", { d: "M500 150L500 188", "stroke-width": 3.2, "stroke-opacity": 0.9 }),
-  );
-  const cordD = smooth(body.cord);
-  g.append(
-    nerves,
-    svgEl("path", { class: "anatomy-cord-glow", d: cordD }),
-    svgEl("path", { class: "anatomy-cord", d: cordD }),
-    svgEl("path", { class: "anatomy-sulci", d: body.sulci.join("") }),
-  );
-  const dots = (pts: Dot[], cls: string, opacity?: number) => {
-    const group = svgEl("g", { class: cls, ...(opacity ? { "fill-opacity": opacity } : {}) });
-    for (const [x, y, r] of pts)
-      group.append(svgEl("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(2) }));
-    return group;
-  };
-  g.append(dots(body.dust, "anatomy-points", 0.5));
-  [0.3, 0.5, 0.72, 0.95].forEach((o, i) => {
-    g.append(dots(body.brain[i] ?? [], "anatomy-points", o));
-  });
-  g.append(dots(body.lit, "anatomy-lit"));
-  return g;
-}
-
-const LABEL_EDGE = { "-1": 330, "1": 670 } as const;
-
-function organGroup(o: Organ): SVGGElement {
-  const g = svgEl("g", {
-    class: "organ",
-    "data-id": o.id,
-    tabindex: 0,
-    role: "button",
-    "aria-haspopup": "dialog",
-  });
-  const edge = LABEL_EDGE[o.side];
-  const elbow = o.side < 0 ? Math.min(o.x - 24, edge + 40) : Math.max(o.x + 24, edge - 40);
-  const textX = edge + o.side * 10;
-  const anchor = o.side < 0 ? "end" : "start";
-  // A generous invisible hit area over the label makes it easy to click.
-  g.append(
-    svgEl("rect", {
-      class: "organ-hit",
-      x: o.side < 0 ? edge - 250 : edge,
-      y: o.ly - 26,
-      width: 250,
-      height: 50,
-    }),
-  );
-  const callout = svgEl("g", { class: "organ-callout" });
-  callout.append(
-    svgEl("polyline", {
-      class: "organ-leader",
-      points: `${o.x},${o.y} ${elbow},${o.ly} ${edge},${o.ly}`,
-    }),
-  );
-  const label = svgEl("text", {
-    class: "organ-label",
-    x: textX,
-    y: o.ly - 5,
-    "text-anchor": anchor,
-  });
-  label.textContent = o.biology;
-  const sub = svgEl("text", { class: "organ-sub", x: textX, y: o.ly + 15, "text-anchor": anchor });
-  sub.textContent = o.label;
-  callout.append(label, sub);
-  const marker = svgEl("g", { class: "organ-marker", transform: `translate(${o.x} ${o.y})` });
-  marker.append(svgEl("circle", { class: "organ-ring", r: 14 }));
-  g.append(callout, marker);
-  g.addEventListener("click", () => openOrgan(o.id, g));
-  g.addEventListener("keydown", (ev) => {
-    if (ev.key === "Enter" || ev.key === " ") {
-      ev.preventDefault();
-      ev.stopPropagation();
-      openOrgan(o.id, g);
-    }
-  });
-  return g;
-}
-
-function renderMap(map: BodyMap): void {
-  const svg = $<SVGSVGElement>("map");
-  svg.setAttribute("viewBox", HOME.join(" "));
-  const title = svg.querySelector("title");
-  svg.replaceChildren(...(title ? [title] : []));
-  svg.append(anatomyLayer());
-  const edgeLayer = svgEl("g", { "aria-hidden": "true" });
-  for (const e of map.edges) {
-    const a = organById(e.from);
-    const b = organById(e.to);
-    const route =
-      e.via ??
-      (a && b
-        ? ([
-            [a.x, a.y],
-            [b.x, b.y],
-          ] as [number, number][])
-        : []);
-    const path = svgEl("path", { class: `edge edge--${e.direction}`, d: smooth(route) });
-    edgeLayer.append(path);
-    paths.set(e.id, { path, length: 0, direction: e.direction });
-  }
-  svg.append(edgeLayer, dotLayer);
-  for (const o of map.organs) svg.append(organGroup(o));
-  for (const p of paths.values()) p.length = p.path.getTotalLength();
-  renderMini(map);
-}
-
-// ---------- camera: glide the view box to an organ and back ----------
-
-const HOME = [0, 0, 1000, 720];
-let viewBox = [...HOME];
-let glideFrame = 0;
-
-function setViewBox(vb: number[]): void {
-  viewBox = vb;
-  $<SVGSVGElement>("map").setAttribute("viewBox", vb.map((v) => v.toFixed(1)).join(" "));
-}
-
-let glideTimer: number | undefined;
-
-function glide(to: number[]): void {
-  cancelAnimationFrame(glideFrame);
-  window.clearTimeout(glideTimer);
-  if (!state.motion) {
-    setViewBox(to);
+    $<HTMLElement>("loader-organs").hidden = false;
     return;
   }
-  const from = [...viewBox];
-  const start = performance.now();
-  const step = () => {
-    const t = Math.min(1, (performance.now() - start) / 450);
-    const k = easeOut(t);
-    setViewBox(from.map((v, i) => v + ((to[i] ?? v) - v) * k));
-    if (t < 1) glideFrame = requestAnimationFrame(step);
+  for (;;) {
+    let s: {
+      state: string;
+      received?: number;
+      total?: number;
+      error?: string;
+      retryable?: boolean;
+    };
+    try {
+      s = (await (await fetch("/api/anatomy")).json()) as typeof s;
+    } catch {
+      stageMessage("Can't reach nervo view. Retrying…");
+      await new Promise((r) => setTimeout(r, 2000));
+      continue;
+    }
+    if (s.state === "ready") break;
+    if (s.state === "error") {
+      stageMessage(`The anatomy model isn't available: ${s.error ?? "unknown error"}`, {
+        retry: s.retryable === true,
+      });
+      return;
+    }
+    if (s.state === "downloading" && s.total) {
+      stageMessage(
+        `Downloading the anatomy model (first run only): ${mb(s.received ?? 0)} of ${mb(s.total)}`,
+        { progress: (s.received ?? 0) / s.total },
+      );
+    } else stageMessage("Checking the anatomy model…");
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  stageMessage("Loading the anatomy model…", { progress: 0 });
+  try {
+    manifest = (await (await fetch("/anatomy/manifest.json")).json()) as Manifest;
+    resolveOrgans(manifest);
+    const low = new URLSearchParams(location.search).get("lod") === "low";
+    await showBody(low ? "low" : "default");
+  } catch (e) {
+    stageMessage(
+      `The 3D body couldn't start: ${e instanceof Error ? e.message : String(e)}. The Organs and Signals views still work.`,
+      { retry: true },
+    );
+  }
+}
+
+async function showBody(lod: "default" | "low"): Promise<void> {
+  if (!manifest) return;
+  const { createBody3D } = (await import("./body3d.js")) as typeof import("./body3d.js");
+  body?.dispose();
+  body = await createBody3D({
+    host: $<HTMLElement>("body3d"),
+    glbUrl: `/anatomy/body-${lod}.glb`,
+    manifest,
+    reducedMotion: () => !state.motion,
+    onProgress: (loaded, total) => {
+      if (total > 0)
+        stageMessage(`Loading the anatomy model: ${mb(loaded)} of ${mb(total)}`, {
+          progress: loaded / total,
+        });
+    },
+    onHover: hoverPart,
+    onPick: (part) => {
+      if (part) openPart(part);
+    },
+    onFrame: placeLabels,
+  });
+  if (lod === "default") {
+    const ms = await body.benchmark(20);
+    if (ms > 40) {
+      stageMessage("This computer draws the full model slowly, so the lighter model is loading…");
+      await showBody("low");
+      return;
+    }
+  }
+  $<HTMLElement>("loader").hidden = true;
+  $<HTMLElement>("stage-tools").hidden = false;
+  $<HTMLFieldSetElement>("layers").disabled = false;
+  body.canvas.tabIndex = 0;
+  body.canvas.setAttribute("role", "img");
+  body.canvas.setAttribute(
+    "aria-label",
+    "3D anatomy. Arrow keys turn it, plus and minus zoom, 0 resets. Search (Ctrl K) jumps to any part.",
+  );
+  body.canvas.addEventListener("keydown", stageKeys);
+  body.setInset($<HTMLElement>("lens").hidden ? 0 : 312);
+  renderLayers();
+  renderLabels();
+  renderHealth();
+  renderMini();
+  if (state.selected) focusOrgan(state.selected);
+}
+
+function resolveOrgans(m: Manifest): void {
+  const groups = new Map(m.groups.map((g) => [g.id, g.parts]));
+  const known = new Set(m.parts.map((p) => p.id));
+  organParts.clear();
+  partOrgan.clear();
+  anchors.clear();
+  for (const o of state.map?.organs ?? []) {
+    const ids = [...new Set(o.anatomy.flatMap((a) => groups.get(a) ?? (known.has(a) ? [a] : [])))];
+    organParts.set(o.id, ids);
+  }
+  // Bigger regions first, so a part inside a smaller one (hippocampus in a hemisphere) goes to the smaller.
+  const order = [...organParts.entries()].sort((a, b) => b[1].length - a[1].length);
+  for (const [organ, ids] of order) for (const id of ids) partOrgan.set(id, organ);
+  const byId = new Map(m.parts.map((p) => [p.id, p]));
+  for (const [organ, ids] of organParts) {
+    const mine = ids.filter((id) => partOrgan.get(id) === organ);
+    const pts = mine.map((id) => byId.get(id)?.center).filter((c) => c !== undefined);
+    if (pts.length === 0) continue;
+    const avg = [0, 1, 2].map((k) => pts.reduce((n, p) => n + (p[k] ?? 0), 0) / pts.length);
+    anchors.set(organ, avg as [number, number, number]);
+  }
+}
+
+function renderLayers(): void {
+  const rows = $<HTMLElement>("layer-rows");
+  rows.replaceChildren();
+  const b = body;
+  if (!b) return;
+  for (const layer of Object.keys(LAYER_NAMES) as Layer[]) {
+    const look = b.layer(layer);
+    const box = h("input");
+    box.id = `layer-${layer}`;
+    box.type = "checkbox";
+    box.checked = look.visible;
+    const range = h("input", { class: "layer-range" });
+    range.id = `opacity-${layer}`;
+    range.type = "range";
+    range.min = "0";
+    range.max = "100";
+    range.value = String(Math.round(look.opacity * 100));
+    range.setAttribute("aria-label", `${LAYER_NAMES[layer]} opacity`);
+    box.addEventListener("change", () => b.setLayer(layer, { visible: box.checked }));
+    range.addEventListener("input", () =>
+      b.setLayer(layer, { opacity: Number(range.value) / 100, visible: true }),
+    );
+    range.addEventListener("change", () => {
+      box.checked = true;
+    });
+    const label = h("label", { class: "check" }, box, ` ${LAYER_NAMES[layer]}`);
+    rows.append(h("div", { class: "layer-row" }, label, range));
+  }
+}
+
+function labelText(o: Organ): string {
+  return `${organName(o)}: ${STATUS_WORD[verdict(o.id).color]}, ${verdict(o.id).reason}. Open organ file.`;
+}
+
+/** Organ labels: real buttons over the body, so they work with keyboard and screen readers. */
+function renderLabels(): void {
+  const layer = $<HTMLElement>("organ-labels");
+  layer.replaceChildren();
+  for (const o of state.map?.organs ?? []) {
+    if (!anchors.has(o.id)) continue;
+    const btn = h("button", { class: "organ" });
+    btn.dataset.id = o.id;
+    btn.type = "button";
+    const icon = svgEl("svg", {
+      class: "organ-icon",
+      viewBox: "-12 -12 24 24",
+      "aria-hidden": "true",
+    });
+    btn.append(
+      icon,
+      h("span", { class: "organ-label", text: o.biology }),
+      h("span", { class: "organ-sub", text: o.label }),
+    );
+    btn.addEventListener("click", () => openOrgan(o.id, btn));
+    layer.append(btn);
+  }
+  placeLabels();
+}
+
+/**
+ * Labels sit in two columns beside the body, each tied to its place on the
+ * anatomy by a leader line, and are pushed apart so they never overlap.
+ */
+function placeLabels(): void {
+  if (!body) return;
+  const stage = $<HTMLElement>("stage3d");
+  const w = stage.clientWidth;
+  const lensOpen = !$<HTMLElement>("lens").hidden && w > 900;
+  const right = lensOpen ? w - 312 : w;
+  const items: { el: HTMLElement; x: number; y: number; side: -1 | 1; ly: number }[] = [];
+  const centre = body.project([0, 1, 0])?.x ?? right / 2;
+  for (const el of document.querySelectorAll<HTMLElement>("#organ-labels .organ")) {
+    const at = anchors.get(el.dataset.id ?? "");
+    const p = at ? body.project(at) : undefined;
+    const inside = p && p.x >= 0 && p.x <= right && p.y >= 0 && p.y <= stage.clientHeight;
+    el.hidden = !inside;
+    if (p && inside) items.push({ el, x: p.x, y: p.y, side: p.x < centre ? -1 : 1, ly: p.y });
+  }
+  const gap = 46;
+  for (const side of [-1, 1] as const) {
+    const col = items.filter((i) => i.side === side).sort((a, b) => a.y - b.y);
+    let next = 28;
+    for (const i of col) {
+      i.ly = Math.max(i.y, next);
+      next = i.ly + gap;
+    }
+    // If the column ran off the bottom, push it back up.
+    let limit = stage.clientHeight - 60;
+    for (const i of col.reverse()) {
+      i.ly = Math.min(i.ly, limit);
+      limit = i.ly - gap;
+    }
+  }
+  const leaders = $<SVGSVGElement>("organ-leaders");
+  leaders.replaceChildren();
+  // Columns start clear of the outermost anchor on each side.
+  const leftEdge = Math.min(centre - 120, ...items.filter((i) => i.side < 0).map((i) => i.x));
+  const rightEdge = Math.max(centre + 120, ...items.filter((i) => i.side > 0).map((i) => i.x));
+  for (const i of items) {
+    const lx =
+      i.side < 0
+        ? Math.max(12, leftEdge - 48 - i.el.offsetWidth)
+        : Math.min(right - i.el.offsetWidth - 12, rightEdge + 48);
+    i.el.style.transform = `translate(${lx.toFixed(1)}px, ${i.ly.toFixed(1)}px)`;
+    i.el.classList.toggle("organ--left", i.side < 0);
+    const ex = i.side < 0 ? lx + i.el.offsetWidth + 4 : lx - 4;
+    leaders.append(
+      svgEl("polyline", {
+        class: "organ-leader",
+        points: `${i.x.toFixed(1)},${i.y.toFixed(1)} ${ex.toFixed(1)},${i.ly.toFixed(1)}`,
+      }),
+      svgEl("circle", { class: "organ-dot", cx: i.x.toFixed(1), cy: i.y.toFixed(1), r: 3 }),
+    );
+  }
+}
+
+function hoverPart(part: Part | undefined, x: number, y: number): void {
+  const tip = $<HTMLElement>("hover-label");
+  if (!part) {
+    tip.hidden = true;
+    return;
+  }
+  const organ = organById(partOrgan.get(part.id) ?? "");
+  tip.textContent = organ ? `${part.name} · ${organ.biology}, ${organ.label}` : part.name;
+  tip.style.transform = `translate(${x + 14}px, ${y + 14}px)`;
+  tip.hidden = false;
+}
+
+function stageKeys(ev: KeyboardEvent): void {
+  if (!body) return;
+  const step = ev.shiftKey ? 0.35 : 0.12;
+  const keys: Record<string, () => void> = {
+    ArrowLeft: () => body?.orbit(-step, 0),
+    ArrowRight: () => body?.orbit(step, 0),
+    ArrowUp: () => body?.orbit(0, -step),
+    ArrowDown: () => body?.orbit(0, step),
+    "+": () => body?.zoom(0.8),
+    "=": () => body?.zoom(0.8),
+    "-": () => body?.zoom(1.25),
+    "0": () => body?.reset(),
+    Home: () => body?.reset(),
   };
-  glideFrame = requestAnimationFrame(step);
-  // Animation frames pause in background tabs; always land on the target.
-  glideTimer = window.setTimeout(() => {
-    cancelAnimationFrame(glideFrame);
-    setViewBox(to);
-  }, 600);
+  const run = keys[ev.key];
+  if (!run) return;
+  ev.preventDefault();
+  ev.stopPropagation();
+  run();
 }
 
-function focusOn(o: Organ): void {
-  const w = 620;
-  const h = (w * 720) / 1000;
-  const labelX = o.side < 0 ? LABEL_EDGE["-1"] - 120 : LABEL_EDGE["1"] + 120;
-  const cx = (o.x + labelX) / 2;
-  const cy = (o.y + o.ly) / 2;
-  const x = Math.max(0, Math.min(1000 - w, cx - w / 2));
-  const y = Math.max(0, Math.min(720 - h, cy - h / 2));
-  glide([x, y, w, h]);
+function focusOrgan(id: string): void {
+  const ids = organParts.get(id) ?? [];
+  if (body && ids.length > 0) body.focus(ids.filter((p) => partOrgan.get(p) === id));
 }
 
-function applyShow(): void {
-  for (const p of paths.values()) p.path.classList.toggle("is-hidden", !state.show[p.direction]);
+/** A picked or searched part: its organ's file when it maps to one, otherwise a part file. */
+function openPart(part: Part, from?: HTMLElement): void {
+  const organ = partOrgan.get(part.id);
+  state.part = part;
+  if (organ) {
+    openOrgan(organ, from, false);
+  } else {
+    state.selected = undefined;
+    state.returnFocus = from;
+    for (const g of document.querySelectorAll(".organ")) g.classList.remove("is-selected");
+    $<HTMLElement>("drawer").hidden = false;
+    renderDrawer();
+    $<HTMLElement>("drawer-title").focus();
+  }
+  body?.focus([part.id]);
+}
+
+function renderPartDrawer(part: Part): void {
+  $<HTMLElement>("drawer-title").textContent = part.name;
+  $<HTMLElement>("drawer-sub").textContent =
+    `${part.id} · ${LAYER_NAMES[part.layer]}${part.kind ? ` (${part.kind})` : ""}`;
+  $<HTMLElement>("drawer-body").replaceChildren(
+    h("h3", { text: "In Nervo" }),
+    h("p", {
+      text: "Not mapped to a Nervo component. Only the parts named in the Organs list carry live data.",
+    }),
+    h("h3", { text: "Source" }),
+    h("p", {
+      class: "muted",
+      text: "BodyParts3D, © The Database Center for Life Science, CC BY 4.0. Mesh simplified for the viewer.",
+    }),
+  );
 }
 
 // ---------- corner constellation ----------
 
-function renderMini(map: BodyMap): void {
+/** The organs' places on the body, seen from the front, lit by real signals. */
+function renderMini(): void {
   const svg = $<SVGSVGElement>("mini");
-  svg.setAttribute("viewBox", map.viewBox.join(" "));
   svg.replaceChildren();
-  for (const e of map.edges) {
-    const a = organById(e.from);
-    const b = organById(e.to);
+  const pts = [...anchors.entries()];
+  if (pts.length === 0) return;
+  const mm = (v: number) => Math.round(v * 1000);
+  const xs = pts.map(([, p]) => mm(p[0]));
+  const ys = pts.map(([, p]) => -mm(p[1]));
+  const pad = 120;
+  const x0 = Math.min(...xs) - pad;
+  const y0 = Math.min(...ys) - pad;
+  svg.setAttribute(
+    "viewBox",
+    `${x0} ${y0} ${Math.max(...xs) - x0 + pad} ${Math.max(...ys) - y0 + pad}`,
+  );
+  const at = new Map(pts.map(([id, p]) => [id, [mm(p[0]), -mm(p[1])] as const]));
+  for (const e of state.map?.edges ?? []) {
+    const a = at.get(e.from);
+    const b = at.get(e.to);
     if (a && b)
-      svg.append(svgEl("line", { class: "mini-edge", x1: a.x, y1: a.y, x2: b.x, y2: b.y }));
+      svg.append(svgEl("line", { class: "mini-edge", x1: a[0], y1: a[1], x2: b[0], y2: b[1] }));
   }
-  for (const o of map.organs)
-    svg.append(svgEl("circle", { class: "mini-node", "data-id": o.id, cx: o.x, cy: o.y, r: 22 }));
+  for (const [id, [x, y]] of at)
+    svg.append(svgEl("circle", { class: "mini-node", "data-id": id, cx: x, cy: y, r: 60 }));
 }
 
 function pulseMini(organ: string): void {
@@ -366,18 +546,14 @@ function renderHealth(): void {
   const rows: HTMLTableRowElement[] = [];
   for (const o of map.organs) {
     const v = verdict(o.id);
-    const g = document.querySelector<SVGGElement>(`.organ[data-id="${o.id}"]`);
-    if (g) {
-      g.querySelector(".organ-glyph")?.remove();
-      const mark = glyph(v.color);
-      mark.setAttribute("transform", "scale(0.7)");
-      g.querySelector(".organ-marker")?.append(mark);
-      g.querySelector(".organ-ring")?.setAttribute("stroke", `var(--health-${v.color})`);
-      g.setAttribute(
-        "aria-label",
-        `${organName(o)}: ${STATUS_WORD[v.color]}, ${v.reason}. Open organ file.`,
-      );
+    const label = document.querySelector<HTMLElement>(`#organ-labels .organ[data-id="${o.id}"]`);
+    if (label) {
+      label.querySelector(".organ-icon")?.replaceChildren(glyph(v.color));
+      label.dataset.health = v.color;
+      label.setAttribute("aria-label", labelText(o));
     }
+    const mine = (organParts.get(o.id) ?? []).filter((id) => partOrgan.get(id) === o.id);
+    body?.mark(mine, TINT[v.color]);
     const btn = h("button", { class: "control", text: o.biology });
     btn.type = "button";
     btn.addEventListener("click", () => openOrgan(o.id, btn));
@@ -478,30 +654,38 @@ function renderStrip(): void {
 
 // ---------- organ file drawer ----------
 
-function openOrgan(id: string, from?: HTMLElement | SVGElement): void {
+function openOrgan(id: string, from?: HTMLElement | SVGElement, glideTo = true): void {
+  if (glideTo) state.part = undefined;
   state.selected = id;
   state.returnFocus = from;
   for (const g of document.querySelectorAll(".organ"))
     g.classList.toggle("is-selected", g.getAttribute("data-id") === id);
   $<HTMLElement>("drawer").hidden = false;
   renderDrawer();
-  const o = organById(id);
-  if (o && state.view === "map") focusOn(o);
+  if (glideTo && state.view === "map") focusOrgan(id);
   $<HTMLElement>("drawer-title").focus();
 }
 
 function closeOrgan(): void {
-  if (!state.selected) return;
+  if (!state.selected && !state.part) return;
   state.selected = undefined;
+  state.part = undefined;
   for (const g of document.querySelectorAll(".organ")) g.classList.remove("is-selected");
   $<HTMLElement>("drawer").hidden = true;
-  glide(HOME);
+  body?.reset();
   state.returnFocus?.focus();
+  // A label can be hidden (its place is off screen); then focus the stage instead.
+  if (state.returnFocus && document.activeElement !== state.returnFocus)
+    $<HTMLElement>("main").focus();
 }
 
 function renderDrawer(): void {
   const map = state.map;
   const o = state.selected ? organById(state.selected) : undefined;
+  if (!o && state.part) {
+    renderPartDrawer(state.part);
+    return;
+  }
   if (!o || !map) return;
   const v = verdict(o.id);
   $<HTMLElement>("drawer-title").textContent = o.biology;
@@ -516,7 +700,13 @@ function renderDrawer(): void {
   const recent = state.signals.newest(12, mine);
   const lastHour = allSignals((s) => mine(s) && within(60 * MINUTE)(s)).length;
   const list = h("ol", { class: "feed-list" }, ...recent.map(signalItem));
+  const picked = state.part;
   $<HTMLElement>("drawer-body").replaceChildren(
+    ...(picked
+      ? [h("p", { class: "picked", text: `You picked: ${picked.name} (${picked.id})` })]
+      : []),
+    h("h3", { text: "Where it lives" }),
+    h("p", { text: o.site }),
     h("h3", { text: "What it does" }),
     h("p", { text: o.purpose }),
     h("h3", { text: "Health" }),
@@ -603,54 +793,23 @@ function renderQuestions(): void {
 
 function flash(organ: string): void {
   pulseMini(organ);
-  const g = document.querySelector(`.organ[data-id="${organ}"]`);
+  const g = document.querySelector(`#organ-labels .organ[data-id="${organ}"]`);
   if (!g) return;
   g.classList.add("is-flash");
   window.setTimeout(() => g.classList.remove("is-flash"), 150);
 }
 
-let animating = false;
-function animate(now: number): void {
-  const live = dots.tick(now);
-  const circles: SVGCircleElement[] = [];
-  for (const { dot, t } of live) {
-    const p = paths.get(dot.edge);
-    if (!p || !state.show[p.direction]) continue;
-    const pt = p.path.getPointAtLength(easeOut(t) * p.length);
-    circles.push(svgEl("circle", { class: `dot dot--${p.direction}`, cx: pt.x, cy: pt.y, r: 6 }));
-  }
-  dotLayer.replaceChildren(...circles);
-  if (live.length > 0) requestAnimationFrame(animate);
-  else animating = false;
-}
-
 function play(s: Routed): void {
   if (state.paused) return;
-  if (!state.motion || s.edges.length === 0) {
-    flash(s.organ);
-    return;
-  }
-  let delay = 0;
-  for (const id of s.edges) {
-    const p = paths.get(id);
-    if (!p) continue;
-    dots.add(id, p.length, performance.now() + delay);
-    delay += 150;
-  }
-  window.setTimeout(() => flash(s.organ), delay);
-  if (!animating) {
-    animating = true;
-    requestAnimationFrame(animate);
-  }
+  flash(s.organ);
 }
 
 // ---------- status, connection ----------
 
 function renderStatus(): void {
-  const dropped = dots.dropped > 0 ? ` · ${dots.dropped} not drawn (too many at once)` : "";
   const paused = state.paused ? " · paused" : "";
   $<HTMLElement>("status").textContent = state.connected
-    ? `Live · ${plural(state.count, "signal")}${paused}${dropped}`
+    ? `Live · ${plural(state.count, "signal")}${paused}`
     : "Connecting…";
 }
 
@@ -668,7 +827,7 @@ function connect(): void {
   source.addEventListener("open", () => {
     state.connected = true;
     $<HTMLElement>("banner").hidden = true;
-    $<SVGSVGElement>("map").classList.remove("is-stale");
+    $<HTMLElement>("stage3d").classList.remove("is-stale");
     window.clearTimeout(staleTimer);
     renderStatus();
   });
@@ -677,7 +836,7 @@ function connect(): void {
     window.clearTimeout(staleTimer);
     staleTimer = window.setTimeout(() => {
       state.connected = false;
-      $<SVGSVGElement>("map").classList.add("is-stale");
+      $<HTMLElement>("stage3d").classList.add("is-stale");
       renderHealth();
       renderStatus();
     }, 15_000);
@@ -720,6 +879,7 @@ function setPaused(paused: boolean): void {
 
 function setLens(open: boolean): void {
   $<HTMLElement>("lens").hidden = !open;
+  body?.setInset(open ? 312 : 0);
   document.querySelector(".views")?.classList.toggle("has-lens", open);
   $<HTMLButtonElement>("lens-toggle").setAttribute("aria-expanded", String(open));
 }
@@ -741,6 +901,28 @@ function searchItems(): Item[] {
       run: () => openOrgan(o.id, $<HTMLElement>("search-open")),
     });
   }
+  if (manifest) {
+    for (const g of manifest.groups) {
+      items.push({
+        kind: "region",
+        label: g.name,
+        run: () => {
+          setView("map");
+          body?.focus(g.parts);
+        },
+      });
+    }
+    for (const p of manifest.parts) {
+      items.push({
+        kind: "part",
+        label: p.name,
+        run: () => {
+          setView("map");
+          openPart(p, $<HTMLElement>("search-open"));
+        },
+      });
+    }
+  }
   items.push(
     { kind: "view", label: "Body map", run: () => setView("map") },
     { kind: "view", label: "Organs list", run: () => setView("organs") },
@@ -750,6 +932,7 @@ function searchItems(): Item[] {
       label: state.paused ? "Resume" : "Pause",
       run: () => setPaused(!state.paused),
     },
+    { kind: "action", label: "Reset the 3D view", run: () => body?.reset() },
     {
       kind: "action",
       label: "Show or hide the Nervo Lens",
@@ -854,15 +1037,20 @@ function wire(): void {
     state.nerveFilter = undefined;
     renderSignals();
   });
-  for (const dir of ["afferent", "efferent", "internal"] as Direction[]) {
-    $<HTMLInputElement>(`show-${dir}`).addEventListener("change", (ev) => {
-      state.show[dir] = (ev.target as HTMLInputElement).checked;
-      applyShow();
-    });
-  }
   $<HTMLInputElement>("show-labels").addEventListener("change", (ev) => {
-    $<SVGSVGElement>("map").classList.toggle("no-labels", !(ev.target as HTMLInputElement).checked);
+    $<HTMLElement>("organ-labels").hidden = !(ev.target as HTMLInputElement).checked;
   });
+  $<HTMLButtonElement>("reset-view").addEventListener("click", () => body?.reset());
+  const modeBtn = $<HTMLButtonElement>("mode-toggle");
+  modeBtn.addEventListener("click", () => {
+    const points = modeBtn.getAttribute("aria-pressed") !== "true";
+    modeBtn.setAttribute("aria-pressed", String(points));
+    body?.setMode(points ? "points" : "xray");
+  });
+  $<HTMLButtonElement>("loader-retry").addEventListener("click", () => {
+    void fetch("/api/anatomy/retry").then(() => loadAnatomy());
+  });
+  $<HTMLButtonElement>("loader-organs").addEventListener("click", () => setView("organs"));
   const motion = $<HTMLInputElement>("show-motion");
   motion.checked = state.motion;
   motion.addEventListener("change", () => {
@@ -902,7 +1090,6 @@ async function start(): Promise<void> {
   const map = (await res.json()) as BodyMap;
   state.map = map;
   if (map.project) $<HTMLElement>("project").textContent = map.project;
-  renderMap(map);
   wire();
   setLens(true);
   renderHealth();
@@ -914,6 +1101,7 @@ async function start(): Promise<void> {
   if (view === "map" || view === "organs" || view === "signals") setView(view);
   const organ = params.get("organ");
   if (organ && organById(organ)) openOrgan(organ);
+  await loadAnatomy();
 }
 
 void start();

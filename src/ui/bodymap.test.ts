@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { GROUPS } from "../../scripts/anatomy/selection.mjs";
 import { createSignal } from "../core/signal.js";
 import { EDGES, ORGANS, SignalRouter } from "./bodymap.js";
 
@@ -6,15 +7,9 @@ const sig = (nerve: string, source: string, payload: unknown, traceId?: string) 
   createSignal(nerve, source, payload, traceId ? { traceId } : {});
 
 describe("body map", () => {
-  it("has unique organs inside the view box and edges between known organs", () => {
+  it("has unique organs and edges between known organs", () => {
     const ids = ORGANS.map((o) => o.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const o of ORGANS) {
-      expect(o.x).toBeGreaterThan(0);
-      expect(o.x).toBeLessThan(1000);
-      expect(o.y).toBeGreaterThan(0);
-      expect(o.y).toBeLessThan(720);
-    }
     for (const e of EDGES) {
       expect(ids).toContain(e.from);
       expect(ids).toContain(e.to);
@@ -22,19 +17,13 @@ describe("body map", () => {
     }
   });
 
-  it("routes every nerve on the body, from the sending organ to the receiving one", () => {
-    const at = new Map(ORGANS.map((o) => [o.id, [o.x, o.y]]));
-    for (const e of EDGES) {
-      expect(e.via.length, e.id).toBeGreaterThanOrEqual(3);
-      expect(e.via[0], e.id).toEqual(at.get(e.from));
-      expect(e.via.at(-1), e.id).toEqual(at.get(e.to));
-      for (const [x, y] of e.via) {
-        expect(x > 0 && x < 1000 && y > 0 && y < 720, `${e.id} ${x},${y}`).toBe(true);
-      }
-    }
+  it("places every organ on anatomy regions the model's manifest lists", () => {
+    // Regions written into the anatomy manifest by scripts/anatomy/selection.mjs.
+    const groups = new Set(GROUPS);
     for (const o of ORGANS) {
-      expect([-1, 1]).toContain(o.side);
-      expect(o.ly > 20 && o.ly < 700).toBe(true);
+      expect(o.anatomy.length, o.id).toBeGreaterThan(0);
+      for (const id of o.anatomy) expect(groups, `${o.id} ${id}`).toContain(id);
+      expect(o.site.length, o.id).toBeGreaterThan(3);
     }
   });
 });

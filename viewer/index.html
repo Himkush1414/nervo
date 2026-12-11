@@ -49,7 +49,25 @@
         <div class="views">
           <section class="view view--map" id="view-map" aria-labelledby="map-title">
             <h2 class="visually-hidden" id="map-title">Body map</h2>
-            <svg class="map" id="map"><title>Nerve map: Nervo's organs and the nerves between them</title></svg>
+            <div class="stage3d" id="stage3d">
+              <div class="body3d" id="body3d"></div>
+              <svg class="organ-leaders" id="organ-leaders" aria-hidden="true"></svg>
+              <div class="organ-labels" id="organ-labels"></div>
+              <p class="hover-label" id="hover-label" aria-hidden="true" hidden></p>
+              <div class="loader" id="loader">
+                <p class="loader-text" id="loader-text" role="status" aria-live="polite">Loading the anatomy model…</p>
+                <progress class="loader-bar" id="loader-bar" max="1" aria-labelledby="loader-text" hidden></progress>
+                <p class="loader-actions">
+                  <button type="button" class="control" id="loader-retry" hidden>Retry</button>
+                  <button type="button" class="control" id="loader-organs" hidden>Open the organs list</button>
+                </p>
+              </div>
+              <div class="stage-tools" id="stage-tools" hidden>
+                <button type="button" class="control" id="reset-view" aria-keyshortcuts="0">Reset view</button>
+                <button type="button" class="control" id="mode-toggle" aria-pressed="false">Point cloud</button>
+              </div>
+              <p class="credit">Anatomy: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" rel="noreferrer">BodyParts3D</a>, © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer">CC BY 4.0</a>. Simplified and recoloured.</p>
+            </div>
           </section>
 
           <section class="view view--organs" id="view-organs" aria-labelledby="organs-title" hidden>
@@ -75,11 +93,12 @@
 
           <aside class="lens" id="lens" aria-labelledby="lens-title">
             <h2 class="eyebrow" id="lens-title">Nervo Lens</h2>
+            <fieldset class="lens-group" id="layers" disabled>
+              <legend class="eyebrow">Layers</legend>
+              <div class="layer-rows" id="layer-rows"></div>
+            </fieldset>
             <fieldset class="lens-group">
               <legend class="eyebrow">Show</legend>
-              <label class="check"><input type="checkbox" id="show-afferent" checked> Signals in <span class="swatch swatch--afferent" aria-hidden="true"></span></label>
-              <label class="check"><input type="checkbox" id="show-efferent" checked> Results out <span class="swatch swatch--efferent" aria-hidden="true"></span></label>
-              <label class="check"><input type="checkbox" id="show-internal" checked> Internal <span class="swatch swatch--internal" aria-hidden="true"></span></label>
               <label class="check"><input type="checkbox" id="show-labels" checked> Labels</label>
               <label class="check"><input type="checkbox" id="show-motion" checked> Motion</label>
             </fieldset>
@@ -96,8 +115,9 @@
           <svg class="strip-chart" id="strip" viewBox="0 0 600 40" preserveAspectRatio="none" aria-hidden="true"></svg>
           <p class="strip-summary" id="strip-summary">No signals in the last 30 minutes.</p>
           <p class="legend">
-            Keys: <kbd>Ctrl K</kbd> search · <kbd>Space</kbd> pause · <kbd>L</kbd> organs list · <kbd>Esc</kbd> close.
-            Nerves: solid in, dashed out, dotted internal. Health: ● active · • idle · ◐ warning · ✕ failing · ○ no data.
+            Keys: <kbd>Ctrl K</kbd> search any part · <kbd>Space</kbd> pause · <kbd>L</kbd> organs list · <kbd>Esc</kbd> close.
+            On the body: drag or arrow keys to turn, scroll or <kbd>+</kbd> <kbd>−</kbd> to zoom, right-drag to pan, <kbd>0</kbd> to reset.
+            Health: ● active · • idle · ◐ warning · ✕ failing · ○ no data.
           </p>
         </section>
       </main>
@@ -115,7 +135,7 @@
 
     <dialog class="search" id="search" aria-labelledby="search-title">
       <h2 class="visually-hidden" id="search-title">Search</h2>
-      <input class="search-input" id="search-input" type="text" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" aria-label="Search organs, nerves and actions" placeholder="Search organs, nerves and actions" autocomplete="off">
+      <input class="search-input" id="search-input" type="text" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" aria-label="Search organs, body parts, nerves and actions" placeholder="Search organs, body parts, nerves and actions" autocomplete="off">
       <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
       <p class="hint">↑ ↓ to move · Enter to open · Esc to close</p>
     </dialog>
