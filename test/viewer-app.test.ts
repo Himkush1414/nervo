@@ -25,6 +25,10 @@ const nervePart = {
 };
 let pick: ((part: unknown) => void) | undefined;
 vi.mock("../dist/viewer/body3d.js", () => ({
+  // No WebGL in tests: the Brain Core falls back to its 2D canvas.
+  createCoreGL: () => {
+    throw new Error("no WebGL in tests");
+  },
   createBody3D: async (opts: {
     onPick?: (p: unknown) => void;
     manifest: { parts: { id: string }[] };
