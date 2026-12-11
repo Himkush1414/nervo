@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="240" viewBox="0 0 640 240" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">Lint time per file (median of 15 runs)</title>
+<desc id="d">viewer/index.html (192 lines): 3 ms; viewer/style.css (1,300 lines): 116 ms; scaffolds/next-app/app/page.tsx (42 lines): 2 ms</desc>
+<text x="0" y="18" font-size="15" font-weight="600" fill="#e6edf3">Lint time per file (median of 15 runs)</text>
+<text x="0" y="56" font-size="13" fill="#e6edf3">viewer/index.html (192 lines)</text>
+<path d="M0 62 h10.224137931034482 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-10.224137931034482 z" fill="#5fd4ff"/>
+<text x="22.224137931034484" y="73" font-size="13" fill="#e6edf3">3 ms</text>
+<text x="0" y="104" font-size="13" fill="#e6edf3">viewer/style.css (1,300 lines)</text>
+<path d="M0 110 h546 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-546 z" fill="#5fd4ff"/>
+<text x="558" y="121" font-size="13" fill="#e6edf3">116 ms</text>
+<text x="0" y="152" font-size="13" fill="#e6edf3">scaffolds/next-app/app/page.tsx (42 lines)</text>
+<path d="M0 158 h5.482758620689655 a4 4 0 0 1 4 4 v6 a4 4 0 0 1 -4 4 h-5.482758620689655 z" fill="#5fd4ff"/>
+<text x="17.482758620689655" y="169" font-size="13" fill="#e6edf3">2 ms</text>
+<text x="0" y="232" font-size="12" fill="#9198a1">Measured in process on Intel(R) Core(TM) i7-14700, Node v24.19.0.</text>
+
+</svg>

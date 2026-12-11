@@ -23,6 +23,8 @@ import {
   Scene,
   ShaderMaterial,
   Sphere,
+  Sprite,
+  SpriteMaterial,
   Mesh as ThreeMesh,
   Vector2,
   Vector3,
@@ -133,6 +135,10 @@ export interface Body3D {
   pulse(from: string, to: string, opts: PulseOptions): boolean;
   /** Colour the path between two organs (a failing link), or clear it with undefined. */
   alert(from: string, to: string, color: string | undefined): void;
+  /** Frame the body between two heights (metres from the feet), turned `turn` radians from the front. */
+  frame(fromY: number, toY: number, turn?: number): void;
+  /** The mind core's glow in the brain: 0 idle (a faint ember) to 1 busy, from the real signal rate. */
+  setMindCore(level: number): void;
   /** Bloom (the glow pass) strength; 0 turns it off. */
   setGlow(strength: number, threshold?: number): void;
   /** Renders `frames` frames back to back and returns the mean frame time in ms. */
@@ -371,7 +377,26 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
   pulsePoints.frustumCulled = false;
   pulsePoints.renderOrder = 5;
   scene.add(pulsePoints);
+
+  // The mind core: an orange ember in the brain. Its brightness is the real signal rate (setMindCore).
+  const cingulate = opts.manifest.parts.find((p) => p.name === "left cingulate gyrus");
+  const coreMat = new SpriteMaterial({
+    map: glowSprite(),
+    color: new Color("#ff8a2a"),
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    // Normal blending: added light over the bright brain would wash out to white.
+    opacity: 0.45,
+  });
+  const mindCore = new Sprite(coreMat);
+  if (cingulate) mindCore.position.set(0, cingulate.center[1], cingulate.center[2]);
+  mindCore.scale.setScalar(0.07);
+  mindCore.renderOrder = 4;
+  mindCore.visible = !!cingulate;
+  scene.add(mindCore);
   interface Live {
+    key: string;
     path: V3[];
     cum: number[];
     start: number;
@@ -734,6 +759,7 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
     }
     tubes.visible = looks.nerves.visible;
     twigLines.visible = looks.nerves.visible;
+    mindCore.visible = !!cingulate && looks.brain.visible;
     alertGroup.visible = looks.nerves.visible;
     request();
   }
@@ -826,6 +852,21 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
     },
     render: request,
     canvas,
+    frame(fromY, toY, turn = 0) {
+      const lo = Math.min(fromY, toY);
+      const hi = Math.max(fromY, toY);
+      const target = new Vector3(body.center.x, (lo + hi) / 2, body.center.z);
+      const half = (hi - lo) / 2;
+      const dist = (half / Math.tan((camera.fov * Math.PI) / 360)) * 1.08;
+      const dir = new Vector3(Math.sin(turn), 0.02, Math.cos(turn)).normalize();
+      glide(target.clone().add(dir.multiplyScalar(dist)), target);
+    },
+    setMindCore(level) {
+      const k = Math.min(1, Math.max(0, level));
+      coreMat.opacity = 0.45 + 0.5 * k;
+      mindCore.scale.setScalar(0.07 + 0.05 * k);
+      request();
+    },
     setInset(px) {
       inset = Math.max(0, px);
       resize();
@@ -877,8 +918,13 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
             ),
         );
       const busy = Math.min(1, Math.max(0, o.rate) / 20);
+      // At most 3 comets on one route at a time: more stack into a white blob, and the
+      // rate already shows as speed and brightness.
+      const key = `${from}>${to}`;
+      if (live.filter((p) => p.key === key).length >= 3) return true;
       if (live.length >= MAX_PULSES) live.shift();
       live.push({
+        key,
         path: r.points,
         cum,
         start: performance.now(),

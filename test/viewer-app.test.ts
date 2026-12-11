@@ -46,6 +46,8 @@ vi.mock("../dist/viewer/body3d.js", () => ({
         calls.pulses.push([from, to, o]) > 0,
       alert: (from: string, to: string, c: string | undefined) => calls.alerts.push([from, to, c]),
       setGlow: () => {},
+      frame: () => {},
+      setMindCore: () => {},
       sample: () => [
         [0.02, 1.6, 0],
         [0.03, 1.62, -0.02],

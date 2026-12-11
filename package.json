@@ -54,7 +54,8 @@
     "verify": "npm run lint && npm run typecheck && npm run build && npm test -- --coverage",
     "gen": "tsc -p . && node scripts/gen.mjs",
     "gen:check": "tsc -p . && node scripts/gen.mjs --check",
-    "new-rule": "node scripts/new-rule.mjs"
+    "new-rule": "node scripts/new-rule.mjs",
+    "readme:stats": "npm run build && node scripts/readme-stats.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10",
