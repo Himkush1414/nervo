@@ -753,11 +753,12 @@ code {
   display: none;
 }
 
+/* No z-index: the core must not be its own stacking context, or the WebGL canvas
+   could not screen-blend with the body behind it. */
 .core {
   position: absolute;
-  z-index: 1;
-  bottom: var(--space-3);
-  left: var(--space-3);
+  bottom: var(--space-5);
+  left: var(--space-5);
   width: 400px;
   padding: var(--space-2) var(--space-3);
   background-image: radial-gradient(
@@ -828,6 +829,12 @@ code {
     0 0 4px #000000,
     0 0 8px #000000;
   cursor: pointer;
+}
+
+/* Left of the centre the label sits left of its node (core.ts spreadLabels). */
+.core-node.is-flip {
+  flex-direction: row-reverse;
+  translate: calc(-100% + 14px) 0;
 }
 
 .core-glyph {
@@ -1546,11 +1553,11 @@ code {
 /* Tall screens: a larger Brain Core. */
 @media (min-height: 1000px) and (min-width: 1500px) {
   .core {
-    width: 460px;
+    width: 520px;
   }
 
   .core-stage {
-    height: 320px;
+    height: 360px;
   }
 }
 

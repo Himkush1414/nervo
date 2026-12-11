@@ -253,7 +253,9 @@ async function loadAnatomy(): Promise<void> {
 
 async function showBody(lod: "default" | "low", forced = false): Promise<void> {
   if (!manifest) return;
-  const { createBody3D } = (await import("./body3d.js")) as typeof import("./body3d.js");
+  const mod = (await import("./body3d.js")) as typeof import("./body3d.js");
+  const { createBody3D } = mod;
+  coreGL = mod.createCoreGL;
   body?.dispose();
   body = await createBody3D({
     host: $<HTMLElement>("body3d"),
@@ -639,6 +641,8 @@ function renderPartDrawer(part: Part): void {
 // ---------- brain core ----------
 
 let core: BrainCore | undefined;
+/** The WebGL Brain Core renderer, from the 3D bundle once it has loaded. */
+let coreGL: Parameters<typeof createBrainCore>[0]["gl"];
 
 /** The Brain Core panel: the real brain's points, Nervo's parts and planned parts. */
 function showCore(): void {
@@ -648,7 +652,8 @@ function showCore(): void {
   const anchorsByName = new Map(manifest.parts.map((p) => [p.name, p.center]));
   core = createBrainCore({
     host: $<HTMLElement>("core-stage"),
-    points: b.sample("brain", 2600),
+    points: b.sample("brain", coreGL ? 7000 : 2600),
+    gl: coreGL,
     anchors: anchorsByName,
     plannedList: $<HTMLElement>("core-planned"),
     reducedMotion: () => !state.motion,

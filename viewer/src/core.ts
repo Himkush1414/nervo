@@ -2,6 +2,9 @@
 // from the BodyParts3D brain meshes, seen from the side), with Nervo's parts
 // and planned parts as nodes on brain regions. Only CONNECTED nodes ever pulse,
 // and only on real signals; PLANNED nodes are dim, dashed and labelled.
+// With WebGL (core3d.ts, in the 3D bundle) it floats as a point cloud with
+// filaments, rings and an ember; otherwise it draws on a 2D canvas.
+import type { CoreGL, CoreGLOptions } from "./core3d.js";
 
 export type V3 = [number, number, number];
 export type Region = "mind" | "think" | "remember" | "sense" | "act";
@@ -306,6 +309,8 @@ export interface BrainCoreOptions {
   plannedList?: HTMLElement;
   reducedMotion: () => boolean;
   onPick: (node: CoreNode, el: HTMLElement) => void;
+  /** The WebGL renderer (createCoreGL from the 3D bundle); without it the core draws in 2D. */
+  gl?: (o: CoreGLOptions) => CoreGL;
 }
 
 export interface BrainCore {
@@ -318,13 +323,8 @@ export interface BrainCore {
 
 export function createBrainCore(opts: BrainCoreOptions): BrainCore {
   const { host } = opts;
-  const canvas = document.createElement("canvas");
-  canvas.className = "core-canvas";
-  canvas.setAttribute("aria-hidden", "true");
   const layer = document.createElement("div");
   layer.className = "core-nodes";
-  host.replaceChildren(canvas, layer);
-  const ctx = canvas.getContext("2d");
 
   // Centre and scale of the brain, from the sampled points (or the anchors).
   const all = opts.points.length > 0 ? opts.points : [...opts.anchors.values()];
@@ -338,6 +338,40 @@ export function createBrainCore(opts: BrainCoreOptions): BrainCore {
     Math.max(0.02, ...all.map((p) => Math.abs((p[i] as number) - (mid[i] as number))));
   const spanH = Math.max(reach(2), reach(0));
   const spanV = reach(1);
+  const centred = (p: V3): V3 => [p[0] - mid[0], p[1] - mid[1], p[2] - mid[2]];
+  const anchorOf = (id: string): V3 | undefined => {
+    const node = NODES.find((n) => n.id === id);
+    const at = node && opts.anchors.get(node.anchor);
+    return at ? centred(at) : undefined;
+  };
+  const isPlanned = (id: string) => NODES.find((n) => n.id === id)?.status === "planned";
+
+  let gl: CoreGL | undefined;
+  if (opts.gl) {
+    try {
+      gl = opts.gl({
+        host,
+        points: opts.points.map(centred),
+        spanH,
+        spanV,
+        core: anchorOf("mind"),
+        links: LINKS.flatMap(([a, b]) => {
+          const pa = anchorOf(a);
+          const pb = anchorOf(b);
+          return pa && pb ? [{ a: pa, b: pb, planned: isPlanned(a) || isPlanned(b) }] : [];
+        }),
+      });
+    } catch {
+      gl = undefined; // No WebGL here: the 2D canvas below takes over.
+    }
+  }
+  const canvas = gl?.canvas ?? document.createElement("canvas");
+  if (!gl) {
+    canvas.className = "core-canvas";
+    canvas.setAttribute("aria-hidden", "true");
+  }
+  host.replaceChildren(canvas, layer);
+  const ctx = gl ? null : canvas.getContext("2d");
 
   const buttons = new Map<string, HTMLButtonElement>();
   for (const n of NODES) {
@@ -393,6 +427,7 @@ export function createBrainCore(opts: BrainCoreOptions): BrainCore {
   const screen = new Map<string, [number, number]>();
 
   function project(p: V3): [number, number, number] {
+    if (gl) return gl.project(centred(p));
     // Seen from the left side, the face to the left, turned a little about the vertical.
     const x = (p[0] as number) - mid[0];
     const y = (p[1] as number) - mid[1];
@@ -414,16 +449,21 @@ export function createBrainCore(opts: BrainCoreOptions): BrainCore {
       .filter((v): v is { n: CoreNode; at: [number, number] } => !!v.at)
       .sort((a, b) => a.at[1] - b.at[1]);
     for (const { n, at } of shown) {
-      const label = buttons.get(n.id)?.querySelector<HTMLElement>(".core-label");
-      if (!label) continue;
+      const button = buttons.get(n.id);
+      const label = button?.querySelector<HTMLElement>(".core-label");
+      if (!button || !label) continue;
       if (!widths.get(n.id)) widths.set(n.id, label.offsetWidth);
-      const x0 = at[0] + 10;
-      const x1 = x0 + (widths.get(n.id) || n.label.length * 6.5);
+      const width = widths.get(n.id) || n.label.length * 6.5;
+      // Labels point away from the centre, so the two sides never fight for room.
+      const flip = at[0] < w / 2;
+      button.classList.toggle("is-flip", flip);
+      const x0 = flip ? at[0] - 10 - width : at[0] + 10;
+      const x1 = x0 + width;
       let y = at[1];
       for (let guard = 0; guard < 12; guard++) {
-        const hit = placed.find((p) => p.x0 < x1 && x0 < p.x1 && Math.abs(p.y - y) < 13);
+        const hit = placed.find((p) => p.x0 < x1 && x0 < p.x1 && Math.abs(p.y - y) < 14);
         if (!hit) break;
-        y = hit.y + 13;
+        y = hit.y + 14;
       }
       placed.push({ x0, x1, y });
       label.style.transform = `translateY(${(y - at[1]).toFixed(1)}px)`;
@@ -431,6 +471,13 @@ export function createBrainCore(opts: BrainCoreOptions): BrainCore {
   }
 
   function resize(): void {
+    if (gl) {
+      gl.resize();
+      w = host.clientWidth || 300;
+      h = host.clientHeight || 200;
+      draw(performance.now());
+      return;
+    }
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     w = host.clientWidth || 300;
     h = host.clientHeight || 200;
@@ -455,6 +502,10 @@ export function createBrainCore(opts: BrainCoreOptions): BrainCore {
       b.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     }
     spreadLabels();
+    if (gl) {
+      gl.render(now, angle, Math.min(1, activity / 30), still);
+      return;
+    }
     if (!ctx) return;
     ctx.clearRect(0, 0, w, h);
     // The brain: real surface points, nearer ones brighter.
@@ -530,7 +581,8 @@ export function createBrainCore(opts: BrainCoreOptions): BrainCore {
   function loop(now: number): void {
     frame = 0;
     draw(now);
-    const animate = !opts.reducedMotion() || pulses.length > 0 || ripples.length > 0;
+    const animate =
+      !opts.reducedMotion() || pulses.length > 0 || ripples.length > 0 || !!gl?.busy(now);
     if (animate && !document.hidden) frame = requestAnimationFrame(loop);
   }
   function wake(): void {
@@ -547,6 +599,14 @@ export function createBrainCore(opts: BrainCoreOptions): BrainCore {
     pulse(from, to) {
       const known = (id: string) => NODES.some((n) => n.id === id && n.status === "connected");
       if (!known(from) || !known(to)) return;
+      if (gl) {
+        const a = anchorOf(from);
+        const b = anchorOf(to);
+        if (a && b) gl.pulse(a, b, opts.reducedMotion());
+        gl.ripple();
+        wake();
+        return;
+      }
       pulses.push({ from, to, start: performance.now() });
       if (pulses.length > 40) pulses.shift();
       ripples.push(performance.now());
@@ -559,6 +619,7 @@ export function createBrainCore(opts: BrainCoreOptions): BrainCore {
     },
     dispose() {
       cancelAnimationFrame(frame);
+      gl?.dispose();
       observer.disconnect();
       document.removeEventListener("visibilitychange", wake);
       host.replaceChildren();
