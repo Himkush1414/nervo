@@ -23,7 +23,6 @@
   src: url("fonts/jetbrains-mono.woff2") format("woff2");
 }
 
-
 /* Tokens: see viewer/DESIGN.md. The console is dark by design (DESIGN.md §2). */
 :root {
   color-scheme: dark;
@@ -251,12 +250,6 @@ body {
     color var(--dur-1) var(--ease);
 }
 
-.rail-btn kbd {
-  border: 0;
-  padding: 0;
-  font-size: 11px;
-}
-
 /* Stage */
 .stage {
   position: relative;
@@ -449,6 +442,12 @@ kbd {
   font-size: 12px;
 }
 
+.rail-btn kbd {
+  border: 0;
+  padding: 0;
+  font-size: 11px;
+}
+
 code {
   font-family: var(--mono);
   color: var(--ember-hot);
@@ -493,7 +492,11 @@ code {
   content: "";
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(ellipse 75% 70% at 50% 46%, transparent 55%, rgb(0 0 0 / 55%) 100%);
+  background-image: radial-gradient(
+    ellipse 75% 70% at 50% 46%,
+    transparent 55%,
+    rgb(0 0 0 / 55%) 100%
+  );
   pointer-events: none;
 }
 
@@ -507,10 +510,24 @@ code {
     linear-gradient(var(--faint), var(--faint)), linear-gradient(var(--faint), var(--faint)),
     linear-gradient(var(--faint), var(--faint)), linear-gradient(var(--faint), var(--faint));
   background-position:
-    top left, top left, top right, top right, bottom left, bottom left, bottom right, bottom right;
+    top left,
+    top left,
+    top right,
+    top right,
+    bottom left,
+    bottom left,
+    bottom right,
+    bottom right;
   background-repeat: no-repeat;
   background-size:
-    18px 1px, 1px 18px, 18px 1px, 1px 18px, 18px 1px, 1px 18px, 18px 1px, 1px 18px;
+    18px 1px,
+    1px 18px,
+    18px 1px,
+    1px 18px,
+    18px 1px,
+    1px 18px,
+    18px 1px,
+    1px 18px;
   opacity: 0.7;
   pointer-events: none;
 }
@@ -743,7 +760,12 @@ code {
   left: var(--space-3);
   width: 400px;
   padding: var(--space-2) var(--space-3);
-  background-image: radial-gradient(closest-side, rgb(3 5 9 / 72%), rgb(3 5 9 / 40%) 70%, transparent);
+  background-image: radial-gradient(
+    closest-side,
+    rgb(3 5 9 / 72%),
+    rgb(3 5 9 / 40%) 70%,
+    transparent
+  );
   color: var(--text);
   transition:
     opacity var(--dur-2) var(--ease),
@@ -802,7 +824,9 @@ code {
   letter-spacing: 0.04em;
   line-height: 1;
   white-space: nowrap;
-  text-shadow: 0 0 4px #000000, 0 0 8px #000000;
+  text-shadow:
+    0 0 4px #000000,
+    0 0 8px #000000;
   cursor: pointer;
 }
 
