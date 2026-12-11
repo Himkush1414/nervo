@@ -1,4 +1,4 @@
-import type { Body3D, Layer, Manifest, Part } from "./body3d.js";
+import type { Body3D, Layer, LayerLook, Manifest, Part } from "./body3d.js";
 import { Ring } from "./scheduler.js";
 
 type Direction = "afferent" | "efferent" | "internal";
@@ -56,6 +56,7 @@ const STATUS_GLYPH: Record<Color, string> = {
   gray: "○",
 };
 const MINUTE = 60_000;
+const ALERT = "#ff4d5e";
 const STRIP_MINUTES = 30;
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -234,8 +235,9 @@ async function loadAnatomy(): Promise<void> {
   try {
     manifest = (await (await fetch("/anatomy/manifest.json")).json()) as Manifest;
     resolveOrgans(manifest);
-    const low = new URLSearchParams(location.search).get("lod") === "low";
-    await showBody(low ? "low" : "default");
+    // ?lod=low forces the light model; ?lod=default forces full quality (no speed check).
+    const lod = new URLSearchParams(location.search).get("lod");
+    await showBody(lod === "low" ? "low" : "default", lod === "default");
   } catch (e) {
     stageMessage(
       `The 3D body couldn't start: ${e instanceof Error ? e.message : String(e)}. The Organs and Signals views still work.`,
@@ -244,7 +246,7 @@ async function loadAnatomy(): Promise<void> {
   }
 }
 
-async function showBody(lod: "default" | "low"): Promise<void> {
+async function showBody(lod: "default" | "low", forced = false): Promise<void> {
   if (!manifest) return;
   const { createBody3D } = (await import("./body3d.js")) as typeof import("./body3d.js");
   body?.dispose();
@@ -265,7 +267,7 @@ async function showBody(lod: "default" | "low"): Promise<void> {
     },
     onFrame: placeLabels,
   });
-  if (lod === "default") {
+  if (lod === "default" && !forced) {
     const ms = await body.benchmark(20);
     if (ms > 40) {
       stageMessage("This computer draws the full model slowly, so the lighter model is loading…");
@@ -273,6 +275,13 @@ async function showBody(lod: "default" | "low"): Promise<void> {
       return;
     }
   }
+  // Still slow on the light model: drop the glow pass, keep everything else.
+  if (lod === "low" && !forced && (await body.benchmark(10)) > 40) body.setGlow(0);
+  const loaded = body;
+  defaults = Object.fromEntries(
+    (Object.keys(LAYER_NAMES) as Layer[]).map((l) => [l, loaded.layer(l)]),
+  );
+  alerted.clear();
   $<HTMLElement>("loader").hidden = true;
   $<HTMLElement>("stage-tools").hidden = false;
   $<HTMLFieldSetElement>("layers").disabled = false;
@@ -283,7 +292,9 @@ async function showBody(lod: "default" | "low"): Promise<void> {
     "3D anatomy. Arrow keys turn it, plus and minus zoom, 0 resets. Search (Ctrl K) jumps to any part.",
   );
   body.canvas.addEventListener("keydown", stageKeys);
-  body.setInset($<HTMLElement>("lens").hidden ? 0 : 312);
+  const lensOpen = !$<HTMLElement>("lens").hidden;
+  body.setInset(lensOpen ? 312 : 0);
+  $<HTMLElement>("stage3d").classList.toggle("has-lens", lensOpen);
   renderLayers();
   renderLabels();
   renderHealth();
@@ -344,6 +355,32 @@ function renderLayers(): void {
   }
 }
 
+// ---------- looks: x-ray, nerve focus, point cloud ----------
+
+type Look = "xray" | "nerves" | "points";
+let defaults: Partial<Record<Layer, LayerLook>> = {};
+/** Nerve focus: bones and skin very dim, nerves and vessels bright. */
+const NERVE_FOCUS: Partial<Record<Layer, Partial<LayerLook>>> = {
+  skeleton: { opacity: 0.12, rim: 0.35, visible: true },
+  skin: { opacity: 0.12, visible: true },
+  brain: { opacity: 0.45, visible: true },
+  vessels: { opacity: 1, base: 0.25, rim: 1, visible: true },
+  nerves: { opacity: 1, visible: true },
+  organs: { visible: false },
+};
+function setLook(look: Look): void {
+  const b = body;
+  if (!b) return;
+  for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-look]"))
+    btn.setAttribute("aria-pressed", String(btn.dataset.look === look));
+  for (const layer of Object.keys(LAYER_NAMES) as Layer[]) {
+    const base = defaults[layer];
+    if (base) b.setLayer(layer, { ...base, ...(look === "nerves" ? NERVE_FOCUS[layer] : {}) });
+  }
+  b.setMode(look === "points" ? "points" : "xray");
+  renderLayers();
+}
+
 function labelText(o: Organ): string {
   return `${organName(o)}: ${STATUS_WORD[verdict(o.id).color]}, ${verdict(o.id).reason}. Open organ file.`;
 }
@@ -401,7 +438,8 @@ function placeLabels(): void {
       next = i.ly + gap;
     }
     // If the column ran off the bottom, push it back up.
-    let limit = stage.clientHeight - 60;
+    // Keep clear of the stage tools and the credit along the bottom.
+    let limit = stage.clientHeight - 110;
     for (const i of col.reverse()) {
       i.ly = Math.min(i.ly, limit);
       limit = i.ly - gap;
@@ -437,7 +475,11 @@ function hoverPart(part: Part | undefined, x: number, y: number): void {
     return;
   }
   const organ = organById(partOrgan.get(part.id) ?? "");
-  tip.textContent = organ ? `${part.name} · ${organ.biology}, ${organ.label}` : part.name;
+  tip.textContent = organ
+    ? `${part.name} · ${organ.biology}, ${organ.label}`
+    : part.generated
+      ? `${part.name} · approximate path`
+      : part.name;
   tip.style.transform = `translate(${x + 14}px, ${y + 14}px)`;
   tip.hidden = false;
 }
@@ -485,7 +527,62 @@ function openPart(part: Part, from?: HTMLElement): void {
   body?.focus([part.id]);
 }
 
+/** Nervo links whose pulses travel along a generated nerve. */
+function linksOn(nerveId: string): Edge[] {
+  const b = body;
+  if (!b || !state.map) return [];
+  return state.map.edges.filter((e) =>
+    b.nerves.route(e.from, e.to)?.nerves.includes(nerveId.replace(/^nerve:/, "")),
+  );
+}
+
+function renderNerveDrawer(part: Part): void {
+  const g = part.generated;
+  $<HTMLElement>("drawer-title").textContent = part.name;
+  $<HTMLElement>("drawer-sub").textContent =
+    `Nerve · approximate path${g?.side ? ` · ${g.side}` : ""}`;
+  const links = linksOn(part.id);
+  const ids = new Set(links.map((e) => e.id));
+  const recent = state.signals.newest(8, (s) => s.edges.some((id) => ids.has(id)));
+  const body: Node[] = [h("h3", { text: "In Nervo" })];
+  if (links.length === 0) {
+    body.push(h("p", { text: "No Nervo link travels this nerve. It is drawn for anatomy only." }));
+  } else {
+    body.push(
+      h("p", { text: "Pulses on these links travel along this nerve:" }),
+      h(
+        "ul",
+        { class: "plain" },
+        ...links.map((e) => {
+          const a = organById(e.from);
+          const b = organById(e.to);
+          return h("li", {
+            text: `${a?.biology ?? e.from} ↔ ${b?.biology ?? e.to} (${e.nerves.join(", ")})`,
+          });
+        }),
+      ),
+      h("h3", { text: "Recent signals on it" }),
+      recent.length === 0
+        ? h("p", { class: "muted", text: "None yet." })
+        : h("ol", { class: "feed-list" }, ...recent.map(signalItem)),
+    );
+  }
+  body.push(
+    h("h3", { text: "Source" }),
+    h("p", { class: "muted", text: g?.note ?? "" }),
+    h("p", {
+      class: "muted",
+      text: "Landmarks: BodyParts3D, © The Database Center for Life Science, CC BY 4.0.",
+    }),
+  );
+  $<HTMLElement>("drawer-body").replaceChildren(...body);
+}
+
 function renderPartDrawer(part: Part): void {
+  if (part.generated) {
+    renderNerveDrawer(part);
+    return;
+  }
   $<HTMLElement>("drawer-title").textContent = part.name;
   $<HTMLElement>("drawer-sub").textContent =
     `${part.id} · ${LAYER_NAMES[part.layer]}${part.kind ? ` (${part.kind})` : ""}`;
@@ -540,6 +637,20 @@ function pulseMini(organ: string): void {
 
 // ---------- health everywhere ----------
 
+/** Links touching a failing organ turn red along their nerve path. */
+const alerted = new Set<string>();
+function renderAlerts(): void {
+  const b = body;
+  if (!b || !state.map) return;
+  for (const e of state.map.edges) {
+    const red = verdict(e.from).color === "red" || verdict(e.to).color === "red";
+    if (red === alerted.has(e.id)) continue;
+    b.alert(e.from, e.to, red ? ALERT : undefined);
+    if (red) alerted.add(e.id);
+    else alerted.delete(e.id);
+  }
+}
+
 function renderHealth(): void {
   const map = state.map;
   if (!map) return;
@@ -571,6 +682,7 @@ function renderHealth(): void {
     );
   }
   $<HTMLTableSectionElement>("organ-rows").replaceChildren(...rows);
+  renderAlerts();
   const active = map.organs.filter((o) => verdict(o.id).color === "green").length;
   $<HTMLElement>("mini-caption").textContent = state.connected
     ? `${plural(active, "organ")} active in the last minute.`
@@ -799,9 +911,74 @@ function flash(organ: string): void {
   window.setTimeout(() => g.classList.remove("is-flash"), 150);
 }
 
+/** Real signals per minute on a link, over the minute before `at`. */
+function edgeRate(id: string, at = Date.now()): number {
+  return state.signals.newest(state.signals.size, (s) => {
+    const t = Date.parse(s.ts);
+    return t <= at && t > at - MINUTE && s.edges.includes(id);
+  }).length;
+}
+
+/** A pulse along each link the signal travels, in the direction its data flows. */
+function firePulses(s: Routed, at?: number): void {
+  const b = body;
+  if (!b || !state.map) return;
+  for (const id of s.edges) {
+    const e = state.map.edges.find((x) => x.id === id);
+    if (!e) continue;
+    // A link's id runs the way its data flows: from → to.
+    const kind =
+      e.direction === "afferent" ? "in" : e.direction === "efferent" ? "out" : "internal";
+    b.pulse(e.from, e.to, { kind, rate: edgeRate(id, at) });
+  }
+}
+
 function play(s: Routed): void {
-  if (state.paused) return;
+  if (state.paused || replay) return;
   flash(s.organ);
+  firePulses(s);
+}
+
+// ---------- replay: real history from the time strip, compressed ----------
+
+let replay: { timers: number[]; until: number } | undefined;
+const REPLAY_SECONDS = 20;
+function startReplay(): void {
+  stopReplay();
+  const past = allSignals(within(STRIP_MINUTES * MINUTE)).reverse();
+  const status = $<HTMLElement>("replay-status");
+  if (past.length === 0) {
+    status.textContent = "Nothing to replay: no signals in the last 30 minutes.";
+    return;
+  }
+  const t0 = Date.parse((past[0] as Routed).ts);
+  const t1 = Date.parse((past[past.length - 1] as Routed).ts);
+  const k = Math.max(1, (t1 - t0) / (REPLAY_SECONDS * 1000));
+  const timers = past.map((s) =>
+    window.setTimeout(
+      () => {
+        flash(s.organ);
+        firePulses(s, Date.parse(s.ts));
+      },
+      (Date.parse(s.ts) - t0) / k,
+    ),
+  );
+  const ms = (t1 - t0) / k + 400;
+  timers.push(window.setTimeout(stopReplay, ms));
+  replay = { timers, until: Date.now() + ms };
+  status.textContent = `Replaying ${plural(past.length, "real signal")} from ${time((past[0] as Routed).ts)} to ${time((past[past.length - 1] as Routed).ts)}, ${k > 1 ? `${Math.round(k)} times faster` : "at real speed"}.`;
+  const btn = $<HTMLButtonElement>("replay");
+  btn.textContent = "Stop replay";
+  btn.setAttribute("aria-pressed", "true");
+}
+function stopReplay(): void {
+  if (!replay) return;
+  for (const t of replay.timers) window.clearTimeout(t);
+  replay = undefined;
+  $<HTMLElement>("replay-status").textContent = "Replay finished. Live signals are showing again.";
+  const btn = $<HTMLButtonElement>("replay");
+  btn.textContent = "Replay";
+  btn.setAttribute("aria-pressed", "false");
 }
 
 // ---------- status, connection ----------
@@ -880,6 +1057,7 @@ function setPaused(paused: boolean): void {
 function setLens(open: boolean): void {
   $<HTMLElement>("lens").hidden = !open;
   body?.setInset(open ? 312 : 0);
+  $<HTMLElement>("stage3d").classList.toggle("has-lens", open);
   document.querySelector(".views")?.classList.toggle("has-lens", open);
   $<HTMLButtonElement>("lens-toggle").setAttribute("aria-expanded", String(open));
 }
@@ -909,6 +1087,17 @@ function searchItems(): Item[] {
         run: () => {
           setView("map");
           body?.focus(g.parts);
+        },
+      });
+    }
+    for (const p of body?.parts.values() ?? []) {
+      if (!p.generated) continue;
+      items.push({
+        kind: "nerve path",
+        label: p.name,
+        run: () => {
+          setView("map");
+          openPart(p, $<HTMLElement>("search-open"));
         },
       });
     }
@@ -1041,12 +1230,11 @@ function wire(): void {
     $<HTMLElement>("organ-labels").hidden = !(ev.target as HTMLInputElement).checked;
   });
   $<HTMLButtonElement>("reset-view").addEventListener("click", () => body?.reset());
-  const modeBtn = $<HTMLButtonElement>("mode-toggle");
-  modeBtn.addEventListener("click", () => {
-    const points = modeBtn.getAttribute("aria-pressed") !== "true";
-    modeBtn.setAttribute("aria-pressed", String(points));
-    body?.setMode(points ? "points" : "xray");
-  });
+  for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-look]"))
+    btn.addEventListener("click", () => setLook(btn.dataset.look as Look));
+  $<HTMLButtonElement>("replay").addEventListener("click", () =>
+    replay ? stopReplay() : startReplay(),
+  );
   $<HTMLButtonElement>("loader-retry").addEventListener("click", () => {
     void fetch("/api/anatomy/retry").then(() => loadAnatomy());
   });

@@ -12,7 +12,7 @@ Nervo's code, rules and patterns are original work under the [MIT License](../LI
 
 > BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International
 
-Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), checked on the [official licence page](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html) on 2026-12-10. The changes made to the data are listed in [`scripts/anatomy/LICENSE-ANATOMY.md`](../scripts/anatomy/LICENSE-ANATOMY.md), which also ships with the release, and are made by `scripts/anatomy/build.mjs`. `@gltf-transform/core`, `@gltf-transform/functions` (MIT) and `meshoptimizer` (MIT) are development dependencies used only by that script.
+Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), checked on the [official licence page](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html) on 2026-12-10. The changes made to the data are listed in [`scripts/anatomy/LICENSE-ANATOMY.md`](../scripts/anatomy/LICENSE-ANATOMY.md), which also ships with the release, and are made by `scripts/anatomy/build.mjs`. The viewer's generated nerve network (`viewer/src/nerves.ts`) uses landmark positions from the model and is Nervo's own approximate drawing, not BodyParts3D data; `test/fixtures/anatomy-landmarks.json` holds 202 landmark centres and sizes derived from the model (CC BY 4.0, attributed in the file). `@gltf-transform/core`, `@gltf-transform/functions` (MIT) and `meshoptimizer` (MIT) are development dependencies used only by that script.
 
 ## Bundled into the viewer
 

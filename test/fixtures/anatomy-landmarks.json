@@ -1,0 +1,973 @@
+{
+  "source": "Landmark centres and sizes (metres) from the anatomy-v1 manifest. Derived from BodyParts3D, © The Database Center for Life Science, CC BY 4.0.",
+  "groupCenters": {
+    "FMA61819": [0.0298, 1.6343, -0.035],
+    "FMA67292": [-0.0311, 1.6342, -0.035],
+    "FMA55108": [-0.0007, 1.4801, -0.0088],
+    "FMA62001": [-0.0007, 1.6144, -0.0251]
+  },
+  "landmarks": [
+    {
+      "name": "ninth thoracic vertebra",
+      "center": [-0.0007, 1.2263, -0.0671],
+      "size": [0.0674, 0.0581, 0.0715]
+    },
+    {
+      "name": "tenth thoracic vertebra",
+      "center": [-0.0006, 1.1989, -0.0631],
+      "size": [0.0656, 0.0573, 0.0762]
+    },
+    {
+      "name": "eleventh thoracic vertebra",
+      "center": [-0.0006, 1.173, -0.0562],
+      "size": [0.0522, 0.0535, 0.0795]
+    },
+    {
+      "name": "twelfth thoracic vertebra",
+      "center": [-0.0006, 1.1463, -0.047],
+      "size": [0.0433, 0.0516, 0.0788]
+    },
+    { "name": "atlas", "center": [-0.0006, 1.5423, -0.0449], "size": [0.0816, 0.0192, 0.047] },
+    { "name": "axis", "center": [-0.0008, 1.5262, -0.0474], "size": [0.0504, 0.045, 0.0499] },
+    {
+      "name": "third cervical vertebra",
+      "center": [-0.0006, 1.5019, -0.046],
+      "size": [0.0583, 0.0287, 0.0497]
+    },
+    {
+      "name": "fourth cervical vertebra",
+      "center": [-0.0007, 1.4888, -0.0441],
+      "size": [0.0541, 0.0275, 0.0483]
+    },
+    {
+      "name": "fifth cervical vertebra",
+      "center": [-0.0007, 1.4764, -0.0456],
+      "size": [0.058, 0.0242, 0.0547]
+    },
+    {
+      "name": "sixth cervical vertebra",
+      "center": [-0.0007, 1.4636, -0.0486],
+      "size": [0.0611, 0.0231, 0.0624]
+    },
+    {
+      "name": "seventh cervical vertebra",
+      "center": [-0.0007, 1.4487, -0.0534],
+      "size": [0.0652, 0.0271, 0.0688]
+    },
+    {
+      "name": "first lumbar vertebra",
+      "center": [-0.0006, 1.1141, -0.0397],
+      "size": [0.0702, 0.0565, 0.0803]
+    },
+    {
+      "name": "second lumbar vertebra",
+      "center": [-0.0007, 1.0866, -0.0345],
+      "size": [0.0794, 0.0473, 0.0804]
+    },
+    {
+      "name": "third lumbar vertebra",
+      "center": [-0.0008, 1.0592, -0.0365],
+      "size": [0.0787, 0.0419, 0.0857]
+    },
+    {
+      "name": "fourth lumbar vertebra",
+      "center": [-0.0007, 1.0315, -0.0407],
+      "size": [0.0842, 0.0447, 0.0842]
+    },
+    {
+      "name": "fifth lumbar vertebra",
+      "center": [-0.0007, 1.0002, -0.0504],
+      "size": [0.1006, 0.0502, 0.0808]
+    },
+    {
+      "name": "right clavicle",
+      "center": [-0.0775, 1.4025, -0.0083],
+      "size": [0.1355, 0.0468, 0.0922]
+    },
+    {
+      "name": "left clavicle",
+      "center": [0.0762, 1.4023, -0.0083],
+      "size": [0.1351, 0.0467, 0.0927]
+    },
+    {
+      "name": "right scapula",
+      "center": [-0.1118, 1.3374, -0.0601],
+      "size": [0.1094, 0.1659, 0.1079]
+    },
+    {
+      "name": "left scapula",
+      "center": [0.1118, 1.3374, -0.0602],
+      "size": [0.1094, 0.1659, 0.1078]
+    },
+    { "name": "sacrum", "center": [-0.0007, 0.9255, -0.0719], "size": [0.1176, 0.1443, 0.0884] },
+    {
+      "name": "right hip bone",
+      "center": [-0.0738, 0.9255, -0.0389],
+      "size": [0.1421, 0.2056, 0.1378]
+    },
+    {
+      "name": "left hip bone",
+      "center": [0.0737, 0.9254, -0.039],
+      "size": [0.1415, 0.2059, 0.1374]
+    },
+    {
+      "name": "right external iliac artery",
+      "center": [-0.0444, 0.929, 0.0021],
+      "size": [0.0338, 0.1099, 0.0667]
+    },
+    {
+      "name": "left external iliac artery",
+      "center": [0.0455, 0.9315, 0.0065],
+      "size": [0.0398, 0.1023, 0.0748]
+    },
+    {
+      "name": "right lateral circumflex femoral artery",
+      "center": [-0.0983, 0.8524, -0.016],
+      "size": [0.0445, 0.0258, 0.0631]
+    },
+    {
+      "name": "left lateral circumflex femoral artery",
+      "center": [0.0983, 0.8524, -0.0159],
+      "size": [0.0445, 0.0258, 0.063]
+    },
+    {
+      "name": "descending branch of right lateral circumflex femoral artery",
+      "center": [-0.0982, 0.6626, -0.0022],
+      "size": [0.046, 0.3617, 0.031]
+    },
+    {
+      "name": "descending branch of left lateral circumflex femoral artery",
+      "center": [0.0982, 0.6626, -0.0022],
+      "size": [0.046, 0.3617, 0.031]
+    },
+    {
+      "name": "right axillary artery",
+      "center": [-0.1142, 1.3694, -0.0158],
+      "size": [0.0744, 0.0816, 0.0263]
+    },
+    {
+      "name": "left axillary artery",
+      "center": [0.1142, 1.3694, -0.0158],
+      "size": [0.0744, 0.0817, 0.0263]
+    },
+    {
+      "name": "right brachial artery",
+      "center": [-0.1803, 1.218, -0.0284],
+      "size": [0.0744, 0.2537, 0.0166]
+    },
+    {
+      "name": "left brachial artery",
+      "center": [0.1802, 1.218, -0.0284],
+      "size": [0.0744, 0.2537, 0.0166]
+    },
+    {
+      "name": "right deep brachial artery",
+      "center": [-0.1902, 1.2201, -0.0446],
+      "size": [0.0317, 0.0693, 0.0245]
+    },
+    {
+      "name": "left deep brachial artery",
+      "center": [0.1902, 1.2201, -0.0446],
+      "size": [0.0317, 0.0693, 0.0245]
+    },
+    {
+      "name": "right radial artery",
+      "center": [-0.2466, 0.9783, -0.0039],
+      "size": [0.0659, 0.2333, 0.044]
+    },
+    {
+      "name": "left radial artery",
+      "center": [0.2465, 0.9783, -0.0039],
+      "size": [0.0659, 0.2332, 0.044]
+    },
+    {
+      "name": "dorsal carpal branch of right radial artery",
+      "center": [-0.2692, 0.8594, 0.006],
+      "size": [0.0197, 0.0074, 0.0093]
+    },
+    {
+      "name": "dorsal carpal branch of left radial artery",
+      "center": [0.2692, 0.8594, 0.006],
+      "size": [0.0196, 0.0074, 0.0093]
+    },
+    {
+      "name": "right ulnar artery",
+      "center": [-0.2274, 0.9801, -0.005],
+      "size": [0.0327, 0.2297, 0.0541]
+    },
+    {
+      "name": "left ulnar artery",
+      "center": [0.2274, 0.98, -0.005],
+      "size": [0.0327, 0.2298, 0.0541]
+    },
+    {
+      "name": "right dorsal carpal branch of ulnar artery",
+      "center": [-0.2455, 0.8654, 0.0115],
+      "size": [0.0305, 0.0232, 0.0206]
+    },
+    {
+      "name": "left dorsal carpal branch of ulnar artery",
+      "center": [0.2455, 0.8654, 0.0115],
+      "size": [0.0305, 0.0233, 0.0206]
+    },
+    {
+      "name": "middle phalanx of right little toe",
+      "center": [-0.1624, 0.0036, 0.0661],
+      "size": [0.0086, 0.0064, 0.0074]
+    },
+    {
+      "name": "middle phalanx of left little toe",
+      "center": [0.1624, 0.0036, 0.0662],
+      "size": [0.0086, 0.0063, 0.0074]
+    },
+    {
+      "name": "middle collateral branch of right deep brachial artery",
+      "center": [-0.213, 1.1524, -0.0556],
+      "size": [0.0197, 0.0719, 0.005]
+    },
+    {
+      "name": "middle collateral branch of left deep brachial artery",
+      "center": [0.213, 1.1524, -0.0556],
+      "size": [0.0197, 0.0719, 0.005]
+    },
+    {
+      "name": "radial collateral branch of right deep brachial artery",
+      "center": [-0.217, 1.1657, -0.056],
+      "size": [0.0278, 0.0455, 0.0041]
+    },
+    {
+      "name": "radial collateral branch of left deep brachial artery",
+      "center": [0.217, 1.1657, -0.056],
+      "size": [0.0278, 0.0455, 0.0042]
+    },
+    {
+      "name": "right humerus",
+      "center": [-0.1905, 1.2534, -0.0333],
+      "size": [0.1006, 0.307, 0.0491]
+    },
+    {
+      "name": "left humerus",
+      "center": [0.1904, 1.2534, -0.0333],
+      "size": [0.1007, 0.3072, 0.0491]
+    },
+    {
+      "name": "right radius",
+      "center": [-0.2498, 0.9909, -0.015],
+      "size": [0.0592, 0.2291, 0.0656]
+    },
+    { "name": "left radius", "center": [0.2495, 0.991, -0.0147], "size": [0.0593, 0.2288, 0.0657] },
+    {
+      "name": "middle phalanx of left index finger",
+      "center": [0.3017, 0.7517, 0.0526],
+      "size": [0.0146, 0.0205, 0.0208]
+    },
+    {
+      "name": "middle phalanx of left middle finger",
+      "center": [0.2734, 0.7456, 0.0603],
+      "size": [0.0137, 0.0253, 0.023]
+    },
+    {
+      "name": "middle phalanx of left ring finger",
+      "center": [0.2486, 0.7522, 0.0596],
+      "size": [0.0117, 0.0239, 0.0238]
+    },
+    {
+      "name": "middle phalanx of left little finger",
+      "center": [0.2246, 0.7677, 0.0542],
+      "size": [0.0114, 0.0196, 0.0166]
+    },
+    {
+      "name": "distal phalanx of left thumb",
+      "center": [0.3174, 0.8012, 0.0562],
+      "size": [0.0131, 0.023, 0.016]
+    },
+    {
+      "name": "distal phalanx of left index finger",
+      "center": [0.3062, 0.7392, 0.0691],
+      "size": [0.01, 0.0137, 0.0171]
+    },
+    {
+      "name": "distal phalanx of left middle finger",
+      "center": [0.2761, 0.7303, 0.0776],
+      "size": [0.0095, 0.013, 0.017]
+    },
+    {
+      "name": "distal phalanx of left ring finger",
+      "center": [0.2495, 0.7398, 0.0775],
+      "size": [0.0083, 0.0091, 0.0156]
+    },
+    {
+      "name": "distal phalanx of left little finger",
+      "center": [0.223, 0.7534, 0.0663],
+      "size": [0.0083, 0.0127, 0.0139]
+    },
+    {
+      "name": "proximal phalanx of right thumb",
+      "center": [-0.3087, 0.8219, 0.0447],
+      "size": [0.0202, 0.0316, 0.0222]
+    },
+    {
+      "name": "proximal phalanx of right index finger",
+      "center": [-0.2919, 0.775, 0.0364],
+      "size": [0.0218, 0.0374, 0.0227]
+    },
+    {
+      "name": "proximal phalanx of right middle finger",
+      "center": [-0.2683, 0.7751, 0.0406],
+      "size": [0.0181, 0.0406, 0.0291]
+    },
+    {
+      "name": "proximal phalanx of right ring finger",
+      "center": [-0.2472, 0.7799, 0.0398],
+      "size": [0.0132, 0.039, 0.0263]
+    },
+    {
+      "name": "proximal phalanx of right little finger",
+      "center": [-0.2293, 0.7901, 0.0401],
+      "size": [0.0142, 0.0326, 0.0208]
+    },
+    {
+      "name": "middle phalanx of right index finger",
+      "center": [-0.3017, 0.7517, 0.0527],
+      "size": [0.0146, 0.0205, 0.0208]
+    },
+    {
+      "name": "middle phalanx of right middle finger",
+      "center": [-0.2734, 0.7456, 0.0603],
+      "size": [0.0136, 0.0254, 0.0231]
+    },
+    {
+      "name": "middle phalanx of right ring finger",
+      "center": [-0.2485, 0.7521, 0.0595],
+      "size": [0.0115, 0.0239, 0.024]
+    },
+    {
+      "name": "middle phalanx of right little finger",
+      "center": [-0.2248, 0.7678, 0.0541],
+      "size": [0.0116, 0.0196, 0.0166]
+    },
+    {
+      "name": "distal phalanx of right thumb",
+      "center": [-0.3171, 0.8011, 0.0562],
+      "size": [0.0137, 0.023, 0.0162]
+    },
+    {
+      "name": "distal phalanx of right index finger",
+      "center": [-0.3064, 0.7392, 0.0692],
+      "size": [0.0099, 0.0138, 0.0171]
+    },
+    {
+      "name": "distal phalanx of right middle finger",
+      "center": [-0.2761, 0.7303, 0.0778],
+      "size": [0.0095, 0.0135, 0.0172]
+    },
+    {
+      "name": "distal phalanx of right ring finger",
+      "center": [-0.2495, 0.7399, 0.0775],
+      "size": [0.0083, 0.0091, 0.0157]
+    },
+    {
+      "name": "distal phalanx of right little finger",
+      "center": [-0.2231, 0.7535, 0.066],
+      "size": [0.0083, 0.0125, 0.0137]
+    },
+    {
+      "name": "right first metacarpal bone",
+      "center": [-0.2909, 0.8492, 0.0297],
+      "size": [0.0373, 0.037, 0.0302]
+    },
+    {
+      "name": "left first metacarpal bone",
+      "center": [0.291, 0.8493, 0.0296],
+      "size": [0.0373, 0.0371, 0.0304]
+    },
+    {
+      "name": "right second metacarpal bone",
+      "center": [-0.2773, 0.8234, 0.0209],
+      "size": [0.0309, 0.0678, 0.0257]
+    },
+    {
+      "name": "left second metacarpal bone",
+      "center": [0.2772, 0.8234, 0.0208],
+      "size": [0.0308, 0.0678, 0.0253]
+    },
+    {
+      "name": "right third metacarpal bone",
+      "center": [-0.2624, 0.8235, 0.0185],
+      "size": [0.0198, 0.0643, 0.0304]
+    },
+    {
+      "name": "left third metacarpal bone",
+      "center": [0.2622, 0.8233, 0.0186],
+      "size": [0.0197, 0.0644, 0.0304]
+    },
+    {
+      "name": "right fourth metacarpal bone",
+      "center": [-0.2476, 0.8257, 0.0199],
+      "size": [0.0123, 0.0599, 0.0261]
+    },
+    {
+      "name": "left fourth metacarpal bone",
+      "center": [0.2476, 0.8256, 0.0199],
+      "size": [0.0124, 0.0598, 0.026]
+    },
+    {
+      "name": "right fifth metacarpal bone",
+      "center": [-0.2353, 0.8299, 0.0233],
+      "size": [0.0201, 0.0549, 0.0244]
+    },
+    {
+      "name": "left fifth metacarpal bone",
+      "center": [0.2353, 0.8299, 0.0233],
+      "size": [0.0201, 0.0547, 0.0242]
+    },
+    {
+      "name": "right femur",
+      "center": [-0.0909, 0.6714, -0.0283],
+      "size": [0.1181, 0.4656, 0.0624]
+    },
+    { "name": "left femur", "center": [0.0912, 0.6715, -0.0281], "size": [0.118, 0.4659, 0.0628] },
+    {
+      "name": "right tibia",
+      "center": [-0.0722, 0.2544, -0.0255],
+      "size": [0.074, 0.3799, 0.0627]
+    },
+    { "name": "left tibia", "center": [0.0722, 0.2544, -0.0258], "size": [0.0744, 0.38, 0.0625] },
+    {
+      "name": "right fibula",
+      "center": [-0.1023, 0.2373, -0.0457],
+      "size": [0.0358, 0.3841, 0.0296]
+    },
+    {
+      "name": "left fibula",
+      "center": [0.1023, 0.2374, -0.0458],
+      "size": [0.0356, 0.3841, 0.0294]
+    },
+    {
+      "name": "right talus",
+      "center": [-0.0699, 0.0565, -0.0319],
+      "size": [0.0405, 0.0343, 0.0568]
+    },
+    { "name": "left talus", "center": [0.0699, 0.0564, -0.0317], "size": [0.0405, 0.0344, 0.0567] },
+    {
+      "name": "right patella",
+      "center": [-0.0815, 0.4516, 0.0028],
+      "size": [0.0417, 0.0393, 0.0217]
+    },
+    {
+      "name": "left patella",
+      "center": [0.0814, 0.4516, 0.0028],
+      "size": [0.0416, 0.0393, 0.0218]
+    },
+    {
+      "name": "right calcaneus",
+      "center": [-0.0728, 0.0267, -0.0499],
+      "size": [0.0559, 0.0493, 0.0701]
+    },
+    {
+      "name": "left calcaneus",
+      "center": [0.0728, 0.0267, -0.0498],
+      "size": [0.0556, 0.0493, 0.0699]
+    },
+    {
+      "name": "right first metatarsal bone",
+      "center": [-0.0896, 0.0267, 0.0521],
+      "size": [0.0296, 0.0432, 0.0622]
+    },
+    {
+      "name": "left first metatarsal bone",
+      "center": [0.0897, 0.0268, 0.0521],
+      "size": [0.0294, 0.043, 0.0622]
+    },
+    {
+      "name": "right second metatarsal bone",
+      "center": [-0.106, 0.0282, 0.0459],
+      "size": [0.0306, 0.048, 0.0649]
+    },
+    {
+      "name": "left second metatarsal bone",
+      "center": [0.106, 0.0282, 0.0459],
+      "size": [0.0308, 0.0479, 0.0649]
+    },
+    {
+      "name": "right third metatarsal bone",
+      "center": [-0.116, 0.0255, 0.0406],
+      "size": [0.0353, 0.0427, 0.0625]
+    },
+    {
+      "name": "left third metatarsal bone",
+      "center": [0.116, 0.0254, 0.0404],
+      "size": [0.0353, 0.0428, 0.0627]
+    },
+    {
+      "name": "right fourth metatarsal bone",
+      "center": [-0.1223, 0.0208, 0.0293],
+      "size": [0.0408, 0.0354, 0.0627]
+    },
+    {
+      "name": "left fourth metatarsal bone",
+      "center": [0.1222, 0.0208, 0.0292],
+      "size": [0.0409, 0.0354, 0.0625]
+    },
+    {
+      "name": "right fifth metatarsal bone",
+      "center": [-0.1294, 0.0157, 0.0132],
+      "size": [0.0459, 0.0299, 0.0656]
+    },
+    {
+      "name": "left fifth metatarsal bone",
+      "center": [0.1294, 0.0157, 0.0131],
+      "size": [0.0459, 0.0299, 0.0657]
+    },
+    {
+      "name": "proximal phalanx of right second toe",
+      "center": [-0.1225, 0.0098, 0.0886],
+      "size": [0.0222, 0.0123, 0.0281]
+    },
+    {
+      "name": "proximal phalanx of left second toe",
+      "center": [0.1225, 0.0098, 0.0885],
+      "size": [0.022, 0.0124, 0.0281]
+    },
+    {
+      "name": "proximal phalanx of right third toe",
+      "center": [-0.1355, 0.0086, 0.0797],
+      "size": [0.0208, 0.0114, 0.0283]
+    },
+    {
+      "name": "proximal phalanx of left third toe",
+      "center": [0.1355, 0.0086, 0.0797],
+      "size": [0.0207, 0.0117, 0.0282]
+    },
+    {
+      "name": "proximal phalanx of right fourth toe",
+      "center": [-0.1451, 0.0074, 0.0674],
+      "size": [0.0216, 0.0132, 0.024]
+    },
+    {
+      "name": "proximal phalanx of left fourth toe",
+      "center": [0.1451, 0.0074, 0.0674],
+      "size": [0.0216, 0.0132, 0.024]
+    },
+    {
+      "name": "proximal phalanx of right little toe",
+      "center": [-0.1539, 0.0055, 0.0524],
+      "size": [0.022, 0.0098, 0.0254]
+    },
+    {
+      "name": "proximal phalanx of left little toe",
+      "center": [0.1539, 0.0056, 0.0524],
+      "size": [0.0219, 0.0098, 0.0252]
+    },
+    {
+      "name": "middle phalanx of right second toe",
+      "center": [-0.1323, 0.0068, 0.1071],
+      "size": [0.0141, 0.0086, 0.017]
+    },
+    {
+      "name": "middle phalanx of left second toe",
+      "center": [0.1322, 0.0068, 0.1071],
+      "size": [0.0141, 0.0086, 0.0171]
+    },
+    {
+      "name": "middle phalanx of right third toe",
+      "center": [-0.1453, 0.0056, 0.0983],
+      "size": [0.0128, 0.0079, 0.0169]
+    },
+    {
+      "name": "middle phalanx of left third toe",
+      "center": [0.1454, 0.0054, 0.0984],
+      "size": [0.0129, 0.0079, 0.0169]
+    },
+    {
+      "name": "middle phalanx of right fourth toe",
+      "center": [-0.1552, 0.0046, 0.0831],
+      "size": [0.0123, 0.008, 0.0134]
+    },
+    {
+      "name": "middle phalanx of left fourth toe",
+      "center": [0.1552, 0.0046, 0.0831],
+      "size": [0.0123, 0.0078, 0.0133]
+    },
+    {
+      "name": "distal phalanx of right big toe",
+      "center": [-0.1138, 0.006, 0.1144],
+      "size": [0.0227, 0.0109, 0.0253]
+    },
+    {
+      "name": "distal phalanx of left big toe",
+      "center": [0.1138, 0.006, 0.1143],
+      "size": [0.0226, 0.011, 0.0252]
+    },
+    {
+      "name": "distal phalanx of right second toe",
+      "center": [-0.1379, 0.0038, 0.1185],
+      "size": [0.011, 0.0072, 0.0131]
+    },
+    {
+      "name": "distal phalanx of left second toe",
+      "center": [0.1378, 0.0039, 0.1184],
+      "size": [0.0112, 0.0072, 0.0132]
+    },
+    {
+      "name": "distal phalanx of right third toe",
+      "center": [-0.1504, 0.0032, 0.1089],
+      "size": [0.0089, 0.0058, 0.0114]
+    },
+    {
+      "name": "distal phalanx of left third toe",
+      "center": [0.1503, 0.0032, 0.109],
+      "size": [0.009, 0.0059, 0.0113]
+    },
+    {
+      "name": "distal phalanx of right fourth toe",
+      "center": [-0.1597, 0.0036, 0.0919],
+      "size": [0.0088, 0.007, 0.0112]
+    },
+    {
+      "name": "distal phalanx of left fourth toe",
+      "center": [0.1596, 0.0036, 0.092],
+      "size": [0.0089, 0.0069, 0.0111]
+    },
+    {
+      "name": "distal phalanx of right little toe",
+      "center": [-0.1653, 0.0027, 0.0724],
+      "size": [0.0082, 0.0052, 0.0104]
+    },
+    {
+      "name": "distal phalanx of left little toe",
+      "center": [0.1653, 0.0027, 0.0723],
+      "size": [0.0081, 0.0054, 0.0104]
+    },
+    {
+      "name": "ascending aorta",
+      "center": [0.011, 1.3285, 0.013],
+      "size": [0.0358, 0.0478, 0.0308]
+    },
+    { "name": "arch of aorta", "center": [0.014, 1.37, -0.0156], "size": [0.0416, 0.0352, 0.0872] },
+    {
+      "name": "right common carotid artery",
+      "center": [-0.015, 1.4219, 0.0025],
+      "size": [0.0126, 0.0439, 0.0121]
+    },
+    {
+      "name": "right internal carotid artery",
+      "center": [-0.0237, 1.5566, -0.0047],
+      "size": [0.0275, 0.1031, 0.0205]
+    },
+    {
+      "name": "right subclavian artery",
+      "center": [-0.046, 1.4125, -0.0057],
+      "size": [0.0724, 0.0221, 0.0178]
+    },
+    {
+      "name": "left common carotid artery",
+      "center": [0.0169, 1.411, -0.0049],
+      "size": [0.0121, 0.0663, 0.0162]
+    },
+    {
+      "name": "left internal carotid artery",
+      "center": [0.0236, 1.5566, -0.0047],
+      "size": [0.0276, 0.1031, 0.0205]
+    },
+    {
+      "name": "proximal phalanx of right big toe",
+      "center": [-0.1019, 0.0105, 0.0937],
+      "size": [0.0305, 0.0172, 0.0332]
+    },
+    {
+      "name": "proximal phalanx of left big toe",
+      "center": [0.1019, 0.0105, 0.0936],
+      "size": [0.0304, 0.0169, 0.0332]
+    },
+    {
+      "name": "right anterior tibial artery",
+      "center": [-0.0869, 0.2336, -0.0249],
+      "size": [0.0374, 0.3175, 0.028]
+    },
+    {
+      "name": "left anterior tibial artery",
+      "center": [0.0868, 0.2336, -0.0249],
+      "size": [0.0374, 0.3175, 0.028]
+    },
+    {
+      "name": "right posterior tibial artery",
+      "center": [-0.0678, 0.1947, -0.0404],
+      "size": [0.0467, 0.3311, 0.0364]
+    },
+    {
+      "name": "left posterior tibial artery",
+      "center": [0.0678, 0.1947, -0.0405],
+      "size": [0.0466, 0.3311, 0.0364]
+    },
+    {
+      "name": "left subclavian artery",
+      "center": [0.0521, 1.4023, -0.0128],
+      "size": [0.0689, 0.0491, 0.0188]
+    },
+    {
+      "name": "frontal bone",
+      "center": [-0.0007, 1.6459, 0.0331],
+      "size": [0.1252, 0.109, 0.0706]
+    },
+    {
+      "name": "right temporal bone",
+      "center": [-0.0433, 1.5841, -0.0246],
+      "size": [0.0612, 0.0757, 0.0982]
+    },
+    {
+      "name": "left temporal bone",
+      "center": [0.0421, 1.584, -0.0247],
+      "size": [0.0609, 0.0758, 0.0985]
+    },
+    { "name": "mandible", "center": [-0.0007, 1.5344, 0.0228], "size": [0.1063, 0.0844, 0.0839] },
+    { "name": "hyoid bone", "center": [-0.0006, 1.5021, 0.0027], "size": [0.0378, 0.0185, 0.0345] },
+    {
+      "name": "right zygomatic bone",
+      "center": [-0.0489, 1.5791, 0.0326],
+      "size": [0.0313, 0.056, 0.0397]
+    },
+    {
+      "name": "left zygomatic bone",
+      "center": [0.0476, 1.5792, 0.0326],
+      "size": [0.0314, 0.0561, 0.0397]
+    },
+    {
+      "name": "right maxilla",
+      "center": [-0.0239, 1.5691, 0.0476],
+      "size": [0.0473, 0.0693, 0.0546]
+    },
+    {
+      "name": "left maxilla",
+      "center": [0.0213, 1.5692, 0.0458],
+      "size": [0.0488, 0.0692, 0.0561]
+    },
+    {
+      "name": "cardinal segment of brain",
+      "center": [-0.0007, 1.6075, -0.0278],
+      "size": [0.0293, 0.017, 0.0294]
+    },
+    {
+      "name": "segment of hindbrain",
+      "center": [-0.0007, 1.5556, -0.0412],
+      "size": [0.0267, 0.0413, 0.0332]
+    },
+    {
+      "name": "proximal phalanx of left thumb",
+      "center": [0.3086, 0.8218, 0.0447],
+      "size": [0.0199, 0.0316, 0.0221]
+    },
+    {
+      "name": "proximal phalanx of left little finger",
+      "center": [0.2292, 0.7901, 0.04],
+      "size": [0.0141, 0.0324, 0.0208]
+    },
+    {
+      "name": "right femoral artery",
+      "center": [-0.052, 0.7207, 0.0053],
+      "size": [0.028, 0.3597, 0.0573]
+    },
+    {
+      "name": "left femoral artery",
+      "center": [0.0519, 0.7209, 0.005],
+      "size": [0.028, 0.3598, 0.0572]
+    },
+    { "name": "esophagus", "center": [0.0075, 1.3238, -0.0137], "size": [0.0318, 0.2742, 0.0579] },
+    { "name": "stomach", "center": [0.0384, 1.1688, 0.0289], "size": [0.1343, 0.1168, 0.1128] },
+    {
+      "name": "proximal phalanx of left middle finger",
+      "center": [0.2683, 0.7751, 0.0406],
+      "size": [0.0182, 0.0407, 0.0289]
+    },
+    {
+      "name": "proximal phalanx of left index finger",
+      "center": [0.2918, 0.775, 0.0366],
+      "size": [0.022, 0.0376, 0.0229]
+    },
+    {
+      "name": "proximal phalanx of left ring finger",
+      "center": [0.2472, 0.7799, 0.0398],
+      "size": [0.0134, 0.0388, 0.0262]
+    },
+    {
+      "name": "right hippocampus",
+      "center": [-0.0279, 1.6107, -0.0281],
+      "size": [0.0199, 0.022, 0.0428]
+    },
+    {
+      "name": "left hippocampus",
+      "center": [0.0266, 1.6107, -0.0281],
+      "size": [0.0199, 0.0219, 0.0429]
+    },
+    {
+      "name": "right popliteal artery",
+      "center": [-0.0759, 0.4525, -0.0348],
+      "size": [0.04, 0.1975, 0.0431]
+    },
+    {
+      "name": "left popliteal artery",
+      "center": [0.0758, 0.4525, -0.0348],
+      "size": [0.04, 0.1975, 0.0431]
+    },
+    {
+      "name": "right first rib",
+      "center": [-0.0424, 1.4108, -0.0116],
+      "size": [0.0546, 0.0604, 0.066]
+    },
+    {
+      "name": "right second rib",
+      "center": [-0.0565, 1.3868, -0.0001],
+      "size": [0.0809, 0.0855, 0.1165]
+    },
+    {
+      "name": "right third rib",
+      "center": [-0.0615, 1.3604, -0.001],
+      "size": [0.0949, 0.0921, 0.1424]
+    },
+    {
+      "name": "right fourth rib",
+      "center": [-0.0663, 1.3337, -0.0013],
+      "size": [0.1025, 0.1042, 0.1689]
+    },
+    {
+      "name": "left first rib",
+      "center": [0.0411, 1.4107, -0.0116],
+      "size": [0.0546, 0.0604, 0.066]
+    },
+    {
+      "name": "left second rib",
+      "center": [0.0552, 1.3867, -0.0001],
+      "size": [0.0809, 0.0855, 0.1165]
+    },
+    {
+      "name": "left third rib",
+      "center": [0.0602, 1.3604, -0.001],
+      "size": [0.0948, 0.0921, 0.1424]
+    },
+    {
+      "name": "right fifth rib",
+      "center": [-0.0712, 1.3022, -0.0038],
+      "size": [0.1117, 0.1192, 0.1849]
+    },
+    {
+      "name": "left fifth rib",
+      "center": [0.0699, 1.3022, -0.0038],
+      "size": [0.1117, 0.1191, 0.1849]
+    },
+    {
+      "name": "left fourth rib",
+      "center": [0.0646, 1.3337, -0.0013],
+      "size": [0.1033, 0.1042, 0.169]
+    },
+    {
+      "name": "right sixth rib",
+      "center": [-0.0746, 1.2723, -0.0105],
+      "size": [0.1195, 0.1278, 0.1898]
+    },
+    {
+      "name": "left sixth rib",
+      "center": [0.0729, 1.2728, -0.0105],
+      "size": [0.1202, 0.1289, 0.1898]
+    },
+    {
+      "name": "right seventh rib",
+      "center": [-0.0754, 1.2432, -0.0167],
+      "size": [0.1233, 0.1351, 0.1757]
+    },
+    {
+      "name": "left seventh rib",
+      "center": [0.0741, 1.2432, -0.0167],
+      "size": [0.1234, 0.135, 0.1757]
+    },
+    {
+      "name": "right eighth rib",
+      "center": [-0.0733, 1.2135, -0.0254],
+      "size": [0.1192, 0.1366, 0.1581]
+    },
+    {
+      "name": "left eighth rib",
+      "center": [0.072, 1.2134, -0.0254],
+      "size": [0.1192, 0.1366, 0.1581]
+    },
+    {
+      "name": "right ninth rib",
+      "center": [-0.0725, 1.1882, -0.0375],
+      "size": [0.1132, 0.1353, 0.1281]
+    },
+    {
+      "name": "left ninth rib",
+      "center": [0.0712, 1.1882, -0.0374],
+      "size": [0.1132, 0.1353, 0.128]
+    },
+    {
+      "name": "right tenth rib",
+      "center": [-0.0703, 1.1614, -0.0445],
+      "size": [0.1067, 0.136, 0.1063]
+    },
+    {
+      "name": "left tenth rib",
+      "center": [0.0689, 1.1614, -0.0445],
+      "size": [0.1067, 0.136, 0.1064]
+    },
+    {
+      "name": "right eleventh rib",
+      "center": [-0.0645, 1.1354, -0.052],
+      "size": [0.0937, 0.1136, 0.0781]
+    },
+    {
+      "name": "left eleventh rib",
+      "center": [0.0632, 1.1354, -0.052],
+      "size": [0.0937, 0.1136, 0.078]
+    },
+    {
+      "name": "right twelfth rib",
+      "center": [-0.0524, 1.1207, -0.062],
+      "size": [0.0682, 0.0778, 0.0381]
+    },
+    {
+      "name": "left twelfth rib",
+      "center": [0.051, 1.1207, -0.062],
+      "size": [0.0682, 0.0778, 0.0381]
+    },
+    {
+      "name": "first thoracic vertebra",
+      "center": [-0.0007, 1.4326, -0.057],
+      "size": [0.0732, 0.0295, 0.0698]
+    },
+    {
+      "name": "second thoracic vertebra",
+      "center": [-0.0007, 1.4138, -0.0617],
+      "size": [0.0705, 0.0334, 0.0704]
+    },
+    {
+      "name": "third thoracic vertebra",
+      "center": [-0.0006, 1.3925, -0.0701],
+      "size": [0.0648, 0.0394, 0.0752]
+    },
+    {
+      "name": "fourth thoracic vertebra",
+      "center": [-0.0006, 1.3701, -0.0741],
+      "size": [0.0697, 0.0434, 0.0693]
+    },
+    {
+      "name": "fifth thoracic vertebra",
+      "center": [-0.0006, 1.339, -0.076],
+      "size": [0.071, 0.0575, 0.066]
+    },
+    {
+      "name": "sixth thoracic vertebra",
+      "center": [-0.0006, 1.3097, -0.0758],
+      "size": [0.0712, 0.0597, 0.064]
+    },
+    {
+      "name": "seventh thoracic vertebra",
+      "center": [-0.0004, 1.2811, -0.0752],
+      "size": [0.0734, 0.0624, 0.0663]
+    },
+    {
+      "name": "eighth thoracic vertebra",
+      "center": [-0.0008, 1.2539, -0.0726],
+      "size": [0.0658, 0.0593, 0.071]
+    }
+  ]
+}
