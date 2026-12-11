@@ -9,7 +9,6 @@ import {
   CanvasTexture,
   Color,
   Group,
-  LineBasicMaterial,
   LineSegments,
   type Material,
   type Mesh,
@@ -77,15 +76,15 @@ export interface LayerLook {
 /** Default look per layer. Vessels stay dim so they never read as health colours. */
 export const LOOK: Record<Layer, LayerLook> = {
   skeleton: { color: "#d6ebff", base: 0.05, rim: 0.85, opacity: 0.9, visible: true },
-  nerves: { color: "#ffbe45", base: 0.32, rim: 0.85, opacity: 1, visible: true },
-  vessels: { color: "#ff4d6d", base: 0.12, rim: 0.95, opacity: 0.7, visible: true },
+  nerves: { color: "#ffb547", base: 0.3, rim: 0.9, opacity: 1, visible: true },
+  vessels: { color: "#ff3d5a", base: 0.1, rim: 1, opacity: 0.7, visible: true },
   brain: { color: "#8fd9ff", base: 0.03, rim: 0.5, opacity: 0.6, visible: true },
   organs: { color: "#7fa6c8", base: 0.04, rim: 0.55, opacity: 0.45, visible: false },
   skin: { color: "#5fd4ff", base: 0.0, rim: 0.35, opacity: 0.35, visible: true },
 };
-const VEIN = "#4f7dff";
+const VEIN = "#3e6bff";
 /** Pulse colours: towards the brain, away from it, and inside it. */
-export const PULSE = { in: "#3fe0ff", out: "#b98cff", internal: "#ff9a3c" } as const;
+export const PULSE = { in: "#4fe3ff", out: "#a98bff", internal: "#ff7a1a" } as const;
 export type PulseKind = keyof typeof PULSE;
 const HOVER = new Color("#ffffff");
 const SELECT = new Color("#5fd4ff");
@@ -142,6 +141,8 @@ export interface Body3D {
   setMindCore(level: number): void;
   /** Bloom (the glow pass) strength; 0 turns it off. */
   setGlow(strength: number, threshold?: number): void;
+  /** Light flowing along the nerves (off for reduced motion or a slow computer). */
+  setFlow(on: boolean): void;
   /** Renders `frames` frames back to back and returns the mean frame time in ms. */
   benchmark(frames: number): Promise<number>;
   /** The canvas, for focus and keyboard handling. */
@@ -173,6 +174,80 @@ function xrayMaterial(look: LayerLook): MeshPhongMaterial {
       );
   };
   return m;
+}
+
+/** Light flowing along the nerves: cyan, as in DESIGN.md §3. */
+const FLOW = new Color("#4fe3ff");
+
+/**
+ * The nerve tubes: the x-ray look with a white-gold core, plus bands of light that
+ * travel along each nerve (aU is the distance along it in metres, aPhase its offset).
+ */
+function nerveMaterial(look: LayerLook, time: { value: number }, flow: { value: number }) {
+  const m = xrayMaterial(look);
+  const uniforms = m.userData.uniforms as Record<string, { value: unknown }>;
+  Object.assign(uniforms, { uTime: time, uFlow: flow, uFlowColor: { value: FLOW } });
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader.replace(
+      "void main() {",
+      "attribute float aU;\nattribute float aPhase;\nvarying float vU;\nvarying float vPhase;\nvoid main() {\n  vU = aU;\n  vPhase = aPhase;",
+    );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "void main() {",
+        "uniform float uBase;\nuniform float uRim;\nuniform float uTime;\nuniform float uFlow;\nuniform vec3 uFlowColor;\nvarying float vU;\nvarying float vPhase;\nvoid main() {",
+      )
+      .replace(
+        "#include <dithering_fragment>",
+        `float facing = abs(dot(normalize(normal), normalize(vViewPosition)));
+        float glow = uBase + uRim * pow(1.0 - facing, 2.2);
+        vec3 col = mix(diffuseColor.rgb, vec3(1.0, 0.89, 0.66), pow(facing, 3.0) * 0.55);
+        float head = fract(vU * 8.0 - uTime * 0.45 + vPhase);
+        float flow = pow(head, 12.0) * uFlow;
+        gl_FragColor = vec4(col * glow + uFlowColor * flow * 2.6, opacity);
+        #include <dithering_fragment>`,
+      );
+  };
+  return m;
+}
+
+/** Fine branches: amber fading to faint white-gold at the tips, with quicker light. */
+function twigMaterial(look: LayerLook, time: { value: number }, flow: { value: number }) {
+  return new ShaderMaterial({
+    uniforms: {
+      uTime: time,
+      uFlow: flow,
+      uColor: { value: new Color(look.color) },
+      uOpacity: { value: look.opacity * 0.55 },
+      uFlowColor: { value: FLOW },
+    },
+    vertexShader: `
+      attribute float aT;
+      attribute float aGen;
+      attribute float aPhase;
+      varying float vT;
+      varying float vGen;
+      varying float vPhase;
+      void main() {
+        vT = aT; vGen = aGen; vPhase = aPhase;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      uniform float uTime, uFlow, uOpacity;
+      uniform vec3 uColor, uFlowColor;
+      varying float vT, vGen, vPhase;
+      void main() {
+        float fade = (1.0 - 0.27 * vGen) * (1.0 - 0.6 * vT);
+        vec3 col = mix(uColor, vec3(1.0, 0.9, 0.72), vT * 0.5);
+        float head = fract((vGen + vT) * 0.5 - uTime * 0.8 + vPhase);
+        float flow = pow(head, 18.0) * uFlow;
+        gl_FragColor = vec4((col * fade + uFlowColor * flow) * uOpacity, 1.0);
+      }`,
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+  });
 }
 
 /** World-space float copy of a loaded mesh's geometry (the GLB is quantized per mesh). */
@@ -299,19 +374,16 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
   const tubeGeo = tubeGeometry(net.nerves, nerveColor);
   const triStart = tubeGeo.userData.triStart as number[];
   const vertStart = tubeGeo.userData.vertStart as number[];
-  const tubeMat = xrayMaterial(looks.nerves);
+  // Shared clock and switch for the light flowing along nerves and twigs.
+  const flowTime = { value: 0 };
+  const flowOn = { value: opts.reducedMotion() ? 0 : 1 };
+  const tubeMat = nerveMaterial(looks.nerves, flowTime, flowOn);
   tubeMat.vertexColors = true;
   const tubes = new ThreeMesh(tubeGeo, tubeMat);
   tubes.frustumCulled = false;
   tubes.renderOrder = 2;
   scene.add(tubes);
-  const twigMat = new LineBasicMaterial({
-    color: looks.nerves.color,
-    transparent: true,
-    opacity: 0.5,
-    depthWrite: false,
-    blending: AdditiveBlending,
-  });
+  const twigMat = twigMaterial(looks.nerves, flowTime, flowOn);
   const twigLines = new LineSegments(twigGeometry(net.twigs), twigMat);
   twigLines.frustumCulled = false;
   scene.add(twigLines);
@@ -484,6 +556,7 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
     | undefined;
   const frameTimes: number[] = [];
   let last = performance.now();
+  let lastDraw = 0;
 
   const nerveIndex = new Map(net.nerves.map((n, i) => [`nerve:${n.id}`, i]));
   function repaintId(id: string): void {
@@ -593,9 +666,19 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
       moving = true;
     }
     if (updatePulses(now)) moving = true;
+    // Light flows along the nerves while motion is on: keep drawing, at most ~40 fps.
+    const flowing = flowOn.value > 0 && tubes.visible && !document.hidden;
+    if (flowing) {
+      flowTime.value = now / 1000;
+      if (!moving && now - lastDraw < 24) {
+        request();
+        return;
+      }
+    }
+    lastDraw = now;
     draw();
     opts.onFrame?.();
-    if (moving) request();
+    if (moving || flowing) request();
   }
 
   function glide(position: Vector3, target: Vector3): void {
@@ -782,7 +865,7 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
       };
       if (layer === "nerves") {
         tubeMat.opacity = looks.nerves.opacity;
-        twigMat.opacity = looks.nerves.opacity * 0.5;
+        (twigMat.uniforms.uOpacity as { value: number }).value = looks.nerves.opacity * 0.55;
         const tu = tubeMat.userData.uniforms as typeof u;
         tu.uBase.value = looks.nerves.base;
         tu.uRim.value = looks.nerves.rim;
@@ -969,6 +1052,10 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
       }
       request();
     },
+    setFlow(on) {
+      flowOn.value = on ? 1 : 0;
+      request();
+    },
     setGlow(strength, threshold) {
       glow = strength > 0;
       bloom.strength = strength;
@@ -1012,6 +1099,8 @@ function tubeGeometry(nerves: Nerve[], color: Color): BufferGeometry {
   const pos: number[] = [];
   const nrm: number[] = [];
   const idx: number[] = [];
+  const us: number[] = [];
+  const phases: number[] = [];
   const triStart: number[] = [];
   const vertStart: number[] = [];
   const t = new Vector3();
@@ -1024,7 +1113,14 @@ function tubeGeometry(nerves: Nerve[], color: Color): BufferGeometry {
     const pts = nerve.points;
     if (pts.length < 2) continue;
     const base = pos.length / 3;
+    const phase = (nerves.indexOf(nerve) * 0.618) % 1;
+    let dist = 0;
     for (let i = 0; i < pts.length; i++) {
+      if (i > 0) {
+        const q = pts[i - 1] as V3;
+        const c0 = pts[i] as V3;
+        dist += Math.hypot(c0[0] - q[0], c0[1] - q[1], c0[2] - q[2]);
+      }
       const a = pts[Math.max(0, i - 1)] as V3;
       const c = pts[Math.min(pts.length - 1, i + 1)] as V3;
       t.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]).normalize();
@@ -1040,9 +1136,11 @@ function tubeGeometry(nerves: Nerve[], color: Color): BufferGeometry {
       }
       prevN.copy(n);
       b.crossVectors(t, n);
-      // Taper the last few millimetres so ends fade into twigs.
+      // Thin, and tapering: full at the root, about half at the far end, and the last
+      // few millimetres narrow further so the nerve fades into its twigs.
       const end = Math.min(1, (pts.length - 1 - i) / 4);
-      const r = nerve.radius * (0.35 + 0.65 * end);
+      const along = i / Math.max(1, pts.length - 1);
+      const r = nerve.radius * 0.78 * (1 - 0.45 * along) * (0.35 + 0.65 * end);
       const p = pts[i] as V3;
       for (let k = 0; k < RADIAL; k++) {
         const ang = (k / RADIAL) * Math.PI * 2;
@@ -1053,6 +1151,8 @@ function tubeGeometry(nerves: Nerve[], color: Color): BufferGeometry {
         const oz = n.z * cx + b.z * sy;
         pos.push(p[0] + ox * r, p[1] + oy * r, p[2] + oz * r);
         nrm.push(ox, oy, oz);
+        us.push(dist);
+        phases.push(phase);
       }
       if (i > 0)
         for (let k = 0; k < RADIAL; k++) {
@@ -1075,23 +1175,37 @@ function tubeGeometry(nerves: Nerve[], color: Color): BufferGeometry {
     cols[i + 2] = color.b;
   }
   g.setAttribute("color", new BufferAttribute(cols, 3));
+  g.setAttribute("aU", new BufferAttribute(new Float32Array(us), 1));
+  g.setAttribute("aPhase", new BufferAttribute(new Float32Array(phases), 1));
   g.setIndex(idx);
   g.computeBoundingSphere();
   g.userData = { triStart, vertStart };
   return g;
 }
 
-/** Fine branches as line segments. */
-function twigGeometry(twigs: { points: V3[] }[]): BufferGeometry {
+/** Fine branches as line segments, with position along the branch, generation and phase. */
+function twigGeometry(twigs: { points: V3[]; gen: number }[]): BufferGeometry {
   const pos: number[] = [];
-  for (const tw of twigs)
-    for (let i = 1; i < tw.points.length; i++) {
+  const ts: number[] = [];
+  const gens: number[] = [];
+  const phases: number[] = [];
+  twigs.forEach((tw, k) => {
+    const n = tw.points.length - 1;
+    const phase = (k * 0.381966) % 1;
+    for (let i = 1; i <= n; i++) {
       const a = tw.points[i - 1] as V3;
       const c = tw.points[i] as V3;
       pos.push(a[0], a[1], a[2], c[0], c[1], c[2]);
+      ts.push((i - 1) / n, i / n);
+      gens.push(tw.gen, tw.gen);
+      phases.push(phase, phase);
     }
+  });
   const g = new BufferGeometry();
   g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute("aT", new BufferAttribute(new Float32Array(ts), 1));
+  g.setAttribute("aGen", new BufferAttribute(new Float32Array(gens), 1));
+  g.setAttribute("aPhase", new BufferAttribute(new Float32Array(phases), 1));
   return g;
 }
 

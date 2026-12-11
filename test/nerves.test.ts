@@ -14,7 +14,12 @@ const byId = new Map(net.nerves.map((n) => [n.id, n]));
 describe("generated nerve network", () => {
   it("is dense: hundreds of nerves and thousands of fine branches", () => {
     expect(net.nerves.length).toBeGreaterThanOrEqual(300);
-    expect(net.twigs.length).toBeGreaterThanOrEqual(3000);
+    expect(net.twigs.length).toBeGreaterThanOrEqual(15000);
+    // Within the draw budget: at most 150,000 fine line segments.
+    const segments = net.twigs.reduce((n, t) => n + t.points.length - 1, 0);
+    expect(segments).toBeLessThanOrEqual(150_000);
+    // Branches split up to two more times, so tips can fade by generation.
+    expect(new Set(net.twigs.map((t) => t.gen))).toEqual(new Set([0, 1, 2]));
     for (const id of [
       "cord",
       "brainstem",

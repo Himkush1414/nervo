@@ -1530,6 +1530,16 @@ code {
   background-color: #05080d;
 }
 
+/* A file is open and the camera is close in: the core steps back until pointed at. */
+.stage3d.has-file .core {
+  opacity: 0.3;
+}
+
+.stage3d.has-file .core:hover,
+.stage3d.has-file .core:focus-within {
+  opacity: 1;
+}
+
 /* Reduced motion: the system setting, or the Lens "Motion" switch turned off. */
 @media (prefers-reduced-motion: reduce) {
   .check input,
