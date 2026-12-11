@@ -6,6 +6,14 @@ Nervo's code, rules and patterns are original work under the [MIT License](../LI
 |---|---|---|---|---|
 | Contributor Covenant 2.1 | `CODE_OF_CONDUCT.md` | CC BY 4.0 | https://www.contributor-covenant.org/version/2/1/code_of_conduct/ | Adapted: contact method filled in. Attribution kept in the file |
 
+## Anatomy model (not in the repository or the package)
+
+`nervo view` downloads its 3D body from the GitHub Release [`anatomy-v1`](https://github.com/Himkush1414/nervo/releases/tag/anatomy-v1) and checks each file's SHA-256 before use. The model is derived from **BodyParts3D** and is licensed separately from Nervo's code:
+
+> BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International
+
+Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), checked on the [official licence page](https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html) on 2026-12-10. The changes made to the data are listed in [`scripts/anatomy/LICENSE-ANATOMY.md`](../scripts/anatomy/LICENSE-ANATOMY.md), which also ships with the release, and are made by `scripts/anatomy/build.mjs`. `@gltf-transform/core`, `@gltf-transform/functions` (MIT) and `meshoptimizer` (MIT) are development dependencies used only by that script.
+
 Runtime and development dependencies are installed from npm under their own licenses and are not copied into this repository.
 
 The MCP server in `src/thalamus/` is written from the public Model Context Protocol specification; no SDK code is copied. The official `@modelcontextprotocol/sdk` (MIT, checked on npm 2026-12-10) is a development dependency, used only by tests to check that the server works with a real MCP client.
