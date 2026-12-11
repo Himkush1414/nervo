@@ -22,32 +22,29 @@ function block(selector: string, after = 0): string {
   const open = css.indexOf("{", at + selector.length - 1);
   return css.slice(open + 1, css.indexOf("}", open));
 }
-const lightAt = css.indexOf("@media (prefers-color-scheme: light)");
 const dark = vars(block(":root {"));
-const light = { ...dark, ...vars(block(":root {", lightAt)) };
-const hcAt = css.indexOf(":root.hc {");
-const hcLightAt = css.indexOf("@media (prefers-color-scheme: light)", hcAt);
 const hcDark = { ...dark, ...vars(block(":root.hc {")) };
-const hcLight = { ...light, ...vars(block(":root.hc {")), ...vars(block(":root.hc {", hcLightAt)) };
 const ratio = (a?: string, b?: string) =>
   contrastRatio(parseColor(a ?? "") as never, parseColor(b ?? "") as never);
 
-describe.each([
-  ["dark", hcDark],
-  ["light", hcLight],
-])("viewer high-contrast palette (%s)", (_name, p) => {
-  it("muted text reaches 7:1 and lines 3:1 against the page", () => {
-    expect(ratio(p.muted, p.bg), "muted on bg").toBeGreaterThanOrEqual(7);
-    expect(ratio(p.text, p.bg), "text on bg").toBeGreaterThanOrEqual(7);
-    expect(ratio(p.line, p.bg), "line on bg").toBeGreaterThanOrEqual(3);
+describe("viewer colour scheme", () => {
+  it("is dark by design (DESIGN.md §2), so no light palette can drift out of contrast", () => {
+    expect(css).not.toContain("prefers-color-scheme: light");
+    expect(block(":root {")).toContain("color-scheme: dark");
   });
 });
 
-describe.each([
-  ["dark", dark],
-  ["light", light],
-])("viewer palette (%s)", (_name, p) => {
-  it("health and nerve colours reach 3:1 against the page and the organ fill (WCAG 1.4.11)", () => {
+describe("viewer high-contrast palette", () => {
+  it("muted text reaches 7:1 and lines 3:1 against the page", () => {
+    expect(ratio(hcDark.muted, hcDark.bg), "muted on bg").toBeGreaterThanOrEqual(7);
+    expect(ratio(hcDark.text, hcDark.bg), "text on bg").toBeGreaterThanOrEqual(7);
+    expect(ratio(hcDark.line, hcDark.bg), "line on bg").toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("viewer palette", () => {
+  const p = dark;
+  it("health, nerve and accent colours reach 3:1 against the page and panels (WCAG 1.4.11)", () => {
     for (const key of [
       "health-green",
       "health-blue",
@@ -58,17 +55,21 @@ describe.each([
       "efferent",
       "internal",
       "accent",
+      "cyan",
+      "violet",
+      "magenta",
     ]) {
       expect(ratio(p[key], p.bg), `${key} on bg`).toBeGreaterThanOrEqual(3);
       expect(ratio(p[key], p.surface), `${key} on surface`).toBeGreaterThanOrEqual(3);
     }
   });
 
-  it("text reaches 4.5:1, including muted text and health words on the side panel", () => {
-    for (const key of ["text", "muted"]) {
+  it("text reaches 4.5:1 (muted 7:1), including health words and ember labels on panels", () => {
+    for (const key of ["text", "muted", "ember", "ember-hot", "cyan"]) {
       expect(ratio(p[key], p.bg), `${key} on bg`).toBeGreaterThanOrEqual(4.5);
       expect(ratio(p[key], p.surface), `${key} on surface`).toBeGreaterThanOrEqual(4.5);
     }
+    expect(ratio(p.muted, p.bg), "muted on bg").toBeGreaterThanOrEqual(7);
     for (const key of [
       "health-green",
       "health-blue",
@@ -78,6 +79,10 @@ describe.each([
     ]) {
       expect(ratio(p[key], p.surface), `${key} text on surface`).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  it("keeps decoration-only --faint off text", () => {
+    expect(css).not.toMatch(/(?<![-\w])color:\s*var\(--faint\)/);
   });
 });
 

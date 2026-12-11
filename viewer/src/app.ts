@@ -1086,12 +1086,67 @@ function stopReplay(): void {
 
 function renderStatus(): void {
   const paused = state.paused ? " · paused" : "";
-  $<HTMLElement>("status").textContent = state.connected
+  const el = $<HTMLElement>("status");
+  el.textContent = state.connected
     ? `Live · ${plural(state.count, "signal")}${paused}`
     : "Connecting…";
+  el.dataset.state = !state.connected ? "connecting" : state.paused ? "paused" : "live";
+}
+
+const WAVE_SECONDS = 120;
+const WAVE_BUCKET = 2;
+
+/**
+ * The activity waveform in the top bar: real signals per 2 seconds over the last
+ * two minutes, mirrored about a centre line. A flat line and "IDLE" when nothing happens.
+ */
+function renderWave(): void {
+  const canvas = document.getElementById("wave-canvas") as HTMLCanvasElement | null;
+  if (!canvas) return;
+  const n = WAVE_SECONDS / WAVE_BUCKET;
+  const buckets = new Array<number>(n).fill(0);
+  const now = Date.now();
+  const recent = allSignals(within(WAVE_SECONDS * 1000));
+  for (const s of recent) {
+    const i = n - 1 - Math.floor((now - Date.parse(s.ts)) / (WAVE_BUCKET * 1000));
+    if (i >= 0 && i < n) buckets[i] = (buckets[i] ?? 0) + 1;
+  }
+  const perMinute = allSignals(within(MINUTE)).length;
+  $<HTMLElement>("wave-label").textContent = recent.length === 0 ? "IDLE" : `${perMinute}/MIN`;
+  $<HTMLElement>("wave").setAttribute(
+    "aria-label",
+    recent.length === 0
+      ? "Activity: idle, no signals in the last 2 minutes"
+      : `Activity: ${plural(recent.length, "signal")} in the last 2 minutes`,
+  );
+  const ctx = canvas.getContext?.("2d");
+  if (!ctx) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = 132;
+  const hgt = 28;
+  if (canvas.width !== w * dpr) {
+    canvas.width = w * dpr;
+    canvas.height = hgt * dpr;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, hgt);
+  const mid = hgt / 2;
+  ctx.fillStyle = "rgba(94, 107, 126, 0.9)";
+  ctx.fillRect(0, mid - 0.5, w, 1);
+  const max = Math.max(4, ...buckets);
+  const step = w / n;
+  buckets.forEach((v, i) => {
+    if (v === 0) return;
+    const a = Math.max(1.5, (v / max) * (mid - 1));
+    // Newer bars are brighter: the right edge is "now".
+    const k = 0.35 + 0.65 * (i / (n - 1));
+    ctx.fillStyle = `rgba(255, ${Math.round(122 + 80 * k)}, ${Math.round(26 + 100 * k)}, ${k.toFixed(2)})`;
+    ctx.fillRect(i * step + 0.4, mid - a, Math.max(1, step - 0.8), a * 2);
+  });
 }
 
 function renderData(): void {
+  renderWave();
   renderSignals();
   renderCounts();
   renderStrip();
@@ -1395,6 +1450,7 @@ function wire(): void {
   });
   // Keep the time strip and relative times current between signals.
   window.setInterval(renderStrip, 20_000);
+  window.setInterval(renderWave, 2_000);
   window.setInterval(renderCoreActivity, 5_000);
 }
 
