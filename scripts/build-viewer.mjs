@@ -23,6 +23,7 @@ const SERVED = new Set([
   "app.js",
   "scheduler.js",
   "core.js",
+  "command.js",
   "body3d.js",
   "fonts",
 ]);

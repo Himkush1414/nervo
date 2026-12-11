@@ -1,4 +1,5 @@
 import type { Body3D, Layer, LayerLook, Manifest, Part } from "./body3d.js";
+import { type Action, parseCommand, targetScore } from "./command.js";
 import { type BrainCore, type CoreNode, createBrainCore, NODES, nodeFor, REGIONS } from "./core.js";
 import { Ring } from "./scheduler.js";
 
@@ -195,6 +196,14 @@ function stageMessage(text: string, opts: { progress?: number; retry?: boolean }
 
 const mb = (n: number) => `${(n / 1e6).toFixed(1)} MB`;
 
+/** Tick a start-up step in the loader with what really happened (no fake progress). */
+function bootStep(step: string, text: string): void {
+  const li = document.querySelector<HTMLElement>(`#boot [data-step="${step}"]`);
+  if (!li || li.classList.contains("is-done")) return;
+  li.classList.add("is-done");
+  li.textContent = text;
+}
+
 /** Polls the server until the model is downloaded and verified, then loads it. */
 async function loadAnatomy(): Promise<void> {
   const probe = document.createElement("canvas");
@@ -221,7 +230,10 @@ async function loadAnatomy(): Promise<void> {
       await new Promise((r) => setTimeout(r, 2000));
       continue;
     }
-    if (s.state === "ready") break;
+    if (s.state === "ready") {
+      bootStep("model", "Anatomy model ready (BodyParts3D, checksum verified on download)");
+      break;
+    }
     if (s.state === "error") {
       stageMessage(`The anatomy model isn't available: ${s.error ?? "unknown error"}`, {
         retry: s.retryable === true,
@@ -291,6 +303,11 @@ async function showBody(lod: "default" | "low", forced = false): Promise<void> {
     (Object.keys(LAYER_NAMES) as Layer[]).map((l) => [l, loaded.layer(l)]),
   );
   alerted.clear();
+  bootStep("body", `Body built: ${manifest.parts.length.toLocaleString()} parts`);
+  bootStep(
+    "nerves",
+    `Nerve network: ${body.nerves.nerves.length} paths, ${body.nerves.twigs.length.toLocaleString()} branches (approximate)`,
+  );
   $<HTMLElement>("loader").hidden = true;
   $<HTMLElement>("stage-tools").hidden = false;
   $<HTMLFieldSetElement>("layers").disabled = false;
@@ -664,6 +681,7 @@ function showCore(): void {
     onPick: openCoreNode,
   });
   $<HTMLElement>("core").hidden = false;
+  bootStep("core", `Brain Core online (${core.renderer === "webgl" ? "WebGL" : "2D"})`);
   // The planned list starts open only where the stage has room for it.
   $<HTMLDetailsElement>("core-more").open = $<HTMLElement>("stage3d").clientHeight >= 700;
   renderCoreActivity();
@@ -1055,12 +1073,12 @@ function play(s: Routed): void {
 
 let replay: { timers: number[]; until: number } | undefined;
 const REPLAY_SECONDS = 20;
-function startReplay(): void {
+function startReplay(minutes = STRIP_MINUTES): void {
   stopReplay();
-  const past = allSignals(within(STRIP_MINUTES * MINUTE)).reverse();
+  const past = allSignals(within(minutes * MINUTE)).reverse();
   const status = $<HTMLElement>("replay-status");
   if (past.length === 0) {
-    status.textContent = "Nothing to replay: no signals in the last 30 minutes.";
+    status.textContent = `Nothing to replay: no signals in the last ${plural(minutes, "minute")}.`;
     return;
   }
   const t0 = Date.parse((past[0] as Routed).ts);
@@ -1171,6 +1189,7 @@ function connect(): void {
   const source = new EventSource("/api/events");
   source.addEventListener("open", () => {
     state.connected = true;
+    bootStep("link", "Linked to the event stream");
     $<HTMLElement>("banner").hidden = true;
     $<HTMLElement>("stage3d").classList.remove("is-stale");
     window.clearTimeout(staleTimer);
@@ -1317,11 +1336,107 @@ function searchItems(): Item[] {
 let results: Item[] = [];
 let active = 0;
 
+/** The best search item for a spoken target ("sciatic nerve", "reflex"), by kind preference. */
+function resolveTarget(query: string, kinds: string[]): Item | undefined {
+  let best: { item: Item; score: number } | undefined;
+  for (const item of searchItems()) {
+    const rank = kinds.indexOf(item.kind);
+    if (rank < 0) continue;
+    const score = targetScore(query, item.label);
+    if (score === undefined) continue;
+    const total = score + rank * 100_000;
+    if (!best || total < best.score) best = { item, score: total };
+  }
+  return best?.item;
+}
+
+/** A palette row for a parsed command, with its target resolved so the preview is exact. */
+function commandItem(text: string): Item | undefined {
+  const parsed = parseCommand(text);
+  if (!parsed) return undefined;
+  const { action } = parsed;
+  if (action.do === "focus" || action.do === "open") {
+    const kinds =
+      action.do === "open"
+        ? ["organ", "nerve path", "region", "part"]
+        : ["nerve path", "region", "organ", "part"];
+    const target = resolveTarget(action.query, kinds);
+    return target
+      ? {
+          kind: "do",
+          label: `${action.do === "open" ? "Open" : "Focus on"} ${target.label} (${target.kind})`,
+          run: target.run,
+        }
+      : { kind: "do", label: `Nothing called “${action.query}” here`, run: () => {} };
+  }
+  return { kind: "do", label: parsed.preview, run: () => runAction(action) };
+}
+
+function runAction(a: Action): void {
+  const switchBox = (id: string, on: boolean) => {
+    const box = $<HTMLInputElement>(id);
+    if (box.checked === on) return;
+    box.checked = on;
+    box.dispatchEvent(new Event("change"));
+  };
+  switch (a.do) {
+    case "layer":
+      setView("map");
+      body?.setLayer(a.layer, {
+        ...(a.visible !== undefined ? { visible: a.visible } : {}),
+        ...(a.opacity !== undefined ? { opacity: a.opacity } : {}),
+      });
+      renderLayers();
+      break;
+    case "only":
+      setView("map");
+      for (const l of Object.keys(LAYER_NAMES) as Layer[])
+        body?.setLayer(l, { visible: l === a.layer, ...(l === a.layer ? { opacity: 1 } : {}) });
+      renderLayers();
+      break;
+    case "look":
+      setView("map");
+      setLook(a.look);
+      break;
+    case "view":
+      setView(a.view);
+      break;
+    case "replay":
+      startReplay(a.minutes);
+      break;
+    case "pause":
+      setPaused(a.on);
+      break;
+    case "switch":
+      if (a.what === "lens") setLens(a.on);
+      else
+        switchBox(
+          { labels: "show-labels", motion: "show-motion", contrast: "show-contrast" }[a.what],
+          a.on,
+        );
+      break;
+    case "reset":
+      body?.reset();
+      break;
+    case "zoom":
+      body?.zoom(a.factor);
+      break;
+    case "keys":
+      $<HTMLButtonElement>("keys-open").click();
+      break;
+    default:
+      break;
+  }
+}
+
 function renderResults(): void {
-  const q = $<HTMLInputElement>("search-input").value.trim().toLowerCase();
-  results = searchItems()
-    .filter((i) => !q || `${i.kind} ${i.label}`.toLowerCase().includes(q))
-    .slice(0, 30);
+  const raw = $<HTMLInputElement>("search-input").value;
+  const q = raw.trim().toLowerCase();
+  const command = q ? commandItem(raw) : undefined;
+  results = [
+    ...(command ? [command] : []),
+    ...searchItems().filter((i) => !q || `${i.kind} ${i.label}`.toLowerCase().includes(q)),
+  ].slice(0, 30);
   active = Math.min(active, Math.max(0, results.length - 1));
   const input = $<HTMLInputElement>("search-input");
   const list = $<HTMLDivElement>("search-results");
@@ -1334,6 +1449,7 @@ function renderResults(): void {
         h("span", { class: "result-kind", text: item.kind }),
       );
       li.id = `result-${i}`;
+      li.dataset.kind = item.kind;
       li.setAttribute("role", "option");
       li.setAttribute("aria-selected", String(i === active));
       li.addEventListener("click", () => choose(i));

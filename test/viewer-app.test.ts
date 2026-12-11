@@ -41,6 +41,8 @@ vi.mock("../dist/viewer/body3d.js", () => ({
         [nervePart.id, nervePart],
       ]),
       nerves: {
+        nerves: [{ id: "cord" }, { id: "median:left" }],
+        twigs: [],
         route: (from: string, to: string) => ({
           points: [],
           nerves: [from, to].includes("sense.cc-hooks") ? ["median:left", "cord"] : ["cord"],
@@ -309,6 +311,41 @@ describe("viewer shell", () => {
     key("Enter", {}, input);
     expect($("drawer-title").textContent).toBe("right femur");
     expect(calls.focus.at(-1)).toEqual(["FMA24474"]);
+    key("Escape");
+  });
+
+  it("ticks the start-up steps with what really happened", () => {
+    const step = (id: string) => document.querySelector<HTMLElement>(`#boot [data-step="${id}"]`);
+    expect(step("model")?.classList.contains("is-done")).toBe(true);
+    expect(step("body")?.textContent).toBe("Body built: 10 parts");
+    expect(step("nerves")?.textContent).toBe("Nerve network: 2 paths, 0 branches (approximate)");
+    expect(step("core")?.textContent).toBe("Brain Core online (2D)");
+  });
+
+  it("runs plain-language commands from the palette, saying what they will do first", () => {
+    key("k", { ctrlKey: true });
+    const input = $("search-input") as HTMLInputElement;
+    const run = (text: string) => {
+      input.value = text;
+      input.dispatchEvent(new Event("input"));
+      const first = document.querySelector<HTMLElement>('#search-results [role="option"]');
+      return first;
+    };
+    calls.layers.length = 0;
+    const row = run("hide the skin");
+    expect(row?.dataset.kind).toBe("do");
+    expect(row?.textContent).toBe("Hide the Skin layerdo");
+    key("Enter", {}, input);
+    expect(calls.layers).toContainEqual(["skin", expect.objectContaining({ visible: false })]);
+
+    key("k", { ctrlKey: true });
+    expect(run("open the femur")?.textContent).toBe("Open right femur (part)do");
+    key("Enter", {}, input);
+    expect($("drawer-title").textContent).toBe("right femur");
+    key("Escape");
+
+    key("k", { ctrlKey: true });
+    expect(run("focus the unicorn horn")?.textContent).toBe("Nothing called “unicorn horn” heredo");
     key("Escape");
   });
 

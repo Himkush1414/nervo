@@ -314,6 +314,8 @@ export interface BrainCoreOptions {
 }
 
 export interface BrainCore {
+  /** The renderer actually in use (WebGL can fail and fall back to 2D). */
+  renderer: "webgl" | "2d";
   /** A real signal travelled from one node to another. */
   pulse(from: string, to: string): void;
   /** Real signals in the last minute, for the core's glow. */
@@ -596,6 +598,7 @@ export function createBrainCore(opts: BrainCoreOptions): BrainCore {
   wake();
 
   return {
+    renderer: gl ? "webgl" : "2d",
     pulse(from, to) {
       const known = (id: string) => NODES.some((n) => n.id === id && n.status === "connected");
       if (!known(from) || !known(to)) return;
