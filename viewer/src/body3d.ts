@@ -6,9 +6,14 @@ import {
   BatchedMesh,
   BufferAttribute,
   BufferGeometry,
+  CanvasTexture,
   Color,
+  Group,
+  LineBasicMaterial,
+  LineSegments,
   type Material,
   type Mesh,
+  MeshBasicMaterial,
   MeshPhongMaterial,
   type Object3D,
   PerspectiveCamera,
@@ -16,7 +21,9 @@ import {
   PointsMaterial,
   Raycaster,
   Scene,
+  ShaderMaterial,
   Sphere,
+  Mesh as ThreeMesh,
   Vector2,
   Vector3,
   WebGLRenderer,
@@ -25,6 +32,14 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshSurfaceSampler } from "three/addons/math/MeshSurfaceSampler.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { APPROXIMATE, buildNerveNet, type Nerve, type NerveNet, type V3 } from "./nerves.js";
+
+export { APPROXIMATE, type Nerve, type NerveNet } from "./nerves.js";
 
 export type Layer = "skeleton" | "nerves" | "vessels" | "brain" | "organs" | "skin";
 export const LAYERS: Layer[] = ["skeleton", "nerves", "vessels", "brain", "organs", "skin"];
@@ -36,6 +51,8 @@ export interface Part {
   kind?: "artery" | "vein";
   center: [number, number, number];
   size: [number, number, number];
+  /** Set on nerves Nervo generates (not BodyParts3D meshes): approximate paths. */
+  generated?: { group: string; side?: string; note: string };
 }
 
 export interface Manifest {
@@ -57,17 +74,26 @@ export interface LayerLook {
 /** Default look per layer. Vessels stay dim so they never read as health colours. */
 export const LOOK: Record<Layer, LayerLook> = {
   skeleton: { color: "#d6ebff", base: 0.05, rim: 0.85, opacity: 0.9, visible: true },
-  nerves: { color: "#ffc44d", base: 0.45, rim: 0.9, opacity: 1, visible: true },
-  vessels: { color: "#d0607a", base: 0.15, rim: 0.9, opacity: 0.6, visible: true },
+  nerves: { color: "#ffbe45", base: 0.32, rim: 0.85, opacity: 1, visible: true },
+  vessels: { color: "#ff4d6d", base: 0.12, rim: 0.95, opacity: 0.7, visible: true },
   brain: { color: "#8fd9ff", base: 0.03, rim: 0.5, opacity: 0.6, visible: true },
   organs: { color: "#7fa6c8", base: 0.04, rim: 0.55, opacity: 0.45, visible: false },
   skin: { color: "#5fd4ff", base: 0.0, rim: 0.35, opacity: 0.35, visible: true },
 };
-const VEIN = "#5874c8";
+const VEIN = "#4f7dff";
+/** Pulse colours: towards the brain, away from it, and inside it. */
+export const PULSE = { in: "#3fe0ff", out: "#b98cff", internal: "#ff9a3c" } as const;
+export type PulseKind = keyof typeof PULSE;
 const HOVER = new Color("#ffffff");
 const SELECT = new Color("#5fd4ff");
 
 export type Mode = "xray" | "points";
+
+export interface PulseOptions {
+  kind: PulseKind;
+  /** Real signals per minute on this path; faster and brighter when busy. */
+  rate: number;
+}
 
 export interface Body3DOptions {
   host: HTMLElement;
@@ -99,6 +125,14 @@ export interface Body3D {
   /** Keep the scene centred in the part of the canvas left of `px` pixels on the right (an overlay). */
   setInset(px: number): void;
   fps(): number;
+  /** The generated nerve network (approximate paths). */
+  nerves: NerveNet;
+  /** Send a pulse along the nerves between two Nervo organs. False when there is no route. */
+  pulse(from: string, to: string, opts: PulseOptions): boolean;
+  /** Colour the path between two organs (a failing link), or clear it with undefined. */
+  alert(from: string, to: string, color: string | undefined): void;
+  /** Bloom (the glow pass) strength; 0 turns it off. */
+  setGlow(strength: number, threshold?: number): void;
   /** Renders `frames` frames back to back and returns the mean frame time in ms. */
   benchmark(frames: number): Promise<number>;
   /** The canvas, for focus and keyboard handling. */
@@ -242,6 +276,156 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
     });
   }
 
+  // The generated nerve network: glowing tubes for nerves, thin lines for twigs.
+  const groupCenters: Record<string, V3> = {};
+  for (const g of manifest.groups) {
+    const ps = g.parts.map((id) => parts.get(id)).filter((p): p is Part => !!p);
+    if (ps.length === 0) continue;
+    groupCenters[g.id] = [0, 1, 2].map(
+      (i) => ps.reduce((a, p) => a + (p.center[i] as number), 0) / ps.length,
+    ) as V3;
+  }
+  const net = buildNerveNet(manifest.parts, groupCenters);
+  const nerveColor = new Color(looks.nerves.color);
+  const tubeGeo = tubeGeometry(net.nerves, nerveColor);
+  const triStart = tubeGeo.userData.triStart as number[];
+  const vertStart = tubeGeo.userData.vertStart as number[];
+  const tubeMat = xrayMaterial(looks.nerves);
+  tubeMat.vertexColors = true;
+  const tubes = new ThreeMesh(tubeGeo, tubeMat);
+  tubes.frustumCulled = false;
+  tubes.renderOrder = 2;
+  scene.add(tubes);
+  const twigMat = new LineBasicMaterial({
+    color: looks.nerves.color,
+    transparent: true,
+    opacity: 0.5,
+    depthWrite: false,
+    blending: AdditiveBlending,
+  });
+  const twigLines = new LineSegments(twigGeometry(net.twigs), twigMat);
+  twigLines.frustumCulled = false;
+  scene.add(twigLines);
+  for (const n of net.nerves) {
+    const min: V3 = [Infinity, Infinity, Infinity];
+    const max: V3 = [-Infinity, -Infinity, -Infinity];
+    for (const p of n.points)
+      for (let i = 0; i < 3; i++) {
+        min[i] = Math.min(min[i] as number, p[i] as number);
+        max[i] = Math.max(max[i] as number, p[i] as number);
+      }
+    parts.set(`nerve:${n.id}`, {
+      id: `nerve:${n.id}`,
+      name: n.name,
+      layer: "nerves",
+      center: [0, 1, 2].map((i) => ((min[i] as number) + (max[i] as number)) / 2) as V3,
+      size: [0, 1, 2].map((i) => (max[i] as number) - (min[i] as number)) as V3,
+      generated: { group: n.group, side: n.side, note: APPROXIMATE },
+    });
+  }
+  function nerveAt(face: number): number {
+    let lo = 0;
+    let hi = triStart.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if ((triStart[mid] as number) <= face) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo;
+  }
+  function paintNerve(i: number): void {
+    const attr = tubeGeo.getAttribute("color") as BufferAttribute;
+    const id = `nerve:${net.nerves[i]?.id}`;
+    const isHover = hovered?.gen === i;
+    const c = isHover ? HOVER : selected.has(id) ? SELECT : (marks.get(id) ?? nerveColor);
+    for (let v = vertStart[i] as number; v < (vertStart[i + 1] as number); v++)
+      attr.setXYZ(v, c.r, c.g, c.b);
+    attr.needsUpdate = true;
+  }
+
+  // Alerts (failing links) and pulses travel along routes through the network.
+  const alerts = new Map<string, ThreeMesh>();
+  const alertGroup = new Group();
+  scene.add(alertGroup);
+  const MAX_PULSES = 48;
+  const TRAIL = 10;
+  const pulseGeo = new BufferGeometry();
+  const pulseCap = MAX_PULSES * TRAIL * 3;
+  pulseGeo.setAttribute("position", new BufferAttribute(new Float32Array(pulseCap), 3));
+  pulseGeo.setAttribute("color", new BufferAttribute(new Float32Array(pulseCap), 3));
+  pulseGeo.setDrawRange(0, 0);
+  const pulseMat = new PointsMaterial({
+    // Fixed screen size, so a pulse reads the same from the whole body to a fingertip.
+    size: 16 * Math.min(window.devicePixelRatio || 1, 2),
+    sizeAttenuation: false,
+    map: glowSprite(),
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    blending: AdditiveBlending,
+  });
+  const pulsePoints = new Points(pulseGeo, pulseMat);
+  pulsePoints.frustumCulled = false;
+  pulsePoints.renderOrder = 5;
+  scene.add(pulsePoints);
+  interface Live {
+    path: V3[];
+    cum: number[];
+    start: number;
+    speed: number;
+    color: Color;
+    gain: number;
+    still: boolean;
+  }
+  let live: Live[] = [];
+  const routeCache = new Map<string, ReturnType<NerveNet["route"]>>();
+  function routeOf(from: string, to: string) {
+    const key = `${from}>${to}`;
+    if (!routeCache.has(key)) routeCache.set(key, net.route(from, to));
+    return routeCache.get(key);
+  }
+  function along(l: Live, d: number): V3 {
+    const { path, cum } = l;
+    const total = cum[cum.length - 1] as number;
+    const x = Math.max(0, Math.min(total, d));
+    let i = 1;
+    while (i < cum.length - 1 && (cum[i] as number) < x) i++;
+    const a = path[i - 1] as V3;
+    const b = path[i] as V3;
+    const seg = (cum[i] as number) - (cum[i - 1] as number) || 1;
+    const t = (x - (cum[i - 1] as number)) / seg;
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  }
+  function updatePulses(now: number): boolean {
+    const pos = pulseGeo.getAttribute("position") as BufferAttribute;
+    const col = pulseGeo.getAttribute("color") as BufferAttribute;
+    let n = 0;
+    live = live.filter((l) => {
+      const total = l.cum[l.cum.length - 1] as number;
+      const t = (now - l.start) / 1000;
+      const head = l.still ? total : t * l.speed;
+      const life = l.still ? 0.9 : total / l.speed + 0.35;
+      if (t > life) return false;
+      const fade = l.still ? 1 - t / life : Math.min(1, (life - t) / 0.35);
+      for (let k = 0; k < TRAIL && n < MAX_PULSES * TRAIL; k++) {
+        // Reduced motion: the whole path glows briefly instead of a moving pulse.
+        const d = l.still ? (total * k) / (TRAIL - 1) : head - k * 0.012;
+        if (d < 0) break;
+        const p = along(l, d);
+        const g = l.gain * fade * (l.still ? 0.6 : 1 - k / TRAIL);
+        pos.setXYZ(n, p[0], p[1], p[2]);
+        col.setXYZ(n, l.color.r * g, l.color.g * g, l.color.b * g);
+        n++;
+      }
+      return true;
+    });
+    pos.needsUpdate = true;
+    col.needsUpdate = true;
+    pulseGeo.setDrawRange(0, n);
+    return live.length > 0;
+  }
+
   // Home view: the whole body, slightly from the left front.
   const body = new Sphere();
   {
@@ -263,7 +447,7 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
   controls.target.copy(home.target);
 
   let mode: Mode = "xray";
-  let hovered: { layer: Layer; inst: number } | undefined;
+  let hovered: { layer: Layer; inst: number; gen?: number; id: string } | undefined;
   const marks = new Map<string, Color>();
   let selected = new Set<string>();
   let frame = 0;
@@ -273,6 +457,16 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
   const frameTimes: number[] = [];
   let last = performance.now();
 
+  const nerveIndex = new Map(net.nerves.map((n, i) => [`nerve:${n.id}`, i]));
+  function repaintId(id: string): void {
+    const gen = nerveIndex.get(id);
+    if (gen !== undefined) {
+      paintNerve(gen);
+      return;
+    }
+    const at = instanceOf(id);
+    if (at) paint(at.batch, at.inst);
+  }
   function instanceOf(id: string): { batch: Batch; inst: number } | undefined {
     for (const batch of batches.values()) {
       const inst = batch.ids.indexOf(id);
@@ -283,7 +477,11 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
 
   function paint(batch: Batch, inst: number): void {
     const id = batch.ids[inst] as string;
-    const isHover = hovered && batches.get(hovered.layer) === batch && hovered.inst === inst;
+    const isHover =
+      hovered &&
+      hovered.gen === undefined &&
+      batches.get(hovered.layer) === batch &&
+      hovered.inst === inst;
     const c = isHover ? HOVER : selected.has(id) ? SELECT : (marks.get(id) ?? batch.base[inst]);
     batch.mesh.setColorAt(inst, c as Color);
   }
@@ -293,6 +491,10 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
     const w = host.clientWidth || 1;
     const h = host.clientHeight || 1;
     renderer.setSize(w, h, false);
+    for (const c of [composer, bloomComposer]) {
+      c.setPixelRatio(renderer.getPixelRatio());
+      c.setSize(w, h);
+    }
     // A wider virtual frustum, shifted, so the centre sits left of the overlay.
     const used = Math.min(inset, w * 0.5);
     camera.aspect = (w + used) / h;
@@ -300,6 +502,48 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
     request();
+  }
+
+  // Selective bloom: only nerves, alerts and pulses glow. Every layer is additive
+  // without depth writes, so hiding the others for the bloom pass is exact.
+  const bloomComposer = new EffectComposer(renderer);
+  bloomComposer.renderToScreen = false;
+  bloomComposer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new Vector2(256, 256), 0.42, 0.1, 0);
+  bloomComposer.addPass(bloom);
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const mix = new ShaderPass(
+    new ShaderMaterial({
+      uniforms: {
+        baseTexture: { value: null },
+        bloomTexture: { value: bloomComposer.renderTarget2.texture },
+      },
+      vertexShader:
+        "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader:
+        "uniform sampler2D baseTexture; uniform sampler2D bloomTexture; varying vec2 vUv; void main() { gl_FragColor = texture2D(baseTexture, vUv) + texture2D(bloomTexture, vUv); }",
+    }),
+    "baseTexture",
+  );
+  mix.needsSwap = true;
+  composer.addPass(mix);
+  composer.addPass(new OutputPass());
+  let glow = true;
+  function draw(): void {
+    if (!glow) {
+      renderer.render(scene, camera);
+      return;
+    }
+    const hidden: Object3D[] = [];
+    for (const o of [twigLines, ...[...batches.values()].flatMap((b) => [b.mesh, b.points])])
+      if (o?.visible) {
+        o.visible = false;
+        hidden.push(o);
+      }
+    bloomComposer.render();
+    for (const o of hidden) o.visible = true;
+    composer.render();
   }
 
   function request(): void {
@@ -320,7 +564,8 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
       if (t >= 1) glideTo = undefined;
       moving = true;
     }
-    renderer.render(scene, camera);
+    if (updatePulses(now)) moving = true;
+    draw();
     opts.onFrame?.();
     if (moving) request();
   }
@@ -341,21 +586,40 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
     request();
   }
 
-  // Picking: nearest hit among visible, pickable layers (skin is never picked).
+  // Picking: nearest hit among visible, pickable layers (skin is never picked),
+  // including the generated nerves.
   const ray = new Raycaster();
   const pointer = new Vector2();
-  function pick(x: number, y: number): { layer: Layer; inst: number } | undefined {
+  type Hit = { layer: Layer; inst: number; gen?: number; id: string };
+  function pick(x: number, y: number): Hit | undefined {
     const r = canvas.getBoundingClientRect();
     pointer.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(pointer, camera);
     const targets = [...batches.entries()].filter(([l, b]) => l !== "skin" && b.mesh.visible);
-    let best: { layer: Layer; inst: number; d: number } | undefined;
+    let best: (Hit & { d: number }) | undefined;
     for (const [layer, b] of targets) {
       const hit = ray.intersectObject(b.mesh, false)[0];
       if (hit && hit.batchId !== undefined && (!best || hit.distance < best.d))
-        best = { layer, inst: hit.batchId, d: hit.distance };
+        best = { layer, inst: hit.batchId, d: hit.distance, id: b.ids[hit.batchId] as string };
+    }
+    if (tubes.visible) {
+      const hit = ray.intersectObject(tubes, false)[0];
+      // Nerves are thin: prefer them when they are about as near as the best mesh hit.
+      if (hit && hit.faceIndex != null && (!best || hit.distance < best.d + 0.01)) {
+        const gen = nerveAt(hit.faceIndex);
+        const id = `nerve:${net.nerves[gen]?.id}`;
+        best = { layer: "nerves", inst: -1, gen, d: hit.distance, id };
+      }
     }
     return best;
+  }
+  function repaint(h: Hit | undefined): void {
+    if (!h) return;
+    if (h.gen !== undefined) paintNerve(h.gen);
+    else {
+      const b = batches.get(h.layer);
+      if (b) paint(b, h.inst);
+    }
   }
 
   let hoverQueued: { x: number; y: number } | undefined;
@@ -371,15 +635,9 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
       const hit = mode === "xray" ? pick(at.x, at.y) : undefined;
       const prev = hovered;
       hovered = hit;
-      if (prev) {
-        const b = batches.get(prev.layer);
-        if (b) paint(b, prev.inst);
-      }
-      if (hit) {
-        const b = batches.get(hit.layer);
-        if (b) paint(b, hit.inst);
-      }
-      const part = hit ? parts.get(batches.get(hit.layer)?.ids[hit.inst] ?? "") : undefined;
+      repaint(prev);
+      repaint(hit);
+      const part = hit ? parts.get(hit.id) : undefined;
       const r = canvas.getBoundingClientRect();
       opts.onHover?.(part, at.x - r.left, at.y - r.top);
       canvas.style.cursor = part ? "pointer" : "";
@@ -389,10 +647,7 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
   canvas.addEventListener("pointerleave", () => {
     const prev = hovered;
     hovered = undefined;
-    if (prev) {
-      const b = batches.get(prev.layer);
-      if (b) paint(b, prev.inst);
-    }
+    repaint(prev);
     opts.onHover?.(undefined, 0, 0);
     request();
   });
@@ -404,8 +659,7 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
     if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) return;
     down = undefined;
     const hit = pick(e.clientX, e.clientY);
-    const id = hit ? batches.get(hit.layer)?.ids[hit.inst] : undefined;
-    opts.onPick?.(id ? parts.get(id) : undefined);
+    opts.onPick?.(hit ? parts.get(hit.id) : undefined);
   });
   controls.addEventListener("change", request);
 
@@ -476,6 +730,9 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
         b.mesh.visible = visible;
       }
     }
+    tubes.visible = looks.nerves.visible;
+    twigLines.visible = looks.nerves.visible;
+    alertGroup.visible = looks.nerves.visible;
     request();
   }
 
@@ -494,6 +751,13 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
         uBase: { value: number };
         uRim: { value: number };
       };
+      if (layer === "nerves") {
+        tubeMat.opacity = looks.nerves.opacity;
+        twigMat.opacity = looks.nerves.opacity * 0.5;
+        const tu = tubeMat.userData.uniforms as typeof u;
+        tu.uBase.value = looks.nerves.base;
+        tu.uRim.value = looks.nerves.rim;
+      }
       b.material.opacity = looks[layer].opacity;
       u.uBase.value = looks[layer].base;
       u.uRim.value = looks[layer].rim;
@@ -508,10 +772,7 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
     focus(ids) {
       const prev = selected;
       selected = new Set(ids);
-      for (const id of new Set([...prev, ...ids])) {
-        const at = instanceOf(id);
-        if (at) paint(at.batch, at.inst);
-      }
+      for (const id of new Set([...prev, ...ids])) repaintId(id);
       const pts: Vector3[] = [];
       for (const id of ids) {
         const p = parts.get(id);
@@ -531,18 +792,14 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
       for (const id of ids) {
         if (color) marks.set(id, new Color(color));
         else marks.delete(id);
-        const at = instanceOf(id);
-        if (at) paint(at.batch, at.inst);
+        repaintId(id);
       }
       request();
     },
     reset() {
       const prev = selected;
       selected = new Set();
-      for (const id of prev) {
-        const at = instanceOf(id);
-        if (at) paint(at.batch, at.inst);
-      }
+      for (const id of prev) repaintId(id);
       glide(home.position.clone(), home.target.clone());
     },
     orbit(dx, dy) {
@@ -577,13 +834,79 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
         let t0 = 0;
         const step = (now: number) => {
           if (n === 0) t0 = now;
-          renderer.render(scene, camera);
+          draw();
           renderer.getContext().finish();
           if (++n <= frames) requestAnimationFrame(step);
           else done((now - t0) / frames);
         };
         requestAnimationFrame(step);
       });
+    },
+    nerves: net,
+    pulse(from, to, o) {
+      const r = routeOf(from, to);
+      if (!r || r.points.length < 2) return false;
+      const cum = [0];
+      for (let i = 1; i < r.points.length; i++)
+        cum.push(
+          (cum[i - 1] as number) +
+            Math.hypot(
+              ...((r.points[i] as V3).map(
+                (v, j) => v - ((r.points[i - 1] as V3)[j] as number),
+              ) as V3),
+            ),
+        );
+      const busy = Math.min(1, Math.max(0, o.rate) / 20);
+      if (live.length >= MAX_PULSES) live.shift();
+      live.push({
+        path: r.points,
+        cum,
+        start: performance.now(),
+        // 0.8-2.5 s per trip, by length; up to a third quicker when the link is busy.
+        speed:
+          ((cum[cum.length - 1] as number) /
+            Math.min(2.5, Math.max(0.8, (cum[cum.length - 1] as number) / 0.5))) *
+          (1 + busy * 0.5),
+        color: new Color(PULSE[o.kind]),
+        gain: 0.55 + busy * 0.45,
+        still: opts.reducedMotion(),
+      });
+      request();
+      return true;
+    },
+    alert(from, to, color) {
+      const key = `${from}>${to}`;
+      const old = alerts.get(key);
+      if (old) {
+        alertGroup.remove(old);
+        old.geometry.dispose();
+        alerts.delete(key);
+      }
+      const r = color ? routeOf(from, to) : undefined;
+      if (r && color) {
+        const geo = tubeGeometry(
+          [{ id: key, name: key, group: "brain", points: r.points, radius: 0.0032, keys: [] }],
+          new Color(color),
+        );
+        // Opaque and drawn last, so a failing path reads red even over glowing nerves.
+        const mat = new MeshBasicMaterial({
+          color,
+          transparent: true,
+          opacity: 0.95,
+          depthTest: false,
+        });
+        const m = new ThreeMesh(geo, mat);
+        m.renderOrder = 6;
+        alerts.set(key, m);
+        alertGroup.add(m);
+      }
+      request();
+    },
+    setGlow(strength, threshold) {
+      glow = strength > 0;
+      bloom.strength = strength;
+      if (threshold !== undefined) bloom.threshold = threshold;
+      request();
     },
     fps() {
       const avg = frameTimes.reduce((a, b) => a + b, 0) / (frameTimes.length || 1);
@@ -614,4 +937,110 @@ function area(g: BufferGeometry): number {
     sum += b.cross(c).length() / 2;
   }
   return sum;
+}
+
+/** Tubes along each nerve, merged into one geometry with per-vertex colour. */
+function tubeGeometry(nerves: Nerve[], color: Color): BufferGeometry {
+  const RADIAL = 6;
+  const pos: number[] = [];
+  const nrm: number[] = [];
+  const idx: number[] = [];
+  const triStart: number[] = [];
+  const vertStart: number[] = [];
+  const t = new Vector3();
+  const n = new Vector3();
+  const b = new Vector3();
+  const prevN = new Vector3();
+  for (const nerve of nerves) {
+    triStart.push(idx.length / 3);
+    vertStart.push(pos.length / 3);
+    const pts = nerve.points;
+    if (pts.length < 2) continue;
+    const base = pos.length / 3;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[Math.max(0, i - 1)] as V3;
+      const c = pts[Math.min(pts.length - 1, i + 1)] as V3;
+      t.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]).normalize();
+      // Parallel transport keeps the tube from twisting.
+      if (i === 0) {
+        n.set(0, 0, 1);
+        if (Math.abs(t.z) > 0.9) n.set(1, 0, 0);
+        n.sub(t.clone().multiplyScalar(n.dot(t))).normalize();
+      } else {
+        n.copy(prevN)
+          .sub(t.clone().multiplyScalar(prevN.dot(t)))
+          .normalize();
+      }
+      prevN.copy(n);
+      b.crossVectors(t, n);
+      // Taper the last few millimetres so ends fade into twigs.
+      const end = Math.min(1, (pts.length - 1 - i) / 4);
+      const r = nerve.radius * (0.35 + 0.65 * end);
+      const p = pts[i] as V3;
+      for (let k = 0; k < RADIAL; k++) {
+        const ang = (k / RADIAL) * Math.PI * 2;
+        const cx = Math.cos(ang);
+        const sy = Math.sin(ang);
+        const ox = n.x * cx + b.x * sy;
+        const oy = n.y * cx + b.y * sy;
+        const oz = n.z * cx + b.z * sy;
+        pos.push(p[0] + ox * r, p[1] + oy * r, p[2] + oz * r);
+        nrm.push(ox, oy, oz);
+      }
+      if (i > 0)
+        for (let k = 0; k < RADIAL; k++) {
+          const a0 = base + (i - 1) * RADIAL + k;
+          const a1 = base + (i - 1) * RADIAL + ((k + 1) % RADIAL);
+          const b0 = a0 + RADIAL;
+          const b1 = a1 + RADIAL;
+          idx.push(a0, b0, a1, a1, b0, b1);
+        }
+    }
+  }
+  vertStart.push(pos.length / 3);
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute("normal", new BufferAttribute(new Float32Array(nrm), 3));
+  const cols = new Float32Array(pos.length);
+  for (let i = 0; i < cols.length; i += 3) {
+    cols[i] = color.r;
+    cols[i + 1] = color.g;
+    cols[i + 2] = color.b;
+  }
+  g.setAttribute("color", new BufferAttribute(cols, 3));
+  g.setIndex(idx);
+  g.computeBoundingSphere();
+  g.userData = { triStart, vertStart };
+  return g;
+}
+
+/** Fine branches as line segments. */
+function twigGeometry(twigs: { points: V3[] }[]): BufferGeometry {
+  const pos: number[] = [];
+  for (const tw of twigs)
+    for (let i = 1; i < tw.points.length; i++) {
+      const a = tw.points[i - 1] as V3;
+      const c = tw.points[i] as V3;
+      pos.push(a[0], a[1], a[2], c[0], c[1], c[2]);
+    }
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+  return g;
+}
+
+/** A soft round dot for pulses, drawn once into a small canvas. */
+function glowSprite(): CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, "rgba(255,255,255,1)");
+    g.addColorStop(0.25, "rgba(255,255,255,0.75)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+  }
+  return new CanvasTexture(c);
 }

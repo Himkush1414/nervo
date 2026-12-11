@@ -2,7 +2,7 @@
 // bundles the 3D view (viewer/src/body3d.ts plus three.js) into body3d.js.
 // tsc compiles the rest of the viewer file by file (no bundler, D-036); only
 // the 3D view needs three's modules, so only it goes through esbuild (D-050).
-import { copyFileSync, mkdirSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
@@ -12,6 +12,10 @@ const out = join(root, "dist", "viewer");
 mkdirSync(out, { recursive: true });
 for (const file of ["index.html", "style.css"])
   copyFileSync(join(root, "viewer", file), join(out, file));
+// Serve and ship only what the page loads: tsc also emits modules that are
+// bundled into body3d.js, and files of removed sources would linger.
+const SERVED = new Set(["index.html", "style.css", "app.js", "scheduler.js", "body3d.js"]);
+for (const file of readdirSync(out)) if (!SERVED.has(file)) rmSync(join(out, file));
 
 const result = await build({
   entryPoints: [join(root, "viewer", "src", "body3d.ts")],

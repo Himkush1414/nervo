@@ -492,18 +492,36 @@ kbd {
   bottom: var(--space-3);
   left: var(--space-3);
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .credit {
   position: absolute;
   right: var(--space-3);
   bottom: var(--space-2);
-  max-width: min(460px, calc(100% - 260px));
+  max-width: min(460px, calc(100% - 520px));
   margin: 0;
   color: var(--stage-muted);
   font-size: 12px;
   text-align: right;
+}
+
+/* The Lens covers the right of the stage on wide screens. */
+@media (min-width: 900px) {
+  .stage3d.has-lens .credit {
+    right: calc(312px + var(--space-3));
+    max-width: min(420px, calc(100% - 312px - 520px));
+  }
 }
 
 .credit a {
@@ -672,6 +690,14 @@ kbd {
 
 .strip-summary {
   margin: var(--space-1) 0 0;
+  font-size: 14px;
+}
+
+.strip-replay {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
   font-size: 14px;
 }
 
