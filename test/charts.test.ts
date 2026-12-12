@@ -193,7 +193,7 @@ describe("small charts", () => {
 describe("chart CSS", () => {
   it("lets the hidden attribute win over display rules (jsdom can't see this)", () => {
     const css = readFileSync("viewer/style.css", "utf8");
-    for (const cls of ["chart-legend", "ov-empty", "ov-custom"]) {
+    for (const cls of ["chart-legend", "ov-empty", "ov-custom", "view--overview"]) {
       const sets = new RegExp(
         `\\.${cls}\\s*\\{[^}]*display:\\s*(flex|grid|block|inline-flex)`,
       ).test(css);

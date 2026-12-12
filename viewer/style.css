@@ -2797,6 +2797,10 @@ code {
   max-width: 1600px;
 }
 
+.view--overview[hidden] {
+  display: none;
+}
+
 .view--overview.is-loading {
   opacity: 0.6;
 }
