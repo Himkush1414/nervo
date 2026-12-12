@@ -43,6 +43,18 @@ describe("waivers", () => {
     });
   });
 
+  it("still covers the whole block when a child combinator (>) comes earlier in the file", () => {
+    const text = `.list > li { margin: 0; }
+/* nervo-waive motion-no-infinite-decoration: shows that loading is still in progress */
+.skeleton {
+  background: none;
+  animation: shimmer 1s infinite;
+}`;
+    const at = new LineIndex(text);
+    const [w] = parseWaivers(text, parseCss(text).comments, (o) => at.at(o).line);
+    expect(w).toMatchObject({ fromLine: 2, toLine: 6 });
+  });
+
   it("waives matching findings inside the range only", () => {
     const { findings } = applyWaivers(
       [finding("motion-no-infinite-decoration", 4), finding("motion-no-infinite-decoration", 6)],
