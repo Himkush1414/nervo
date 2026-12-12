@@ -10,7 +10,7 @@ import { build } from "esbuild";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "dist", "viewer");
 mkdirSync(out, { recursive: true });
-for (const file of ["index.html", "style.css"])
+for (const file of ["index.html", "style.css", "icons.svg", "LICENSE-lucide.txt"])
   copyFileSync(join(root, "viewer", file), join(out, file));
 // Fonts (SIL OFL 1.1) with their licences, so the viewer works offline.
 rmSync(join(out, "fonts"), { recursive: true, force: true });
@@ -27,6 +27,8 @@ const SERVED = new Set([
   "chat.js",
   "body3d.js",
   "fonts",
+  "icons.svg",
+  "LICENSE-lucide.txt",
 ]);
 for (const file of readdirSync(out)) if (!SERVED.has(file)) rmSync(join(out, file));
 
@@ -47,5 +49,5 @@ const result = await build({
 });
 const bytes = Object.values(result.metafile.outputs).reduce((n, o) => n + o.bytes, 0);
 console.log(
-  `build-viewer: copied index.html, style.css, fonts; body3d.js ${(bytes / 1024).toFixed(0)} KB`,
+  `build-viewer: copied index.html, style.css, icons, fonts; body3d.js ${(bytes / 1024).toFixed(0)} KB`,
 );

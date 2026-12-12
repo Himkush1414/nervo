@@ -1,4 +1,4 @@
-/* Fonts bundled with Nervo (SIL Open Font License 1.1, see fonts/OFL-*.txt). */
+/* One bundled family: Inter (SIL Open Font License 1.1, see fonts/OFL-inter.txt). */
 @font-face {
   font-family: "Inter Variable";
   font-style: normal;
@@ -7,66 +7,113 @@
   src: url("fonts/inter.woff2") format("woff2");
 }
 
-@font-face {
-  font-family: "Space Grotesk Variable";
-  font-style: normal;
-  font-weight: 300 700;
-  font-display: swap;
-  src: url("fonts/space-grotesk.woff2") format("woff2");
-}
-
-@font-face {
-  font-family: "JetBrains Mono Variable";
-  font-style: normal;
-  font-weight: 100 800;
-  font-display: swap;
-  src: url("fonts/jetbrains-mono.woff2") format("woff2");
-}
-
-/* Tokens: see viewer/DESIGN.md. The console is dark by design (DESIGN.md §2). */
+/* Tokens: see viewer/DESIGN.md (V3). Dark is the default; [data-theme="light"] is optional. */
 :root {
   color-scheme: dark;
-  --bg: #030509;
-  --surface: #0a0e16;
+  --bg: #02040a;
+  --surface: #0b1019;
+  --surface-2: #111827;
   --line: #2b3442;
-  --text: #eaf2ff;
-  --muted: #9aa8bc;
+  --text: #e8eefb;
+  --muted: #9eabbf;
   --faint: #5e6b7e;
-  --accent: #ff7a1a;
-  --ember: #ff7a1a;
-  --ember-hot: #ffd2a1;
+  --accent: #5aa2ff;
+  --accent-hot: #cfe3ff;
+  --on-accent: #02040a;
+  --now: #ffb547;
+  --blue: #4d8dff;
   --cyan: #4fe3ff;
+  --teal: #2fd9b4;
+  --amber: #ffb547;
   --violet: #a98bff;
   --magenta: #ff7ac8;
   --health-green: #5bea9a;
   --health-blue: #8ea6ff;
   --health-amber: #ffb547;
-  --health-red: #ff4d5e;
+  --health-red: #ff5d6c;
   --health-gray: #8b949e;
   --afferent: #4fe3ff;
   --efferent: #a98bff;
-  --internal: #ff7a1a;
+  --internal: #ffb547;
+  /* Chart series: the validated reference order (DESIGN.md §8), dark steps. */
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
+  --grid: #263040;
+  --axis: #47546a;
   --font: "Inter Variable", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  --display: "Space Grotesk Variable", "Inter Variable", "Segoe UI", sans-serif;
-  --mono: "JetBrains Mono Variable", ui-monospace, "Cascadia Code", Menlo, Consolas, monospace;
+  --display: var(--font);
+  --mono: ui-monospace, "Cascadia Mono", "Cascadia Code", Menlo, Consolas, monospace;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 32px;
-  --radius: 6px;
+  --radius: 8px;
   --radius-panel: 14px;
-  --glass: rgb(9 13 21 / 62%);
-  --glass-solid: rgb(9 13 21 / 88%);
-  --glass-line: rgb(160 200 255 / 14%);
-  --glass-hi: inset 0 1px 0 rgb(255 255 255 / 6%);
-  --glow-ember: 0 0 18px rgb(255 122 26 / 28%);
+  --glass: rgb(12 17 27 / 58%);
+  --glass-solid: rgb(11 16 25 / 94%);
+  --glass-line: rgb(170 205 255 / 16%);
+  --glass-hi: inset 0 1px 0 rgb(255 255 255 / 7%);
+  --glass-blur: blur(18px) saturate(140%);
+  --shadow: 0 12px 32px rgb(0 0 0 / 45%);
+  --glow-accent: 0 0 18px rgb(90 162 255 / 30%);
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-1: 140ms;
   --dur-2: 280ms;
   --dur-3: 420ms;
-  --hud-track: 0.16em;
+  --hud-track: 0.12em;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #eef2f8;
+  --surface: #f9fbfe;
+  --surface-2: #eef2f8;
+  --line: #c3ccda;
+  --text: #0e1624;
+  --muted: #3f4b5e;
+  --faint: #9aa5b5;
+  --accent: #1f62d0;
+  --accent-hot: #0b3f99;
+  --on-accent: #ffffff;
+  --now: #8a5300;
+  --blue: #2a5fd6;
+  --cyan: #00788f;
+  --teal: #00806a;
+  --amber: #8a5300;
+  --violet: #6646d6;
+  --magenta: #b42a78;
+  --health-green: #0b7a35;
+  --health-blue: #3250c4;
+  --health-amber: #8a5300;
+  --health-red: #c2263a;
+  --health-gray: #5b6575;
+  --afferent: #00788f;
+  --efferent: #6646d6;
+  --internal: #8a5300;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+  --grid: #dfe5ee;
+  --axis: #a9b4c4;
+  --glass: rgb(255 255 255 / 66%);
+  --glass-solid: rgb(249 251 254 / 96%);
+  --glass-line: rgb(20 40 80 / 14%);
+  --glass-hi: inset 0 1px 0 rgb(255 255 255 / 80%);
+  --shadow: 0 10px 28px rgb(15 30 60 / 14%);
+  --glow-accent: 0 0 0 transparent;
 }
 
 * {
@@ -79,12 +126,14 @@ body {
   height: 100%;
 }
 
+/* nervo-waive type-min-body-size: a dense data console; the owner asked for a 13-14 px base (round 4 brief), labels stay at 11 px or more and the browser zoom still scales everything */
 body {
   background-color: var(--bg);
   color: var(--text);
   font-family: var(--font);
-  font-size: 16px;
+  font-size: 14px;
   line-height: 1.5;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -109,7 +158,7 @@ body {
 
 .skip-link:focus-visible {
   top: var(--space-2);
-  outline: 2px solid var(--ember);
+  outline: 2px solid var(--accent);
 }
 
 /* Layout: rail | stage | organ file */
@@ -128,7 +177,11 @@ body {
   gap: var(--space-5);
   padding: var(--space-4) 0;
   border-right: 1px solid var(--glass-line);
-  background-image: linear-gradient(180deg, rgb(255 122 26 / 6%), transparent 28%);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 6%, transparent),
+    transparent 28%
+  );
   background-color: #04060b;
 }
 
@@ -141,14 +194,14 @@ body {
   width: 36px;
   height: 36px;
   fill: none;
-  stroke: var(--ember);
+  stroke: var(--accent);
   stroke-width: 1.5;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 6px rgb(255 122 26 / 55%));
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 55%, transparent));
 }
 
 .brand-mark circle:first-child {
-  fill: var(--ember-hot);
+  fill: var(--accent-hot);
   stroke: none;
 }
 
@@ -157,12 +210,14 @@ body {
   stroke-dasharray: 2 3;
 }
 
+/* Lucide icons from icons.svg (24-unit grid): 1.8 units at 20 px draws a 1.5 px stroke. */
 .icon {
+  flex: none;
   width: 20px;
   height: 20px;
   fill: none;
   stroke: currentcolor;
-  stroke-width: 1.5;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -216,12 +271,12 @@ body {
 }
 
 .nav-item[aria-current="page"] .icon {
-  color: var(--ember);
-  filter: drop-shadow(0 0 5px rgb(255 122 26 / 60%));
+  color: var(--accent);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 60%, transparent));
 }
 
 .nav-item[aria-current="page"]::before {
-  background-color: var(--ember);
+  background-color: var(--accent);
 }
 
 .rail-foot {
@@ -260,7 +315,7 @@ body {
 }
 
 .stage:focus-visible {
-  outline: 2px solid var(--ember);
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 
@@ -413,7 +468,7 @@ body {
   display: block;
   margin: 0 0 var(--space-2);
   padding: 0;
-  color: var(--ember);
+  color: var(--accent);
   font-family: var(--display);
   font-size: 11px;
   font-weight: 600;
@@ -450,7 +505,7 @@ kbd {
 
 code {
   font-family: var(--mono);
-  color: var(--ember-hot);
+  color: var(--accent-hot);
 }
 
 /* Controls */
@@ -540,7 +595,7 @@ code {
 }
 
 .body3d-canvas:focus-visible {
-  outline: 2px solid var(--ember);
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 
@@ -625,7 +680,7 @@ code {
 }
 
 .organ.is-selected .organ-label {
-  color: var(--ember);
+  color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -679,7 +734,7 @@ code {
   margin: 0 0 var(--space-2);
 }
 
-/* Start-up steps: a hollow ring while waiting, a filled ember dot once it really happened. */
+/* Start-up steps: a hollow ring while waiting, a filled accent dot once it really happened. */
 .boot {
   display: grid;
   gap: 4px;
@@ -708,7 +763,7 @@ code {
 
 .boot li.is-done::before {
   content: "●";
-  color: var(--ember);
+  color: var(--accent);
 }
 
 /* A hairline grid that sweeps in behind the loader. */
@@ -748,7 +803,7 @@ code {
   border-radius: 2px;
   background-color: rgb(255 255 255 / 8%);
   appearance: none;
-  accent-color: var(--ember);
+  accent-color: var(--accent);
 }
 
 .loader-bar::-webkit-progress-bar {
@@ -758,13 +813,13 @@ code {
 
 .loader-bar::-webkit-progress-value {
   border-radius: 2px;
-  background-image: linear-gradient(90deg, #a8460b, var(--ember), var(--ember-hot));
-  box-shadow: var(--glow-ember);
+  background-image: linear-gradient(90deg, #a8460b, var(--accent), var(--accent-hot));
+  box-shadow: var(--glow-accent);
 }
 
 .loader-bar::-moz-progress-bar {
   border-radius: 2px;
-  background-color: var(--ember);
+  background-color: var(--accent);
 }
 
 .loader-actions {
@@ -905,7 +960,7 @@ code {
 
 .core-node--mind .core-glyph,
 .core-key--mind {
-  color: var(--ember);
+  color: var(--accent);
 }
 
 .core-node--think .core-glyph,
@@ -979,7 +1034,7 @@ code {
 }
 
 .core-node:focus-visible {
-  outline: 2px solid var(--ember);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -1011,7 +1066,7 @@ code {
 }
 
 .core-planned-title:focus-visible {
-  outline: 2px solid var(--ember);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -1096,7 +1151,7 @@ code {
 
 .layer-range {
   width: 96px;
-  accent-color: var(--ember);
+  accent-color: var(--accent);
 }
 
 .check {
@@ -1108,7 +1163,7 @@ code {
   font-size: 13px;
 }
 
-/* Switches: a HUD toggle (ON is an ember track with the knob right, plus the native checked state). */
+/* Switches: a HUD toggle (ON is an accent track with the knob right, plus the native checked state). */
 .check input {
   flex: none;
   position: relative;
@@ -1127,9 +1182,13 @@ code {
 }
 
 .check input:checked {
-  border-color: var(--ember);
-  background-color: rgb(255 122 26 / 28%);
-  background-image: radial-gradient(circle 8px at 27px 50%, var(--ember-hot) 96%, transparent 100%);
+  border-color: var(--accent);
+  background-color: color-mix(in srgb, var(--accent) 28%, transparent);
+  background-image: radial-gradient(
+    circle 8px at 27px 50%,
+    var(--accent-hot) 96%,
+    transparent 100%
+  );
 }
 
 .chips {
@@ -1153,7 +1212,7 @@ code {
 }
 
 .picked {
-  color: var(--ember);
+  color: var(--accent);
 }
 
 /* Organs table and signals list */
@@ -1250,7 +1309,7 @@ code {
   position: absolute;
   top: var(--space-4);
   left: var(--space-5);
-  color: var(--ember);
+  color: var(--accent);
   font-size: 18px;
   line-height: 1.3;
 }
@@ -1266,7 +1325,11 @@ code {
   gap: var(--space-1);
   padding: var(--space-2) var(--space-5) var(--space-3);
   border-top: 1px solid var(--glass-line);
-  background-image: linear-gradient(0deg, rgb(255 122 26 / 3%), transparent);
+  background-image: linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--accent) 3%, transparent),
+    transparent
+  );
 }
 
 .strip-head {
@@ -1297,7 +1360,7 @@ code {
 }
 
 .strip-bar.is-recent {
-  fill: var(--ember);
+  fill: var(--accent);
 }
 
 .strip-axis {
@@ -1368,7 +1431,11 @@ code {
   padding: var(--space-5) var(--space-5);
   border-left: 1px solid var(--glass-line);
   background-color: var(--surface);
-  background-image: linear-gradient(180deg, rgb(255 122 26 / 7%), transparent 26%);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 7%, transparent),
+    transparent 26%
+  );
   box-shadow: var(--glass-hi);
   overflow-y: auto;
   transition:
@@ -1411,7 +1478,7 @@ code {
   margin: var(--space-4) 0 var(--space-1);
   padding-top: var(--space-3);
   border-top: 1px solid var(--line);
-  color: var(--ember);
+  color: var(--accent);
   font-family: var(--display);
   font-size: 11px;
   font-weight: 600;
@@ -1563,7 +1630,7 @@ code {
 .chat-msg--user {
   align-self: flex-end;
   max-width: 88%;
-  border-color: rgb(255 122 26 / 40%);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
 }
 
 .chat-msg--note {
@@ -1591,7 +1658,7 @@ code {
 
 .chat-msg[aria-busy="true"] .chat-text::after {
   content: "▍";
-  color: var(--ember);
+  color: var(--accent);
 }
 
 .chat-msg--card {
@@ -1653,7 +1720,7 @@ code {
 }
 
 .chat-preview:focus-visible {
-  outline: 2px solid var(--ember);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -1708,9 +1775,9 @@ code {
 }
 
 .control--primary {
-  border-color: var(--ember);
-  background-color: rgb(255 122 26 / 16%);
-  color: var(--ember-hot);
+  border-color: var(--accent);
+  background-color: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent-hot);
 }
 
 .control:disabled {
@@ -1721,7 +1788,7 @@ code {
 
 .chat-input:focus-visible,
 .chat-select:focus-visible {
-  outline: 2px solid var(--ember);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -1810,15 +1877,15 @@ code {
 }
 
 .search-results [aria-selected="true"] {
-  background-color: rgb(255 122 26 / 12%);
-  outline: 1px solid rgb(255 122 26 / 60%);
-  color: var(--ember-hot);
+  background-color: color-mix(in srgb, var(--accent) 12%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  color: var(--accent-hot);
 }
 
-/* A parsed command: the first row, marked by an ember edge and the word DO. */
+/* A parsed command: the first row, marked by an accent edge and the word DO. */
 .search-results [data-kind="do"] {
-  border-left: 2px solid var(--ember);
-  background-color: rgb(255 122 26 / 6%);
+  border-left: 2px solid var(--accent);
+  background-color: color-mix(in srgb, var(--accent) 6%, transparent);
 }
 
 .hint kbd {
@@ -1836,7 +1903,7 @@ code {
 }
 
 .search-results [data-kind="do"] .result-kind {
-  color: var(--ember);
+  color: var(--accent);
 }
 
 .hint {
@@ -1849,7 +1916,7 @@ code {
 .control:hover,
 .chip:hover,
 .rail-btn:hover {
-  border-color: rgb(255 122 26 / 60%);
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
   color: var(--text);
 }
 
@@ -1865,16 +1932,16 @@ code {
 .organ:focus-visible,
 .search-input:focus-visible,
 .drawer-title:focus-visible {
-  outline: 2px solid var(--ember);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 .control[aria-pressed="true"],
 .control[aria-expanded="true"] {
-  border-color: var(--ember);
-  background-color: rgb(255 122 26 / 12%);
-  color: var(--ember-hot);
-  box-shadow: var(--glow-ember);
+  border-color: var(--accent);
+  background-color: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent-hot);
+  box-shadow: var(--glow-accent);
 }
 
 .stage3d.is-stale .organ {

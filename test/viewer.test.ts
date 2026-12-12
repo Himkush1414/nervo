@@ -12,7 +12,7 @@ const css = readFileSync(join(root, "viewer", "style.css"), "utf8");
 
 function vars(block: string): Record<string, string> {
   return Object.fromEntries(
-    [...block.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1], m[2]]),
+    [...block.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1], m[2]]),
   );
 }
 /** The declarations of the first rule whose selector starts at `from` (after `after`). */
@@ -23,14 +23,39 @@ function block(selector: string, after = 0): string {
   return css.slice(open + 1, css.indexOf("}", open));
 }
 const dark = vars(block(":root {"));
+const light = { ...dark, ...vars(block(':root[data-theme="light"] {')) };
 const hcDark = { ...dark, ...vars(block(":root.hc {")) };
 const ratio = (a?: string, b?: string) =>
   contrastRatio(parseColor(a ?? "") as never, parseColor(b ?? "") as never);
 
 describe("viewer colour scheme", () => {
-  it("is dark by design (DESIGN.md §2), so no light palette can drift out of contrast", () => {
-    expect(css).not.toContain("prefers-color-scheme: light");
+  it("is dark by default with an optional light theme (DESIGN.md V3 §2)", () => {
     expect(block(":root {")).toContain("color-scheme: dark");
+    expect(block(':root[data-theme="light"] {')).toContain("color-scheme: light");
+    // The light theme is chosen in the app, never switched on by the OS behind the owner's back.
+    expect(css).not.toContain("prefers-color-scheme: light");
+  });
+
+  it("bundles one font family", () => {
+    expect([...css.matchAll(/@font-face/g)]).toHaveLength(1);
+    expect(css).toContain('font-family: "Inter Variable"');
+  });
+});
+
+describe("viewer icons", () => {
+  const sprite = readFileSync(join(root, "viewer", "icons.svg"), "utf8");
+  const ids = new Set([...sprite.matchAll(/<symbol id="([^"]+)"/g)].map((m) => m[1]));
+  it("are Lucide symbols with their licence, and every use points at one", () => {
+    expect(sprite).toContain("ISC License");
+    expect(readFileSync(join(root, "viewer", "LICENSE-lucide.txt"), "utf8")).toContain(
+      "ISC License",
+    );
+    const html = readFileSync(join(root, "viewer", "index.html"), "utf8");
+    const uses = [...html.matchAll(/icons\.svg#([\w-]+)/g)].map((m) => m[1]);
+    expect(uses.length).toBeGreaterThan(0);
+    for (const id of uses) expect(ids.has(id), id).toBe(true);
+    // No hand-drawn icon paths left in the shell (the brand mark is Nervo's own logo, not an icon).
+    expect(html).not.toMatch(/<svg class="icon"[^>]*viewBox/);
   });
 });
 
@@ -42,8 +67,10 @@ describe("viewer high-contrast palette", () => {
   });
 });
 
-describe("viewer palette", () => {
-  const p = dark;
+describe.each([
+  ["dark", dark],
+  ["light", light],
+])("viewer palette (%s)", (_mode, p) => {
   it("health, nerve and accent colours reach 3:1 against the page and panels (WCAG 1.4.11)", () => {
     for (const key of [
       "health-green",
@@ -55,7 +82,10 @@ describe("viewer palette", () => {
       "efferent",
       "internal",
       "accent",
+      "now",
       "cyan",
+      "teal",
+      "amber",
       "violet",
       "magenta",
     ]) {
@@ -64,8 +94,8 @@ describe("viewer palette", () => {
     }
   });
 
-  it("text reaches 4.5:1 (muted 7:1), including health words and ember labels on panels", () => {
-    for (const key of ["text", "muted", "ember", "ember-hot", "cyan"]) {
+  it("text reaches 4.5:1 (muted 7:1), including health words and accent labels on panels", () => {
+    for (const key of ["text", "muted", "accent", "accent-hot", "now", "cyan"]) {
       expect(ratio(p[key], p.bg), `${key} on bg`).toBeGreaterThanOrEqual(4.5);
       expect(ratio(p[key], p.surface), `${key} on surface`).toBeGreaterThanOrEqual(4.5);
     }
@@ -81,6 +111,15 @@ describe("viewer palette", () => {
     }
   });
 
+  it("chart series and axes reach 3:1 against panels in dark; light relies on labels or a table (DESIGN.md §8)", () => {
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const c = p[`series-${n}`];
+      expect(c, `series-${n}`).toBeDefined();
+      if (_mode === "dark") expect(ratio(c, p.surface), `series-${n}`).toBeGreaterThanOrEqual(3);
+    }
+    expect(ratio(p["on-accent"], p.accent), "text on the accent").toBeGreaterThanOrEqual(4.5);
+  });
+
   it("keeps decoration-only --faint off text", () => {
     expect(css).not.toMatch(/(?<![-\w])color:\s*var\(--faint\)/);
   });
@@ -92,7 +131,10 @@ describe("viewer", () => {
     const project = loadProject(root, catalog);
     const run = runLint({ catalog, project, files: discoverFiles(project, ["viewer"]) });
     expect(run.totals.files).toBe(2);
-    expect(run.results.flatMap((r) => r.findings)).toEqual([]);
+    const findings = run.results.flatMap((r) => r.findings);
+    expect(findings.filter((f) => !f.waived)).toEqual([]);
+    // The only waiver: the dense 14 px base the owner asked for (DESIGN.md V3 §4).
+    expect(findings.map((f) => f.ruleId)).toEqual(["type-min-body-size"]);
   });
 });
 
