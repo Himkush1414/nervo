@@ -30,9 +30,16 @@ const PATTERNS: Array<[kind: string, re: RegExp]> = [
   ["aws-access-key", /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g],
   ["groq-key", /\bgsk_[A-Za-z0-9]{20,}/g],
   ["huggingface-token", /\bhf_[A-Za-z0-9]{30,}/g],
+  // KEY=value or KEY: value at the start of a line (env files, YAML)...
   [
     "env-assignment",
     /^([ \t]*(?:export[ \t]+)?[A-Za-z_][A-Za-z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|PWD|CREDENTIALS?)[A-Za-z0-9_]*[ \t]*[=:][ \t]*)(?!\[REDACTED)(["']?)[^\s"'#]{6,}\2/gim,
+  ],
+  // ...and KEY=value inside a sentence ("deploy with API_KEY=abc123"). Only
+  // "=" here: "monkey: Georgina" in prose is not a secret.
+  [
+    "env-assignment",
+    /((?:^|[\s(;,'"`])[A-Za-z_][A-Za-z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|PWD|CREDENTIALS?)[A-Za-z0-9_]*=)(?!\[REDACTED)(["']?)[^\s"'#;,)`]{6,}\2/gi,
   ],
 ];
 

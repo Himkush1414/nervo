@@ -18,6 +18,7 @@
         <ul class="nav">
           <li><button type="button" class="nav-item" data-view="map" aria-current="page"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="3.6" r="1.9"/><path d="M10 6.4v6.2M10 8.2 5.6 10.6M10 8.2l4.4 2.4M10 12.6 7.2 18M10 12.6l2.8 5.4"/></svg><span class="nav-label">Body</span></button></li>
           <li><button type="button" class="nav-item" data-view="organs"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="5.6" height="5.6" rx="1.4"/><rect x="11.4" y="3" width="5.6" height="5.6" rx="1.4"/><rect x="3" y="11.4" width="5.6" height="5.6" rx="1.4"/><rect x="11.4" y="11.4" width="5.6" height="5.6" rx="2.8"/></svg><span class="nav-label">Organs</span></button></li>
+          <li><button type="button" class="nav-item" id="chat-open" aria-expanded="false" aria-controls="chat" aria-keyshortcuts="C"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.4 4.6h13.2v8.6H9.2L5.4 16.4v-3.2h-2z"/><path d="M6.6 8.9h.8M9.6 8.9h.8M12.6 8.9h.8"/></svg><span class="nav-label">Chat</span></button></li>
           <li><button type="button" class="nav-item" data-view="signals"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10.5h3.6l2-5 3.2 10 2.2-6.4 1.4 1.4H18"/></svg><span class="nav-label">Signals</span></button></li>
         </ul>
         <div class="rail-foot">
@@ -171,6 +172,34 @@
         <p class="drawer-sub" id="drawer-sub"></p>
         <div id="drawer-body"></div>
       </aside>
+
+      <aside class="chat" id="chat" aria-labelledby="chat-title" hidden>
+        <div class="drawer-head">
+          <h2 class="eyebrow" id="chat-title">Chat</h2>
+          <p class="chat-actions">
+            <button type="button" class="control" id="chat-new">New chat</button>
+            <button type="button" class="control" id="chat-close">Close</button>
+          </p>
+        </div>
+        <div class="chat-brain">
+          <label class="chat-brain-pick"><span class="eyebrow">Brain</span> <select class="chat-select" id="chat-adapter"></select></label>
+          <p class="chat-brain-state"><span class="chat-badge" id="chat-badge" data-kind="offline">OFFLINE</span> <span id="chat-brain-text">Connecting…</span></p>
+        </div>
+        <p class="chat-empty" id="chat-empty">Ask about your design, the map, or anything else. Only the echo brain exists so far: it shows the chat works, and says so in every reply. A local model comes next.</p>
+        <ol class="chat-log" id="chat-log" aria-label="Conversation"></ol>
+        <p class="visually-hidden" id="chat-live" role="status" aria-live="polite"></p>
+        <form class="chat-form" id="chat-form">
+          <label class="visually-hidden" for="chat-input">Message to Nervo</label>
+          <textarea class="chat-input" id="chat-input" rows="3" maxlength="8000" placeholder="Ask Nervo…" aria-describedby="chat-hint"></textarea>
+          <div class="chat-row">
+            <p class="chat-hint" id="chat-hint"><kbd>Enter</kbd> sends · <kbd>Shift</kbd> <kbd>Enter</kbd> new line · <kbd>Esc</kbd> stops</p>
+            <span class="chat-count" id="chat-count">0 / 8000</span>
+            <button type="submit" class="control control--primary" id="chat-send">Send</button>
+            <button type="button" class="control" id="chat-stop" hidden>Stop</button>
+          </div>
+          <p class="chat-keep" id="chat-keep">Secrets such as API keys are removed before a message is stored or sent.</p>
+        </form>
+      </aside>
     </div>
 
     <dialog class="keys" id="keys" aria-labelledby="keys-title">
@@ -184,6 +213,7 @@
           <tr><th scope="row"><kbd>Ctrl</kbd> <kbd>K</kbd> or <kbd>/</kbd></th><td>Command palette: type what you want ("hide skin", "focus the vagus nerve", "replay last 5 minutes") or search organs, parts and nerves</td></tr>
           <tr><th scope="row"><kbd>Space</kbd></th><td>Pause or resume live signals</td></tr>
           <tr><th scope="row"><kbd>L</kbd></th><td>Organs list (press again for the body map)</td></tr>
+          <tr><th scope="row"><kbd>C</kbd></th><td>Open or close the chat (in the chat: <kbd>Enter</kbd> sends, <kbd>Esc</kbd> stops a reply, then closes)</td></tr>
           <tr><th scope="row"><kbd>Esc</kbd></th><td>Close a file or dialog</td></tr>
           <tr><th scope="row"><kbd>?</kbd></th><td>This list</td></tr>
           <tr><th scope="row">Drag, or <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></th><td>Turn the body (on the 3D view; <kbd>Shift</kbd> for bigger steps)</td></tr>

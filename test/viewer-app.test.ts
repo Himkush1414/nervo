@@ -134,13 +134,60 @@ const sig = (i: number, nerve: string, organ: string, payload: Record<string, un
   payload,
 });
 
+// The hub's chat API, as the browser sees it: JSON for the adapter list, and an
+// SSE stream (split at awkward places) for a turn.
+const chatCalls: { url: string; init?: RequestInit }[] = [];
+const enc = new TextEncoder();
+function chatFetch(url: string, init?: RequestInit) {
+  chatCalls.push({ url, init });
+  if (url === "/api/chat/adapters")
+    return {
+      ok: true,
+      json: async () => ({
+        persistent: true,
+        adapters: [
+          {
+            id: "echo",
+            label: "Echo (simulated)",
+            ready: true,
+            detail: "No model.",
+            simulated: true,
+          },
+        ],
+      }),
+    };
+  const { message } = JSON.parse(String(init?.body)) as { message: string };
+  const sse = [
+    `event: meta\ndata: {"conversation":"01M9M8V0BWQDER3EKE2JRP9MAD","adapter":"echo","simulated":true,"scrubbed":${message.includes("ghp_") ? '["github-token"]' : "[]"}}\n\n`,
+    `event: token\ndata: {"text":"SIMULATED:"}\n\nevent: tok`,
+    `en\ndata: {"text":" you said ${message.length} chars"}\n\n`,
+    `event: done\ndata: {"tokens":2}\n\n`,
+  ];
+  return {
+    ok: true,
+    body: new ReadableStream({
+      start(c) {
+        for (const part of sse) c.enqueue(enc.encode(part));
+        c.close();
+      },
+    }),
+  };
+}
+const until = async (ok: () => boolean) => {
+  for (let i = 0; i < 100 && !ok(); i++) await new Promise((r) => setTimeout(r, 10));
+  return ok();
+};
+
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const key = (k: string, opts: KeyboardEventInit = {}, target: EventTarget = document) =>
   target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, ...opts }));
 
 beforeAll(async () => {
   const html = readFileSync(join(root, "dist", "viewer", "index.html"), "utf8");
-  document.documentElement.innerHTML = html.replace(/^<!doctype html>/i, "");
+  // nervo view puts the session token into the page; do the same here.
+  document.documentElement.innerHTML = html
+    .replace(/^<!doctype html>/i, "")
+    .replace("</head>", '<meta name="nervo-session" content="test-token"></head>');
   // jsdom lacks these browser APIs.
   window.matchMedia = ((q: string) => ({ matches: false, media: q })) as never;
   Object.assign(SVGElement.prototype, {
@@ -175,7 +222,10 @@ beforeAll(async () => {
     "/api/anatomy": { state: "ready", source: "local" },
     "/anatomy/manifest.json": manifest,
   };
-  globalThis.fetch = (async (url: string) => ({ json: async () => routes[url] })) as never;
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    if (url.startsWith("/api/chat")) return chatFetch(url, init);
+    return { json: async () => routes[url] };
+  }) as never;
   globalThis.EventSource = class {
     addEventListener(type: string, fn: (ev: { data?: string }) => void) {
       listeners.set(type, fn);
@@ -518,5 +568,71 @@ describe("viewer shell", () => {
     expect(root.classList.contains("still")).toBe(before);
     motion.click();
     expect(root.classList.contains("still")).toBe(!before);
+  });
+
+  it("chats: C opens it, Enter sends with the token in a header, the reply streams in marked SIMULATED", async () => {
+    const opened = new KeyboardEvent("keydown", { key: "c", bubbles: true, cancelable: true });
+    document.body.dispatchEvent(opened);
+    expect(opened.defaultPrevented).toBe(true);
+    expect($("chat").hidden).toBe(false);
+    expect($("chat-open").getAttribute("aria-expanded")).toBe("true");
+    expect($("drawer").hidden).toBe(true);
+    expect(document.activeElement?.id).toBe("chat-input");
+    expect(await until(() => $("chat-badge").textContent === "SIMULATED")).toBe(true);
+    const input = $("chat-input") as HTMLTextAreaElement;
+    input.value = "Is the hero too tall?";
+    input.dispatchEvent(new Event("input"));
+    expect($("chat-count").textContent).toBe("21 / 8000");
+    key("Enter", {}, input);
+    expect(await until(() => document.querySelectorAll(".chat-msg--assistant").length === 1)).toBe(
+      true,
+    );
+    expect(await until(() => $("chat").getAttribute("aria-busy") === "false")).toBe(true);
+    const reply = document.querySelector(".chat-msg--assistant");
+    expect(reply?.querySelector(".chat-text")?.textContent).toBe("SIMULATED: you said 21 chars");
+    expect(reply?.querySelector(".chat-tag")?.textContent).toBe("SIMULATED");
+    expect(document.querySelector(".chat-msg--user .chat-text")?.textContent).toBe(
+      "Is the hero too tall?",
+    );
+    expect($("chat-live").textContent).toContain("Simulated reply");
+    const post = chatCalls.find((c) => c.url === "/api/chat");
+    expect(post?.init?.headers).toMatchObject({
+      Authorization: "Bearer test-token",
+      "Content-Type": "application/json",
+    });
+    expect(chatCalls.every((c) => !c.url.includes("test-token"))).toBe(true);
+    expect(sessionStorage.getItem("nervo.chat.conversation")).toBe("01M9M8V0BWQDER3EKE2JRP9MAD");
+    key("Escape", {}, input);
+    expect($("chat").hidden).toBe(true);
+    expect(document.activeElement?.id).toBe("chat-open");
+  });
+
+  it("says when secrets were removed, and the palette can ask Nervo anything", async () => {
+    key("k", { ctrlKey: true });
+    const search = $("search-input") as HTMLInputElement;
+    search.value = "make the footer friendlier";
+    search.dispatchEvent(new Event("input"));
+    const ask = [...document.querySelectorAll<HTMLElement>("#search-results [role=option]")].find(
+      (o) => o.dataset.kind === "ask",
+    );
+    expect(ask?.textContent).toContain("Ask Nervo: “make the footer friendlier”");
+    ask?.click();
+    expect($("chat").hidden).toBe(false);
+    expect(await until(() => document.querySelectorAll(".chat-msg--assistant").length === 2)).toBe(
+      true,
+    );
+    const input = $("chat-input") as HTMLTextAreaElement;
+    await until(() => $("chat").getAttribute("aria-busy") === "false");
+    input.value = `token ghp_${"a".repeat(36)}`;
+    key("Enter", {}, input);
+    expect(
+      await until(() =>
+        [...document.querySelectorAll(".chat-msg--note")].some((n) =>
+          n.textContent?.includes("Removed before sending: github-token"),
+        ),
+      ),
+    ).toBe(true);
+    expect(document.querySelector("#chat-log")?.textContent).not.toContain("ghp_aaaa");
+    ($("chat-close") as HTMLButtonElement).click();
   });
 });
