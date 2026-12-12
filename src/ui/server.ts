@@ -1,6 +1,7 @@
 import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
+import { userInfo } from "node:os";
 import { basename, extname, resolve, sep } from "node:path";
 import { EventLogTail, eventLogPath, readLastSignals } from "../core/eventlog.js";
 import { HealthMonitor, type HealthVerdict } from "../core/health.js";
@@ -73,6 +74,15 @@ export interface ViewerServer {
   /** The session token hub clients must send as `Authorization: Bearer`. */
   token: string;
   close(): Promise<void>;
+}
+
+/** The local account name, for the avatar's initials. Never leaves this computer's loopback page. */
+function localUser(): string {
+  try {
+    return userInfo().username;
+  } catch {
+    return "";
+  }
 }
 
 const TYPES: Record<string, string> = {
@@ -235,7 +245,7 @@ export async function startViewer(opts: ViewerOptions): Promise<ViewerServer> {
       return send(
         res,
         200,
-        JSON.stringify({ ...bodymap(), project: basename(opts.root) }),
+        JSON.stringify({ ...bodymap(), project: basename(opts.root), user: localUser() }),
         TYPES[".json"],
       );
     }

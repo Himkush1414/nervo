@@ -14,6 +14,8 @@ const calls = {
   pulses: [] as [string, string, { kind: string; rate: number }][],
   alerts: [] as [string, string, string | undefined][],
   modes: [] as string[],
+  power: [] as boolean[],
+  glow: [] as number[],
 };
 const nervePart = {
   id: "nerve:median:left",
@@ -51,7 +53,7 @@ vi.mock("../dist/viewer/body3d.js", () => ({
       pulse: (from: string, to: string, o: { kind: string; rate: number }) =>
         calls.pulses.push([from, to, o]) > 0,
       alert: (from: string, to: string, c: string | undefined) => calls.alerts.push([from, to, c]),
-      setGlow: () => {},
+      setGlow: (g: number) => calls.glow.push(g),
       frame: () => {},
       setMindCore: () => {},
       setFlow: () => {},
@@ -71,6 +73,8 @@ vi.mock("../dist/viewer/body3d.js", () => ({
       project: (p: number[]) => ({ x: 400 + (p[0] ?? 0) * 500, y: 600 - (p[1] ?? 0) * 300 }),
       render: () => {},
       setInset: () => {},
+      setLowPower: (on: boolean) => calls.power.push(on),
+      pixelRatio: () => 1.5,
       fps: () => 60,
       benchmark: async () => 5,
       canvas: document.createElement("canvas"),
@@ -122,7 +126,8 @@ const manifest = {
 
 const root = join(import.meta.dirname, "..");
 const listeners = new Map<string, (ev: { data?: string }) => void>();
-const map = { ...bodymap(), project: "demo-project" };
+const map = { ...bodymap(), project: "demo-project", user: "ada.lovelace" };
+let streams = 0;
 const now = Date.now();
 const sig = (i: number, nerve: string, organ: string, payload: Record<string, unknown> = {}) => ({
   id: `0${i}`,
@@ -270,9 +275,13 @@ beforeAll(async () => {
     return { json: async () => routes[url] };
   }) as never;
   globalThis.EventSource = class {
+    constructor() {
+      streams++;
+    }
     addEventListener(type: string, fn: (ev: { data?: string }) => void) {
       listeners.set(type, fn);
     }
+    close() {}
   } as never;
   const app = pathToFileURL(join(root, "dist", "viewer", "app.js")).href;
   await import(app);
@@ -608,6 +617,116 @@ describe("viewer shell", () => {
     expect(keys.open).toBe(true);
     ($("keys-close") as HTMLButtonElement).click();
     expect(document.activeElement?.id).toBe("keys-open");
+  });
+
+  it("has a top bar: breadcrumb, search pill, avatar initials, Help opens the keys", () => {
+    expect($("crumb-page").textContent).toBe("Body");
+    expect($("avatar").textContent).toBe("AL");
+    expect($("avatar").getAttribute("aria-label")).toBe("You (ada.lovelace), on this computer");
+    expect($("search-open").textContent).toContain("Search or type a command");
+    expect($("keys-open").textContent).toBe("Help");
+  });
+
+  it("opens data pages as a workspace over the scene, which stays mounted but inert", () => {
+    const nav = (v: string) =>
+      document.querySelector<HTMLButtonElement>(`.nav-item[data-view="${v}"]`);
+    nav("signals")?.click();
+    expect($("shell").classList.contains("is-data")).toBe(true);
+    expect($("view-map").hidden).toBe(false);
+    expect(($("view-map") as HTMLElement).inert).toBe(true);
+    expect($("crumb-page").textContent).toBe("Signals");
+    nav("map")?.click();
+    expect($("shell").classList.contains("is-data")).toBe(false);
+    expect(($("view-map") as HTMLElement).inert).toBe(false);
+  });
+
+  it("Appearance switches the theme and Low power, and remembers them", () => {
+    const root = document.documentElement;
+    $("appearance-open").click();
+    expect($("appearance").hidden).toBe(false);
+    expect($("appearance-open").getAttribute("aria-expanded")).toBe("true");
+    expect($("quality-note").textContent).toContain("1.5×");
+    const light = document.querySelector<HTMLInputElement>('input[name="theme"][value="light"]');
+    light?.click();
+    expect(root.dataset.theme).toBe("light");
+    expect(localStorage.getItem("nervo.theme")).toBe("light");
+    document.querySelector<HTMLInputElement>('input[name="theme"][value="dark"]')?.click();
+    expect(root.dataset.theme).toBeUndefined();
+    const power = $("show-lowpower") as HTMLInputElement;
+    power.click();
+    expect(root.classList.contains("lowpower")).toBe(true);
+    expect(calls.power.at(-1)).toBe(true);
+    expect(calls.glow.at(-1)).toBe(0);
+    expect(localStorage.getItem("nervo.power")).toBe("low");
+    power.click();
+    expect(calls.power.at(-1)).toBe(false);
+    expect(calls.glow.at(-1)).toBeGreaterThan(0);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    expect($("appearance").hidden).toBe(true);
+    expect(document.activeElement?.id).toBe("appearance-open");
+  });
+
+  it("collapses the rail to icons and expands the Body group's looks", () => {
+    $("rail-collapse").click();
+    expect($("shell").classList.contains("is-collapsed")).toBe(true);
+    expect($("rail-collapse").textContent).toBe("Expand");
+    expect(localStorage.getItem("nervo.rail")).toBe("collapsed");
+    $("rail-collapse").click();
+    expect($("shell").classList.contains("is-collapsed")).toBe(false);
+    $("nav-body-expand").click();
+    expect($("nav-body-sub").hidden).toBe(false);
+    document.querySelector<HTMLButtonElement>('.nav-subitem[data-look="nerves"]')?.click();
+    expect(calls.modes.at(-1)).toBe("xray");
+    expect(
+      document.querySelector('.nav-subitem[data-look="nerves"]')?.getAttribute("aria-pressed"),
+    ).toBe("true");
+    document.querySelector<HTMLButtonElement>('.nav-subitem[data-look="xray"]')?.click();
+  });
+
+  it("Create starts a note in the chat (still confirmed on a card) or a new chat", () => {
+    $("create-open").click();
+    expect($("create-menu").hidden).toBe(false);
+    document.querySelector<HTMLButtonElement>('[data-create="note"]')?.click();
+    expect($("create-menu").hidden).toBe(true);
+    expect($("chat").hidden).toBe(false);
+    expect(($("chat-input") as HTMLTextAreaElement).value).toBe("/note ");
+    $("chat-close").click();
+  });
+
+  it("notifies only on real events that need the owner, with a count until opened", () => {
+    listeners.get("signals")?.({
+      data: JSON.stringify([
+        sig(40, "immune.block", "hub.gateway", {
+          reason: "origin",
+          method: "POST",
+          path: "/api/chat",
+        }),
+        sig(41, "lint.request", "reflex.linter"),
+        sig(42, "tool.failed", "hub.actions", {
+          limb: "limb.note",
+          action: "write",
+          code: "EEXIST",
+        }),
+      ]),
+    });
+    expect($("notes-count").hidden).toBe(false);
+    expect($("notes-count").textContent).toBe("2");
+    $("notes-open").click();
+    const items = [...document.querySelectorAll("#notes-list .note-item")].map(
+      (li) => li.textContent,
+    );
+    expect(items[0]).toContain("limb.note failed to write (EEXIST)");
+    expect(items[1]).toContain("Blocked a request (origin): POST /api/chat");
+    expect($("notes-count").hidden).toBe(true);
+    $("notes-open").click();
+    expect($("notes").hidden).toBe(true);
+  });
+
+  it("Refresh reconnects the event stream and asks the hub again", () => {
+    const before = streams;
+    $("refresh").click();
+    expect(streams).toBe(before + 1);
+    expect($("notes-list").children).toHaveLength(0);
   });
 
   it("switches high contrast and reduced motion on the page", () => {

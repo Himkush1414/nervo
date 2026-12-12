@@ -15,34 +15,79 @@
           <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="3.2"/><path d="M16 12.8V3M13.2 17.6 5 24M18.8 17.6 27 24M16 7l-4-3M16 7l4-3M8.6 21.2 4 19M23.4 21.2 28 19"/><circle cx="16" cy="16" r="9" class="brand-ring"/></svg>
           <span class="visually-hidden">Nervo nerve map</span>
         </p>
+        <div class="create">
+          <button type="button" class="create-btn" id="create-open" aria-haspopup="menu" aria-expanded="false" aria-controls="create-menu"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-plus"/></svg><span class="nav-label">Create</span></button>
+          <div class="menu" id="create-menu" role="menu" aria-label="Create" hidden>
+            <button type="button" class="menu-item" role="menuitem" data-create="chat"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-message-square"/></svg>New chat</button>
+            <button type="button" class="menu-item" role="menuitem" data-create="note"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-file-text"/></svg>New note (you confirm before it is written)</button>
+          </div>
+        </div>
         <ul class="nav">
-          <li><button type="button" class="nav-item" data-view="map" aria-current="page"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-person-arms-spread"/></svg><span class="nav-label">Body</span></button></li>
+          <li class="nav-group">
+            <button type="button" class="nav-item" data-view="map" aria-current="page"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-person-arms-spread"/></svg><span class="nav-label">Body</span></button>
+            <button type="button" class="nav-expand" id="nav-body-expand" aria-expanded="false" aria-controls="nav-body-sub" aria-label="Body views"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-chevron-down"/></svg></button>
+            <ul class="nav-sub" id="nav-body-sub" hidden>
+              <li><button type="button" class="nav-subitem" data-look="xray" aria-pressed="true">X-ray</button></li>
+              <li><button type="button" class="nav-subitem" data-look="nerves" aria-pressed="false">Nerve focus</button></li>
+              <li><button type="button" class="nav-subitem" data-look="points" aria-pressed="false">Point cloud</button></li>
+            </ul>
+          </li>
           <li><button type="button" class="nav-item" data-view="organs"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-layout-dashboard"/></svg><span class="nav-label">Organs</span></button></li>
           <li><button type="button" class="nav-item" id="chat-open" aria-expanded="false" aria-controls="chat" aria-keyshortcuts="C"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-message-square"/></svg><span class="nav-label">Chat</span></button></li>
           <li><button type="button" class="nav-item" data-view="signals"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-activity"/></svg><span class="nav-label">Signals</span></button></li>
         </ul>
         <div class="rail-foot">
-          <button type="button" class="rail-btn search-open" id="search-open" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Command palette and search"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-search"/></svg><kbd id="search-key">Ctrl K</kbd></button>
-          <button type="button" class="rail-btn" id="keys-open" aria-haspopup="dialog" aria-keyshortcuts="Shift+?" aria-label="Keyboard shortcuts"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-keyboard"/></svg><kbd>?</kbd></button>
+          <button type="button" class="nav-item rail-collapse" id="rail-collapse" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-panel-left-close"/></svg><span class="nav-label">Collapse</span></button>
         </div>
       </nav>
 
       <main class="stage" id="main" tabindex="-1">
         <h1 class="visually-hidden">Nervo nerve map</h1>
         <header class="stage-bar">
-          <div class="bar-id">
-            <p class="bar-brand">NERVO <span class="bar-sub">nerve map</span></p>
-            <p class="project" id="project"></p>
-          </div>
+          <nav class="crumbs" aria-label="Breadcrumb">
+            <ol class="crumbs-list">
+              <li class="crumb"><span class="crumb-brand">Nervo</span></li>
+              <li class="crumb"><span class="project" id="project">this project</span></li>
+              <li class="crumb"><span id="crumb-page" aria-current="page">Body</span></li>
+            </ol>
+          </nav>
+          <button type="button" class="search-pill" id="search-open" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-search"/></svg><span class="search-pill-text">Search or type a command</span><kbd id="search-key">Ctrl K</kbd></button>
           <p class="status" id="status" role="status" aria-live="polite">Connecting…</p>
           <div class="wave" id="wave" role="img" aria-label="Activity: idle">
             <canvas class="wave-canvas" id="wave-canvas" width="132" height="28"></canvas>
             <span class="wave-label" id="wave-label" aria-hidden="true">IDLE</span>
           </div>
-          <div class="stage-actions">
-            <button type="button" class="control" id="pause" aria-pressed="false" aria-keyshortcuts="Space">Pause</button>
-            <button type="button" class="control" id="lens-toggle" aria-expanded="true" aria-controls="lens">Lens</button>
+          <div class="top-actions">
+            <div class="pop-anchor">
+              <button type="button" class="top-btn" id="appearance-open" aria-expanded="false" aria-controls="appearance"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-sun-moon"/></svg><span>Appearance</span></button>
+              <section class="pop appearance" id="appearance" aria-labelledby="appearance-title" hidden>
+                <h2 class="pop-title" id="appearance-title">Appearance</h2>
+                <fieldset class="pop-group">
+                  <legend class="pop-label">Theme</legend>
+                  <label class="radio"><input type="radio" name="theme" value="dark" checked> Dark</label>
+                  <label class="radio"><input type="radio" name="theme" value="light"> Light (the 3D view stays dark)</label>
+                </fieldset>
+                <fieldset class="pop-group">
+                  <legend class="pop-label">Comfort</legend>
+                  <label class="check"><input type="checkbox" id="show-contrast"> High contrast</label>
+                  <label class="check"><input type="checkbox" id="show-motion" checked> Motion</label>
+                  <label class="check"><input type="checkbox" id="show-lowpower"> Low power: no glow or blur, 30 fps</label>
+                </fieldset>
+                <p class="pop-note" id="quality-note" role="status"></p>
+              </section>
+            </div>
+            <button type="button" class="top-btn" id="refresh"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-refresh-cw"/></svg><span>Refresh</span></button>
+            <button type="button" class="top-btn" id="keys-open" aria-haspopup="dialog" aria-keyshortcuts="Shift+?"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-circle-question-mark"/></svg><span>Help</span></button>
+            <div class="pop-anchor">
+              <button type="button" class="top-btn" id="notes-open" aria-expanded="false" aria-controls="notes"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-bell"/></svg><span>Notifications</span><span class="badge" id="notes-count" hidden></span></button>
+              <section class="pop notes" id="notes" aria-labelledby="notes-title" hidden>
+                <h2 class="pop-title" id="notes-title">Notifications</h2>
+                <p class="pop-note" id="notes-empty">Nothing needs you. Blocked requests, actions and failures show up here.</p>
+                <ol class="notes-list" id="notes-list"></ol>
+              </section>
+            </div>
           </div>
+          <span class="avatar" id="avatar" role="img" aria-label="You, on this computer">··</span>
         </header>
         <p class="banner" id="banner" role="alert" hidden>Disconnected from nervo view. Retrying…</p>
 
@@ -69,6 +114,10 @@
                   <button type="button" class="control" id="loader-retry" hidden>Retry</button>
                   <button type="button" class="control" id="loader-organs" hidden>Open the organs list</button>
                 </p>
+              </div>
+              <div class="scene-actions">
+                <button type="button" class="control" id="pause" aria-pressed="false" aria-keyshortcuts="Space">Pause</button>
+                <button type="button" class="control" id="lens-toggle" aria-expanded="true" aria-controls="lens">Lens</button>
               </div>
               <div class="stage-tools" id="stage-tools" hidden>
                 <button type="button" class="control" id="reset-view" aria-keyshortcuts="0">Reset view</button>
@@ -128,8 +177,6 @@
             <fieldset class="lens-group">
               <legend class="eyebrow">Show</legend>
               <label class="check"><input type="checkbox" id="show-labels" checked> Labels</label>
-              <label class="check"><input type="checkbox" id="show-motion" checked> Motion</label>
-              <label class="check"><input type="checkbox" id="show-contrast"> High contrast</label>
             </fieldset>
             <fieldset class="lens-group">
               <legend class="eyebrow">Ask</legend>

@@ -39,6 +39,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { APPROXIMATE, buildNerveNet, type Nerve, type NerveNet, type V3 } from "./nerves.js";
+import { AdaptiveResolution } from "./quality.js";
 
 export { type CoreGL, type CoreGLOptions, createCoreGL } from "./core3d.js";
 export { APPROXIMATE, type Nerve, type NerveNet } from "./nerves.js";
@@ -143,6 +144,10 @@ export interface Body3D {
   setGlow(strength: number, threshold?: number): void;
   /** Light flowing along the nerves (off for reduced motion or a slow computer). */
   setFlow(on: boolean): void;
+  /** Low power: pixel ratio 1 and at most 30 frames a second (the caller also turns glow and flow off). */
+  setLowPower(on: boolean): void;
+  /** The pixel ratio adaptive resolution is drawing at now. */
+  pixelRatio(): number;
   /** Renders `frames` frames back to back and returns the mean frame time in ms. */
   benchmark(frames: number): Promise<number>;
   /** The canvas, for focus and keyboard handling. */
@@ -294,7 +299,10 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
     alpha: false,
     powerPreference: "high-performance",
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const deviceRatio = Math.min(window.devicePixelRatio || 1, 2);
+  const quality = new AdaptiveResolution({ max: deviceRatio });
+  let lowPower = false;
+  renderer.setPixelRatio(deviceRatio);
   renderer.setClearColor("#000000", 1);
   const canvas = renderer.domElement;
   canvas.className = "body3d-canvas";
@@ -666,14 +674,18 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
       moving = true;
     }
     if (updatePulses(now)) moving = true;
-    // Light flows along the nerves while motion is on: keep drawing, at most ~40 fps.
+    // Light flows along the nerves while motion is on: keep drawing (30 fps in low power).
     const flowing = flowOn.value > 0 && tubes.visible && !document.hidden;
-    if (flowing) {
-      flowTime.value = now / 1000;
-      if (!moving && now - lastDraw < 24) {
-        request();
-        return;
-      }
+    if (flowing) flowTime.value = now / 1000;
+    if (lowPower && now - lastDraw < 32) {
+      // Not yet: draw on a later frame (this one may carry the only pending change).
+      request();
+      return;
+    }
+    const ratio = quality.frame(now - lastDraw, now);
+    if (ratio !== undefined) {
+      renderer.setPixelRatio(ratio);
+      resize();
     }
     lastDraw = now;
     draw();
@@ -1061,6 +1073,14 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
       bloom.strength = strength;
       if (threshold !== undefined) bloom.threshold = threshold;
       request();
+    },
+    setLowPower(on) {
+      lowPower = on;
+      renderer.setPixelRatio(quality.setMax(on ? 1 : deviceRatio));
+      resize();
+    },
+    pixelRatio() {
+      return renderer.getPixelRatio();
     },
     fps() {
       const avg = frameTimes.reduce((a, b) => a + b, 0) / (frameTimes.length || 1);

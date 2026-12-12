@@ -17,6 +17,8 @@ There are two kinds of page:
 **Glass.** Glass panels follow these rules:
 - Every glass panel is translucent `--glass` with `--glass-blur` (18 px, saturate 140 %), a 1 px `--glass-line` hairline edge, the `--glass-hi` top-edge light and the soft `--shadow`.
 - At most two blurred layers are on screen at once. A dialog over a panel makes the panel solid.
+- **Bars** (the rail, the top bar and the time strip) are dense glass without blur (`--bar`, 90 % in dark). They sit over the scene all the time, so blurring them would cost every frame.
+- **Safe area:** the scene fills the window, but its canvas, labels and tools keep inside `--rail-w`, `--top-h` and `--strip-h`, so a bar never cuts the figure. The app measures the bars.
 - Panels become solid (`--glass-solid`) when `backdrop-filter` is unsupported, in Low-power mode and in High contrast.
 
 | Token | Dark (default) | Light | Use |
