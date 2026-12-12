@@ -2786,6 +2786,29 @@ code {
   text-align: right;
 }
 
+/* Ring colours for the figure's orbital rings (viewer/src/rings.ts RING_RGB). */
+:root {
+  --ring-amber: #ff9e29;
+  --ring-teal: #26e6c7;
+  --ring-violet: #9e6bff;
+  --ring-blue: #408cff;
+  --ring-green: #59f273;
+}
+
+.organ-ring {
+  display: none;
+}
+
+.is-figure .organ-ring {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: var(--space-2);
+  border-radius: 50%;
+  background-color: var(--ring);
+  vertical-align: middle;
+}
+
 .lens-hint {
   margin: var(--space-2) 0 0;
   color: var(--muted);

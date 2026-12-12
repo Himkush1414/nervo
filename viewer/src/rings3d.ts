@@ -162,7 +162,7 @@ export function createRingLayer(opts: {
       const a = ellipsePoint(r.e, (i / SEG) * Math.PI * 2);
       const b = ellipsePoint(r.e, ((i + 1) / SEG) * Math.PI * 2);
       linePos.push(...a, ...b);
-      const k = (a[2] >= zMid ? 0.42 : 0.12) as number;
+      const k = (a[2] >= zMid ? 0.6 : 0.14) as number;
       lineCol.push(c[0] * k, c[1] * k, c[2] * k, c[0] * k, c[1] * k, c[2] * k);
     }
   }
@@ -171,7 +171,7 @@ export function createRingLayer(opts: {
   lineGeo.setColors(lineCol);
   const lineMat = new LineMaterial({
     vertexColors: true,
-    linewidth: 1.6 * dpr,
+    linewidth: 2.2 * dpr,
     transparent: true,
     depthWrite: false,
     depthTest: false,

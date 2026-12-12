@@ -252,10 +252,10 @@ export function rng(seed: number): () => number {
 
 /** Filament colours: electric blue dominant, with cyan and violet threads. */
 export const FIGURE_COLORS = {
-  blue: [0.07, 0.26, 1] as V3,
-  azure: [0.1, 0.42, 1] as V3,
+  blue: [0.04, 0.15, 1] as V3,
+  azure: [0.07, 0.3, 1] as V3,
   cyan: [0.2, 0.78, 1] as V3,
-  violet: [0.48, 0.24, 1] as V3,
+  violet: [0.5, 0.2, 1] as V3,
   core: [0.75, 0.97, 1] as V3,
 };
 
@@ -372,7 +372,8 @@ export function buildFigure(poser: Poser, input: FigureInput): FigureGeometry {
   // 3. Brightness: brighter on the arms, shoulders and the front midline; the waist fades out.
   function gain(p: V3, r: Region): number {
     const fade = r === "torso" ? smooth(poser.waist - 0.13, poser.waist + 0.04, p[1]) : 1;
-    let g = r === "hand" ? 1.5 : r === "arm" ? 1.15 : r === "head" ? 0.8 : 0.72;
+    // Hands are small and dense: a modest gain keeps the fingertips from burning white.
+    let g = r === "hand" ? 0.7 : r === "arm" ? 1.15 : r === "head" ? 0.8 : 0.72;
     const shoulderLine = Math.abs(p[1] - (rig.neck[1] - 0.03)) < 0.05 && Math.abs(p[0]) < 0.2;
     if (shoulderLine) g *= 1.3;
     if (r === "torso" && Math.abs(p[0]) < 0.025) g *= 1.25;
