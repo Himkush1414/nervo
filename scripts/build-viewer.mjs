@@ -24,6 +24,7 @@ const SERVED = new Set([
   "scheduler.js",
   "core.js",
   "command.js",
+  "chat.js",
   "body3d.js",
   "fonts",
 ]);

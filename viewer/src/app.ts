@@ -1,4 +1,5 @@
 import type { Body3D, Layer, LayerLook, Manifest, Part } from "./body3d.js";
+import { type ChatPanel, createChat } from "./chat.js";
 import { type Action, parseCommand, targetScore } from "./command.js";
 import { type BrainCore, type CoreNode, createBrainCore, NODES, nodeFor, REGIONS } from "./core.js";
 import { Ring } from "./scheduler.js";
@@ -578,6 +579,7 @@ function openPart(part: Part, from?: HTMLElement): void {
     state.selected = undefined;
     state.returnFocus = from;
     for (const g of document.querySelectorAll(".organ")) g.classList.remove("is-selected");
+    chat?.close();
     $<HTMLElement>("drawer").hidden = false;
     renderDrawer();
     $<HTMLElement>("drawer-title").focus();
@@ -720,6 +722,7 @@ function openCoreNode(node: CoreNode, from: HTMLElement): void {
   state.coreNode = node.id;
   state.returnFocus = from;
   for (const g of document.querySelectorAll(".organ")) g.classList.remove("is-selected");
+  chat?.close();
   $<HTMLElement>("drawer").hidden = false;
   renderDrawer();
   $<HTMLElement>("drawer-title").focus();
@@ -893,6 +896,7 @@ function openOrgan(id: string, from?: HTMLElement | SVGElement, glideTo = true):
   state.returnFocus = from;
   for (const g of document.querySelectorAll(".organ"))
     g.classList.toggle("is-selected", g.getAttribute("data-id") === id);
+  chat?.close();
   $<HTMLElement>("drawer").hidden = false;
   renderDrawer();
   if (glideTo && state.view === "map") focusOrgan(id);
@@ -1334,6 +1338,7 @@ function searchItems(): Item[] {
 }
 
 let results: Item[] = [];
+let chat: ChatPanel | undefined;
 let active = 0;
 
 /** The best search item for a spoken target ("sciatic nerve", "reflex"), by kind preference. */
@@ -1437,6 +1442,9 @@ function renderResults(): void {
     ...(command ? [command] : []),
     ...searchItems().filter((i) => !q || `${i.kind} ${i.label}`.toLowerCase().includes(q)),
   ].slice(0, 30);
+  // Anything typed can also go to the chat, as the last row.
+  if (q && !command && chat)
+    results.push({ kind: "ask", label: `Ask Nervo: “${raw.trim()}”`, run: () => chat?.ask(raw) });
   active = Math.min(active, Math.max(0, results.length - 1));
   const input = $<HTMLInputElement>("search-input");
   const list = $<HTMLDivElement>("search-results");
@@ -1498,7 +1506,7 @@ function wire(): void {
       choose(active);
     }
   });
-  for (const b of document.querySelectorAll<HTMLButtonElement>(".nav-item")) {
+  for (const b of document.querySelectorAll<HTMLButtonElement>(".nav-item[data-view]")) {
     b.addEventListener("click", () => setView((b.dataset.view as View | undefined) ?? "map"));
   }
   $<HTMLButtonElement>("pause").addEventListener("click", () => setPaused(!state.paused));
@@ -1550,6 +1558,7 @@ function wire(): void {
   $<HTMLButtonElement>("keys-close").addEventListener("click", () => keys.close());
   keys.addEventListener("close", () => (keysReturn ?? $<HTMLElement>("main")).focus());
   renderQuestions();
+  chat = createChat({ onOpen: closeOrgan });
 
   document.addEventListener("keydown", (ev) => {
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k") {
@@ -1567,6 +1576,11 @@ function wire(): void {
     if (ev.key === " ") {
       ev.preventDefault();
       setPaused(!state.paused);
+    } else if ((ev.key === "c" || ev.key === "C") && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+      // Without this the "c" lands in the chat box that just took focus.
+      ev.preventDefault();
+      if (chat?.isOpen) chat.close();
+      else chat?.open($<HTMLElement>("chat-open"));
     } else if (ev.key === "l" || ev.key === "L") {
       setView(state.view === "organs" ? "map" : "organs");
     } else if (ev.key === "/") {
