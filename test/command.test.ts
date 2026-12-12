@@ -20,6 +20,8 @@ const cases: [string, Action][] = [
   ["nerve focus", { do: "look", look: "nerves" }],
   ["focus on the nerves", { do: "look", look: "nerves" }],
   ["switch to point cloud", { do: "look", look: "points" }],
+  ["figure", { do: "look", look: "figure" }],
+  ["show the light body", { do: "look", look: "figure" }],
   ["go to signals", { do: "view", view: "signals" }],
   ["open organs", { do: "view", view: "organs" }],
   ["show the body map", { do: "view", view: "map" }],

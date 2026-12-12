@@ -32,6 +32,15 @@ There are two kinds of page:
 
 **Light mode** is optional and is chosen in Appearance; it never follows the OS on its own. In light mode the 3D scene stays dark inside its own framed viewport, because additive light needs a dark ground. Only the chrome and the data pages turn light.
 
+**The figure** (the default Body look, `viewer/src/figure.ts`):
+- It's built from the real BodyParts3D skin and arm bones, not drawn by hand. The rig (shoulder, elbow, wrist, fingertips, C7, L5) is measured from bone vertices.
+- A smooth rigid pose bends the elbows and swings the forearms out. Because the model's palms face forward at rest, the bend turns them up and toward the viewer. The hands are scaled 1.2× about the wrist.
+- The head is smoothed onto an egg-shaped, faceless form. The body is cut at the waist and fades into light.
+- Threads are walked across the skin, following the limbs and running out from the chest core. They're lifted a few millimetres so the body has volume. A dim capillary web fills between them, and rays leave the core. Joins that would stretch once posed are never made.
+- Light comes from the rim (edges bright, centre darker), with additive blending and extra bloom. The palette is electric blue first, with azure, cyan and violet accents; the hands are violet.
+- The core glows with the real signal rate. A narrow beam rises from the crown. Nothing on the body moves unless a real signal does.
+- Bones are posed points and off by default. Nerves, vessels, the brain and organs belong to the Anatomy X-ray and Nerve focus looks.
+
 ## 3. Colour has a job
 
 | Token | Dark | Job |
