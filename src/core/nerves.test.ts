@@ -36,6 +36,9 @@ const goodSamples: Record<keyof typeof coreNerves, unknown> = {
   "mcp.call": { tool: "nervo_rule_get", durationMs: 3, ok: true },
   "immune.verdict": { organ: "dev.color", verdict: "allow", reasons: [] },
   "immune.block": { reason: "origin", method: "POST", path: "/api/chat" },
+  "chat.request": { adapter: "echo", chars: 12, redactions: 0 },
+  "chat.tokens": { adapter: "echo", count: 20, perSecond: 80 },
+  "chat.done": { adapter: "echo", tokens: 60, durationMs: 800, outcome: "ok" },
 };
 
 describe("core nerves", () => {
