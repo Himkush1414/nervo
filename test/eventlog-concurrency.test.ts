@@ -1,17 +1,16 @@
-import { execFileSync, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { readEventLog } from "../src/core/eventlog.js";
 
 const WRITERS = 4;
 const APPENDS = 500;
 
-// Child processes import the built JS, so build once first.
-beforeAll(() => {
-  execFileSync("npx", ["tsc", "-p", "."], { stdio: "ignore" });
-}, 60_000);
+// Child processes import the built JS from dist/, which test/global-setup.ts
+// builds once before any test runs. Rebuilding here raced with other test files
+// that run the built CLI in parallel (they read half-written modules).
 
 function runWriter(logPath: string, n: number): Promise<number> {
   const distUrl = new URL(`file://${resolve("dist/core")}/`);
