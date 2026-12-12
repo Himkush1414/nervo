@@ -46,6 +46,26 @@ export const METRICS = {
       "Accessibility, security and honesty problems found by the linter. Floor rules can never be waived.",
     value: (nerve, p) => (nerve === "lint.finding" && p?.severity === "floor" ? 1 : 0),
   },
+  reflex_findings: {
+    label: "Reflex findings",
+    definition:
+      "Generic or careless defaults the linter found. They can be waived with a written reason.",
+    value: (nerve, p) => (nerve === "lint.finding" && p?.severity === "reflex" ? 1 : 0),
+  },
+  polish_findings: {
+    label: "Polish findings",
+    definition: "Small refinements the linter suggests.",
+    value: (nerve, p) => (nerve === "lint.finding" && p?.severity === "polish" ? 1 : 0),
+  },
+  clean_runs: {
+    label: "Clean lint runs",
+    definition:
+      "Lint runs that ended with no floor findings (lint.summary with counts.floor at 0).",
+    value: (nerve, p) => {
+      const counts = p?.counts as { floor?: unknown } | undefined;
+      return nerve === "lint.summary" && counts?.floor === 0 ? 1 : 0;
+    },
+  },
   mcp_calls: {
     label: "MCP calls",
     definition: "Tool calls Claude Code made to Nervo's MCP server (mcp.call).",
@@ -100,6 +120,8 @@ export interface MetricsResult {
   totals: Record<MetricId, number>;
   /** Totals for the period of the same length just before `from`. */
   previous: Record<MetricId, number>;
+  /** Signals in the period per source organ (the signal's `source`). */
+  bySource: Record<string, number>;
   /** The oldest signal in the log, so the page can say how far back data goes. */
   since?: string;
   definitions: Record<MetricId, { label: string; definition: string }>;
@@ -121,7 +143,7 @@ const zeroTotals = () =>
   Object.fromEntries(METRIC_IDS.map((id) => [id, 0])) as Record<MetricId, number>;
 
 export function computeMetrics(
-  signals: Pick<Signal, "ts" | "nerve" | "payload">[],
+  signals: (Pick<Signal, "ts" | "nerve" | "payload"> & { source?: string })[],
   q: MetricsQuery,
 ): MetricsResult {
   const tz = q.tzOffset ?? 0;
@@ -135,6 +157,7 @@ export function computeMetrics(
   const totals = zeroTotals();
   const previous = zeroTotals();
   let since: number | undefined;
+  const bySource: Record<string, number> = {};
   for (const s of signals) {
     const t = Date.parse(s.ts);
     if (Number.isNaN(t)) continue;
@@ -142,6 +165,7 @@ export function computeMetrics(
     const inNow = t >= start && t < end;
     const inPrev = t >= start - span && t < start;
     if (!inNow && !inPrev) continue;
+    if (inNow && s.source) bySource[s.source] = (bySource[s.source] ?? 0) + 1;
     const payload = s.payload as Payload;
     for (const id of METRIC_IDS) {
       const v = (METRICS[id] as MetricDef).value(s.nerve, payload);
@@ -161,6 +185,7 @@ export function computeMetrics(
     series,
     totals,
     previous,
+    bySource,
     ...(since !== undefined ? { since: new Date(since).toISOString() } : {}),
     definitions: Object.fromEntries(
       METRIC_IDS.map((id) => [

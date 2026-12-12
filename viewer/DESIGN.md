@@ -122,7 +122,7 @@ Charts use real data only: signals, lint runs, findings, MCP calls, chat usage, 
 - **Tables:** dense rows (32 px); sortable columns with a sticky header; row hover; status dots; in-cell data bars; a filter row with an "Add filter" chip; a toolbar with icon-over-label actions (Columns, Download, Expand, More); a totals row.
 - **Chat:** a centred composer with a model selector, a context chip, a slash menu and an @ menu, plus a conversation list. Replies render as sanitised Markdown with copyable code blocks. Model reasoning is collapsed.
 - **Inspector:** a glass sheet from the right with a state badge, sections separated by hairlines, and the real file of the organ or system.
-- **Loading and empty states:** skeleton loaders that keep the final layout. An empty state is one icon, one sentence saying what is missing, and the one command that fixes it.
+- **Loading and empty states:** skeleton loaders that keep the final layout; their shimmer runs only while data is loading and stops under reduced motion. An empty state is one icon, one sentence saying what is missing, and the one command that fixes it.
 - **Focus:** always visible, as a 2 px accent ring with an offset.
 - **Dialogs** (Keys, Command palette): glass, centred, 12 vh from the top. Esc closes them.
 

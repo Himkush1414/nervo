@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 /// <reference lib="dom" />
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   bars,
@@ -186,5 +187,20 @@ describe("small charts", () => {
     expect(t.caption?.textContent).toBe("Signals per day");
     expect(t.querySelector("tbody th")?.getAttribute("scope")).toBe("row");
     expect(t.querySelector("td.num")?.textContent).toBe("1,200");
+  });
+});
+
+describe("chart CSS", () => {
+  it("lets the hidden attribute win over display rules (jsdom can't see this)", () => {
+    const css = readFileSync("viewer/style.css", "utf8");
+    for (const cls of ["chart-legend", "ov-empty", "ov-custom"]) {
+      const sets = new RegExp(
+        `\\.${cls}\\s*\\{[^}]*display:\\s*(flex|grid|block|inline-flex)`,
+      ).test(css);
+      if (sets)
+        expect(css, `.${cls}[hidden]`).toMatch(
+          new RegExp(`\\.${cls}\\[hidden\\]\\s*\\{\\s*display:\\s*none`),
+        );
+    }
   });
 });
