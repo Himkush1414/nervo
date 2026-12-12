@@ -4,16 +4,49 @@ import type { AddressInfo } from "node:net";
 import { basename, extname, resolve, sep } from "node:path";
 import { EventLogTail, eventLogPath, readLastSignals } from "../core/eventlog.js";
 import { HealthMonitor, type HealthVerdict } from "../core/health.js";
+import { projectBus } from "../core/project-bus.js";
 import type { Signal } from "../core/signal.js";
+import {
+  type BlockReason,
+  BlockThrottle,
+  bearerValid,
+  createSessionToken,
+  GatewayError,
+  hostAllowed,
+  originAllowed,
+  RateLimiter,
+  readJsonBody,
+} from "../hub/gateway.js";
 import type { AnatomyStore } from "./anatomy-asset.js";
 import { bodymap, ORGANS, type Routed, SignalRouter } from "./bodymap.js";
 
 /**
  * `nervo view` server: static viewer files plus a read-only API over the
- * project's event log. Binds to 127.0.0.1 only and rejects any Host header
- * that isn't this address, so other machines and DNS-rebinding pages can't
- * read the log.
+ * project's event log, and the local hub's token-protected API (`api`
+ * routes). Binds to 127.0.0.1 only and rejects any Host header that isn't
+ * this address, so other machines and DNS-rebinding pages can't read the log.
+ * Hub routes also need the session token (inlined in index.html, never in a
+ * URL), an allowed Origin and JSON bodies (security plan S1).
  */
+
+export interface ApiContext {
+  req: IncomingMessage;
+  res: ServerResponse;
+  url: URL;
+  /** The parsed JSON body (POST), else undefined. */
+  body: unknown;
+}
+
+/** A hub endpoint. Every one needs the session token. */
+export interface ApiRoute {
+  method: "GET" | "POST";
+  path: string;
+  /** Largest JSON body in bytes (default 64 KiB). */
+  bodyLimit?: number;
+  /** Requests per minute, with the same burst (default 120). */
+  perMinute?: number;
+  handle(ctx: ApiContext): void | Promise<void>;
+}
 
 export interface ViewerOptions {
   root: string;
@@ -25,12 +58,20 @@ export interface ViewerOptions {
   backlog?: number;
   /** The anatomy model; without it /api/anatomy reports that there is none. */
   anatomy?: AnatomyStore;
+  /** Token-protected hub endpoints. */
+  api?: ApiRoute[];
+  /** Session token; a fresh random one by default. */
+  token?: string;
+  /** Chrome extension ids whose Origin is allowed (security plan S6). */
+  extensionIds?: string[];
 }
 
 export interface ViewerServer {
   url: string;
   port: number;
   server: Server;
+  /** The session token hub clients must send as `Authorization: Bearer`. */
+  token: string;
   close(): Promise<void>;
 }
 
@@ -107,8 +148,21 @@ function staticFile(dir: string, urlPath: string): string | undefined {
   return existsSync(abs) && statSync(abs).isFile() && TYPES[extname(abs)] ? abs : undefined;
 }
 
+/** Puts the session token into index.html as data (CSP forbids inline script). */
+export function withSessionMeta(html: string, token: string): string {
+  const meta = `<meta name="nervo-session" content="${token}">`;
+  return html.includes("</head>") ? html.replace("</head>", `    ${meta}\n  </head>`) : meta + html;
+}
+
 export async function startViewer(opts: ViewerOptions): Promise<ViewerServer> {
   const pollMs = opts.pollMs ?? 100;
+  const token = opts.token ?? createSessionToken();
+  const routes = new Map((opts.api ?? []).map((r) => [`${r.method} ${r.path}`, r]));
+  const limiters = new Map(
+    [...routes].map(([k, r]) => [k, new RateLimiter(r.perMinute ?? 120, r.perMinute ?? 120)]),
+  );
+  const throttle = new BlockThrottle();
+  const bus = projectBus(opts.root, "hub.gateway");
   const logPath = eventLogPath(opts.root);
   const hub = new SignalHub(opts.backlog ?? 1000);
   hub.add(readLastSignals(logPath, opts.backlog ?? 1000));
@@ -127,12 +181,56 @@ export async function startViewer(opts: ViewerOptions): Promise<ViewerServer> {
     res.end(body);
   };
 
+  const block = (
+    res: ServerResponse,
+    status: number,
+    reason: BlockReason,
+    req: IncomingMessage,
+  ) => {
+    if (throttle.shouldReport(reason)) {
+      try {
+        bus.emit("immune.block", "hub.gateway", {
+          reason,
+          method: (req.method ?? "?").slice(0, 8),
+          path: new URL(req.url ?? "/", "http://x").pathname.slice(0, 120),
+        });
+      } catch {
+        // The map is best effort; the refusal itself never depends on it.
+      }
+    }
+    const json = JSON.stringify({ error: reason });
+    return send(res, status, json, TYPES[".json"]);
+  };
+
+  const api = async (route: ApiRoute, key: string, req: IncomingMessage, res: ServerResponse) => {
+    if (!originAllowed(req.headers.origin, port, opts.extensionIds))
+      return block(res, 403, "origin", req);
+    if (!bearerValid(req.headers.authorization, token)) return block(res, 401, "token", req);
+    if (!limiters.get(key)?.take("all")) return block(res, 429, "rate", req);
+    const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
+    try {
+      const body =
+        route.method === "POST" ? await readJsonBody(req, route.bodyLimit ?? 65_536) : undefined;
+      await route.handle({ req, res, url, body });
+    } catch (e) {
+      if (e instanceof GatewayError) return block(res, e.status, e.reason, req);
+      if (!res.headersSent) send(res, 500, JSON.stringify({ error: "internal" }), TYPES[".json"]);
+      else res.end();
+    }
+  };
+
   const handler = (req: IncomingMessage, res: ServerResponse) => {
     const host = req.headers.host ?? "";
-    if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`)
-      return send(res, 403, "Forbidden host");
-    if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "Method not allowed");
+    if (!hostAllowed(host, port)) return block(res, 403, "host", req);
     const url = new URL(req.url ?? "/", `http://${host}`);
+    const key = `${req.method} ${url.pathname}`;
+    const route = routes.get(key);
+    if (route) return void api(route, key, req, res);
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      if (!originAllowed(req.headers.origin, port, opts.extensionIds))
+        return block(res, 403, "origin", req);
+      return send(res, 405, "Method not allowed");
+    }
     if (url.pathname === "/api/bodymap") {
       return send(
         res,
@@ -171,6 +269,8 @@ export async function startViewer(opts: ViewerOptions): Promise<ViewerServer> {
     if (url.pathname === "/api/health")
       return send(res, 200, JSON.stringify(hub.health()), TYPES[".json"]);
     if (url.pathname === "/api/events") {
+      if (!originAllowed(req.headers.origin, port, opts.extensionIds))
+        return block(res, 403, "origin", req);
       res.writeHead(200, {
         ...SECURITY_HEADERS,
         "Content-Type": "text/event-stream; charset=utf-8",
@@ -191,7 +291,10 @@ export async function startViewer(opts: ViewerOptions): Promise<ViewerServer> {
     if (!file) return send(res, 404, "Not found");
     const type = TYPES[extname(file)] ?? "application/octet-stream";
     res.writeHead(200, { ...SECURITY_HEADERS, "Content-Type": type });
-    res.end(req.method === "HEAD" ? undefined : readFileSync(file));
+    if (req.method === "HEAD") return res.end();
+    if (basename(file) === "index.html" && file === resolve(opts.staticDir, "index.html"))
+      return res.end(withSessionMeta(readFileSync(file, "utf8"), token));
+    res.end(readFileSync(file));
   };
 
   const server = createServer(handler);
@@ -223,6 +326,7 @@ export async function startViewer(opts: ViewerOptions): Promise<ViewerServer> {
     url: `http://127.0.0.1:${port}/`,
     port,
     server,
+    token,
     close: () =>
       new Promise<void>((ok) => {
         clearInterval(poll);

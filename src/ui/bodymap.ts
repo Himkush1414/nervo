@@ -164,6 +164,8 @@ function summarize(s: Signal): string {
       return `created ${(p.created as unknown[] | undefined)?.length ?? 0}, kept ${(p.skipped as unknown[] | undefined)?.length ?? 0}`;
     case "scaffold.done":
       return `${String(p.template)}, ${(p.files as unknown[] | undefined)?.length ?? 0} files`;
+    case "immune.block":
+      return `blocked ${String(p.method)} ${String(p.path)}: ${String(p.reason)}`;
     default:
       return "";
   }
