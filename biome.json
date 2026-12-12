@@ -10,7 +10,8 @@
       "!!schemas",
       "!!scaffolds",
       "!!coverage",
-      "!**/*.md"
+      "!**/*.md",
+      "!viewer/icons.svg"
     ]
   },
   "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },

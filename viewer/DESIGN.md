@@ -1,117 +1,137 @@
-# Nervo console design (v2)
+# Nervo console design (V3)
 
-The rules every screen of the Nervo console follows: the 3D nerve map, the Brain Core, panels, the chat box, and later the phone app. The design is Nervo's own. It borrows no film or game interface, asset or layout. Values in `style.css` and in the 3D code come from this file. A change to a colour or size starts here.
+These are the rules every Nervo screen follows: the living figure, the Brain Core, the history view, the data pages, chat, and later the phone app. The design is Nervo's own. It takes the structure and density of professional analytics consoles and of minimal dark AI apps, with Nervo's own colours, icons and names. It copies no product's branding and no film or game interface. Values in `style.css` and in the 3D code come from this file, so a change to a colour or size starts here.
 
 ## 1. Idea
 
-A dark observation deck looking into a living body. The anatomy and the signals are the light sources. The interface is thin hairlines and quiet glass that steps back until something happens. Glow means *alive right now*: a signal, the mind core, the focused control. Nothing static glows.
+A camera looking at a living figure made of light, with professional instruments floating on glass in front of it. The figure and the data are the light sources. The interface is hairlines and quiet glass. Glow means *alive right now*: a real signal, the chest core, a focused control. Nothing static glows, and text never glows.
 
-## 2. Space
+## 2. Space and surfaces
 
-| Token | Value | Use |
-|---|---|---|
-| `--bg` | `#030509` | page and stage ground (near black, slightly blue) |
-| `--surface` | `#0a0e16` | opaque panels, and the value glass settles on over the ground |
-| `--glass` | `rgb(9 13 21 / 62%)` + 14 px blur | floating panels over the 3D stage |
-| `--line` | `#2b3442` | hairline separators on opaque surfaces |
-| `--glass-line` | `rgb(160 200 255 / 14%)` | panel edges over the stage |
-| `--glass-hi` | `inset 0 1px 0 rgb(255 255 255 / 6%)` | the top edge light of a glass panel |
+**The scene.** One full-bleed WebGL scene sits behind the whole app. It is framed like a camera shot: the figure is centred and large, with a soft vignette, depth of field on the far rings, a slow camera drift and bloom.
 
-- The stage has a soft vignette: a radial fade from the centre to pure black at the corners.
-- No drop shadows, except glow on live things.
-- The console is dark by design. A light colour scheme is not offered, because the anatomy and the glow rules need a dark ground. *High contrast* (see 8) is the accessibility mode.
+There are two kinds of page:
+- **Scene pages** (Body, Brain, History) keep the centre of the figure clear. Panels sit at the edges.
+- **Data pages** (Overview, Signals, Chat, Settings) open a glass workspace over the scene. The scene dims and renders at reduced resolution, or pauses in Low-power mode.
+
+**Glass.** Glass panels follow these rules:
+- Every glass panel is translucent `--glass` with `--glass-blur` (18 px, saturate 140 %), a 1 px `--glass-line` hairline edge, the `--glass-hi` top-edge light and the soft `--shadow`.
+- At most two blurred layers are on screen at once. A dialog over a panel makes the panel solid.
+- Panels become solid (`--glass-solid`) when `backdrop-filter` is unsupported, in Low-power mode and in High contrast.
+
+| Token | Dark (default) | Light | Use |
+|---|---|---|---|
+| `--bg` | `#02040a` | `#eef2f8` | page ground |
+| `--surface` | `#0b1019` | `#f9fbfe` | opaque panels, chart surface |
+| `--surface-2` | `#111827` | `#eef2f8` | raised rows, inputs |
+| `--line` | `#2b3442` | `#c3ccda` | hairlines on opaque surfaces |
+| `--glass` | `rgb(12 17 27 / 58%)` | `rgb(255 255 255 / 66%)` | floating panels |
+| `--glass-line` | `rgb(170 205 255 / 16%)` | `rgb(20 40 80 / 14%)` | panel edges |
+
+**Light mode** is optional and is chosen in Appearance; it never follows the OS on its own. In light mode the 3D scene stays dark inside its own framed viewport, because additive light needs a dark ground. Only the chrome and the data pages turn light.
 
 ## 3. Colour has a job
 
-| Token | Value | Job |
+| Token | Dark | Job |
 |---|---|---|
-| `--ember` | `#ff7a1a` | the hero: the mind core, the primary action, "now", the replay head, focus rings |
-| `--ember-hot` | `#ffd2a1` | the white-hot centre of the ember |
-| `--cyan` | `#4fe3ff` | sensing and information: afferent pulses (towards the brain), the Think region, links |
-| `--violet` | `#a98bff` | memory and relay: efferent pulses (away from the brain), the Remember region |
-| `--green` | `#5bea9a` | healthy and connected, the Sense region |
-| `--amber` | `#ffb547` | warning |
-| `--red` | `#ff4d5e` | failing |
+| `--accent` | `#5aa2ff` | electric blue: the primary action, selection, focus rings, links |
+| `--accent-hot` | `#cfe3ff` | the white-hot centre of the accent (the chest core, active text on the accent) |
+| `--now` | `#ffb547` | amber: "now", the replay head, live deltas being written |
+| `--blue` | `#4d8dff` | the figure's filaments (dominant scene hue) |
+| `--cyan` | `#4fe3ff` | sensing: afferent pulses (towards the brain) |
+| `--teal` | `#2fd9b4` | accent rings (scene only) |
+| `--violet` | `#a98bff` | memory and relay: efferent pulses, palms |
 | `--magenta` | `#ff7ac8` | the Act region (limbs and tools) |
-| `--text` | `#eaf2ff` | primary text |
-| `--muted` | `#9aa8bc` | secondary text (at least 7:1 on the ground) |
-| `--faint` | `#5e6b7e` | decoration only: ticks, rules, disabled outlines. Never text |
+| `--health-*` | green, blue, amber, red, gray | health states, always with a shape and a word (section 7) |
+| `--text` / `--muted` | `#e8eefb` / `#9eabbf` | primary and secondary text (muted at least 7:1) |
+| `--faint` | `#5e6b7e` | decoration only: ticks, rules. Never text |
 
-**Anatomy:** nerves are white-gold `#ffe2a8` at the core, amber `#ffb547` at the trunks, with cyan light flowing along them. Arteries are `#ff3d5a` and veins `#3e6bff`, a second colour family that never reads as a health colour. Bone is cold white `#d6ebff`. The brain is ice blue `#8fd9ff`.
+**Scene palette.** The figure uses these colours:
+- Filaments are electric blue, with cyan-white near the chest core and blue-violet rims on the palms.
+- Rings are amber, teal-green, violet and blue on pure black.
+- The figure never shows red or realistic veins. Red only means failing.
+- Bones are off by default. When switched on they are cold white `#d6ebff`. The brain is ice blue `#8fd9ff`.
 
 A colour never carries meaning alone (section 7).
 
 ## 4. Type
 
-| Family | Use |
-|---|---|
-| Space Grotesk | display, HUD labels, numbers in the HUD |
-| Inter | body text, controls |
-| JetBrains Mono | data, timestamps, keys, ids |
+- **One family: Inter** (SIL OFL 1.1, bundled). Code and ids use the system monospace stack, which is not bundled.
+- **Base 14 px** for the dense console. This was the owner's decision; it is waived in Nervo's own lint with that reason. Labels are 11–12 px and never smaller than 11 px.
+- **Scale (px):** 11 · 12 · 13 · 14 · 16 · 20 · 24 · 32, with 1.2 line height for headings and 1.5 for body text.
+- **Numbers use tabular figures everywhere**, KPI values included. This was the owner's choice, so digits do not jitter as live numbers change.
+- Section labels are sentence case, 12 px, weight 600, with light tracking. Uppercase is used only for state words (LIVE, PLANNED, SIMULATED).
+- All text can be selected and copied.
 
-- **Scale (px):** 11 · 12 · 13 · 16 · 18 · 24 · 32 · 44. Body text is 16 px. Nervo's own type rules allow at most 8 sizes.
-- **Line height:** 1.2 for display, 1.5 for body.
-- **HUD labels:** uppercase, tracking +0.18em, 11–12 px, weight 600. Nothing is smaller than 11 px.
-- Numbers use tabular figures.
+## 5. Grid, shape and icons
 
-## 5. Grid and shape
-
-- **Spacing:** a 4 px base. The steps are 4 · 8 · 12 · 16 · 24 · 32.
-- **Panel padding:** 16 px, or 20 px on large screens.
-- **Corner radius:** 6 px for controls and 14 px for panels.
-- **Hit targets:** at least 32 px on the desktop, and 44 px for labels on the body.
-- **Icons:** Nervo's own line icons, 1.5 px stroke in a 20 px box, inline SVG with `currentColor`.
+- **Spacing:** a 4 px base, with steps of 4 · 8 · 12 · 16 · 24 · 32.
+- **Radius:** 8 px for controls and 14 px for panels. Pills are fully rounded.
+- **Hit targets:** at least 32 px on the desktop and 44 px on touch.
+- **Icons:** one set, **Lucide** (ISC, with the Feather-derived icons under MIT), bundled as `icons.svg` with only the icons used (`scripts/icons/used.txt`). Strokes are 1.5 px: 1.8 units on Lucide's 24-unit grid at 20 px. Icons use `currentColor` and are drawn with `<svg class="icon"><use href="icons.svg#i-name"/></svg>`. There are no hand-drawn or cartoon icons. The Nervo brand mark is the only custom drawing.
 
 ## 6. Motion
 
 | Token | Value | Use |
 |---|---|---|
 | `--ease` | `cubic-bezier(0.16, 1, 0.3, 1)` | every panel and control |
-| `--dur-1` | 140 ms | hover, press |
-| `--dur-2` | 280 ms | panels in and out |
-| `--dur-3` | 420 ms | sheets, the boot sequence steps |
-| camera glide | 650 ms, cubic ease-out | focus, reset |
-| breathing | 4.2 s period | the idle mind core |
-| HUD rings | 40–90 s per turn | Brain Core orbits |
+| `--dur-1` / `--dur-2` / `--dur-3` | 140 / 280 / 420 ms | hover · panels · sheets |
+| camera drift | about 60 s per slow loop, a few degrees | the scene at rest |
+| camera glide | 650 ms, cubic ease-out | focus, reset, dive-in |
+| breathing | 4.2 s | the chest core at rest |
 
-**Reduced motion** (the system setting, or *Motion* off in the Lens):
-- no rotation, breathing or flowing light;
-- pulses become a brief glow along the whole path;
-- transitions are instant.
+**Reduced motion** (the system setting, or Motion off): no drift, rotation, breathing or flowing light. Pulses become a brief glow along the whole path, and transitions are instant.
+
+**Performance:** adaptive resolution keeps 60 fps. Resolution drops when frames take longer than 20 ms for 2 s and rises again below 12 ms. **Low-power mode** turns off bloom and blur, caps the frame rate at 30 fps and renders at device pixel ratio 1.
 
 ## 7. States: shape plus word
 
 | State | Shape | Word |
 |---|---|---|
 | connected | solid ring or filled glyph | LIVE / CONNECTED |
-| planned | dashed ring | PLANNED |
+| planned | dashed ring, never pulses | PLANNED |
 | simulated | hatched fill | SIMULATED |
 | offline | hollow ring | OFFLINE |
 | failing | ✕ | FAILING |
 
 Health glyphs are: ● active · • idle · ◐ warning · ✕ failing · ○ no data.
 
-## 8. Contrast
+## 8. Charts
 
-- Text is at least 4.5:1 against both `--bg` and `--surface`. Non-text parts are at least 3:1 (WCAG 1.4.3 and 1.4.11). `test/viewer.test.ts` checks the tokens.
-- **High contrast** (Lens switch, or on by default when the system asks for more contrast):
-  - solid panels, with no glass;
-  - 2 px borders;
-  - muted text raised to at least 7:1.
+Charts use real data only: signals, lint runs, findings, MCP calls, chat usage, and PR and test history. They are drawn with Nervo's own SVG module. A chart with no data shows a designed empty state, never a fake curve.
+
+- **Series colours** follow the validated reference order: blue, orange, aqua, yellow, magenta, green, violet, red (`--series-1…8`). There are separate dark and light steps. They were checked with the dataviz validator on 2026-12-12:
+  - dark on `#0b1019`: all checks pass, worst adjacent CVD ΔE 10.1.
+  - light on `#f7f9fc`: all checks pass, but four slots fall below 3:1, so every light chart has visible labels or a table view.
+- Categorical colours are assigned in that fixed order and never cycled. A colour follows the entity, never its rank. Scatter-like forms use at most three series.
+- **Line:** a 2 px smooth (monotone) curve, a gradient fill fading from about 18 % to transparent, a faint dotted grid (the owner's choice; `--grid`), small axis labels in `--muted` at 11 px with tabular figures, and shaded idle bands where nothing happened.
+- **Hover is part of the chart:** a crosshair that snaps to the nearest point, with one tooltip listing every series (value first, then a short line key). Bars and cells have their own hit area of at least 24 px. Focus shows the same details as hover.
+- **Bars** are at most 24 px thick, with 4 px rounded data ends that are square at the baseline and a 2 px surface gap. **Donut and radial** charts have segmented arcs with 2 px gaps and a centre label. **Gauges** are segmented. **Sparklines** carry 12 points, with the current period in the accent.
+- One axis per chart, never two. A legend appears for two or more series. Text uses text tokens, never the series colour.
+- Glow is restrained and on lines only (a drop shadow on the stroke). Text never glows. Text reaches 4.5:1.
+- Every chart has a table view, either one click away or as the table below it.
 
 ## 9. Components
 
-- **Rail:** 76 px on the left. It holds the brand glyph, the views as icon plus label, and Search and Keys at the bottom. The active view has an ember hairline on the left edge, with an ember icon.
-- **Top bar:** the project, a status pill (shape plus word), live counts as a HUD row, the activity waveform (real data only; a flat line with "IDLE" when nothing happens), and actions.
-- **Lens:** a floating glass panel at the top right. It holds layer rows (name, switch, opacity), Show switches, and Ask chips.
-- **Organ file:** a glass sheet from the right. The header has the state badge, and sections are separated by hairlines.
-- **Time strip:** one HUD line along the bottom. Tick marks every 5 minutes, hairline bars, and an ember replay head.
-- **Brain Core:** floats over the stage with no box. It is the real brain as a point cloud, with filaments between parts, orbiting rings, an ember core, depth fog and drifting particles. The node labels are real buttons.
-- **Empty state:** one line glyph, one sentence saying what is missing, and the one command that fixes it.
+- **Rail** (left): icon over a small label; a prominent **Create** action at the top; expandable groups with sub-items; a collapse control at the bottom. The active item has an accent edge.
+- **Top bar:** a breadcrumb or workspace name; a wide search pill (Ctrl+K opens the command palette); icon buttons with labels beneath (Appearance, Refresh, Help, Notifications); a status pill (shape plus word); an avatar with local initials.
+- **Page header:** the title and a date-range control (‹ ›, presets Today, 7 days, 30 days and Custom, plus "compare with previous period").
+- **KPI cards:** a big number; a label with a dotted underline that shows its definition; a delta against the previous period with an arrow and a word; a sparkline. Clicking a card switches the main chart to that metric, and the selected card is highlighted.
+- **Tables:** dense rows (32 px); sortable columns with a sticky header; row hover; status dots; in-cell data bars; a filter row with an "Add filter" chip; a toolbar with icon-over-label actions (Columns, Download, Expand, More); a totals row.
+- **Chat:** a centred composer with a model selector, a context chip, a slash menu and an @ menu, plus a conversation list. Replies render as sanitised Markdown with copyable code blocks. Model reasoning is collapsed.
+- **Inspector:** a glass sheet from the right with a state badge, sections separated by hairlines, and the real file of the organ or system.
+- **Loading and empty states:** skeleton loaders that keep the final layout. An empty state is one icon, one sentence saying what is missing, and the one command that fixes it.
+- **Focus:** always visible, as a 2 px accent ring with an offset.
 - **Dialogs** (Keys, Command palette): glass, centred, 12 vh from the top. Esc closes them.
 
-## 10. Data honesty
+## 10. Accessibility
 
-- Every moving or glowing thing is driven by real data: signals, rates or, later, audio amplitude.
-- Demo data is labelled SIMULATED on screen.
-- Paths Nervo generates are labelled approximate.
+- Text is at least 4.5:1 and non-text parts at least 3:1, in both themes. `test/viewer.test.ts` checks the tokens.
+- **High contrast** (a switch, or on by default when the system asks for more contrast) gives solid panels, 2 px borders and muted text at 7:1 or more.
+- Everything works by keyboard, and every chart has a table view.
+
+## 11. Data honesty
+
+- Every moving or glowing thing is driven by real data: signals, rates or, later, audio amplitude. Pulses happen only on real events.
+- Demo data is labelled SIMULATED on screen. Paths Nervo generates are labelled approximate. History views say "shows real history".
+- Planned systems are faint dashed ghosts that never pulse.
