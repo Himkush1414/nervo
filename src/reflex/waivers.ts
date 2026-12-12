@@ -35,7 +35,10 @@ export function parseWaivers(
     if (!m?.[1]) continue;
     const reason = (m[2] ?? "").trim();
     const nextBrace = text.indexOf("}", c.end);
-    const nextTag = text.indexOf(">", text.indexOf("<", c.end));
+    // Only a real tag after the comment ends it: with no "<" left, indexOf(">", -1)
+    // would find a CSS child combinator anywhere in the file, even before the comment.
+    const open = text.indexOf("<", c.end);
+    const nextTag = open === -1 ? -1 : text.indexOf(">", open);
     const ends = [nextBrace, nextTag].filter((n) => n !== -1);
     const stop = ends.length > 0 ? Math.min(...ends) : c.end;
     out.push({ ruleId: m[1], reason, fromLine: c.line, toLine: Math.max(c.line, lineAt(stop)) });
