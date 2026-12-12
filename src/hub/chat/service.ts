@@ -49,7 +49,6 @@ function json(res: ServerResponse, status: number, body: unknown): void {
 export function chatRoutes(opts: ChatServiceOptions): ApiRoute[] {
   const now = opts.now ?? Date.now;
   const byId = new Map(opts.adapters.map((a) => [a.id, a]));
-  const fallback = opts.adapters[0];
   const emit = (nerve: string, source: string, payload: unknown) => {
     try {
       opts.bus.emit(nerve, source, payload);
@@ -98,11 +97,23 @@ export function chatRoutes(opts: ChatServiceOptions): ApiRoute[] {
           return json(res, 400, {
             error: parsed.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join("; "),
           });
-        const adapter = parsed.data.adapter ? byId.get(parsed.data.adapter) : fallback;
-        if (!adapter) return json(res, 400, { error: "unknown adapter" });
-        const status: AdapterStatus = await adapter
-          .status()
-          .catch(() => ({ ready: false, detail: "error" }));
+        let adapter: BrainAdapter | undefined;
+        let status: AdapterStatus = { ready: false, detail: "no adapter" };
+        const check = (a: BrainAdapter) =>
+          a.status().catch((): AdapterStatus => ({ ready: false, detail: "error" }));
+        if (parsed.data.adapter) {
+          adapter = byId.get(parsed.data.adapter);
+          if (!adapter) return json(res, 400, { error: "unknown adapter" });
+          status = await check(adapter);
+        } else {
+          // No choice made: the first adapter that is ready (a real one is listed before echo).
+          for (const a of opts.adapters) {
+            adapter = a;
+            status = await check(a);
+            if (status.ready) break;
+          }
+          if (!adapter) return json(res, 400, { error: "no adapters" });
+        }
         if (!status.ready)
           return json(res, 409, { error: `${adapter.label} is not ready: ${status.detail}` });
 

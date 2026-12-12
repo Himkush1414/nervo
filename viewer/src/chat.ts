@@ -144,6 +144,9 @@ export function createChat(opts: { onOpen?: () => void } = {}): ChatPanel {
         }),
       );
       select.disabled = adapters.length < 2;
+      // Default to the first brain that is ready (a real one is listed before echo).
+      const firstReady = adapters.find((a) => a.ready);
+      if (firstReady) select.value = firstReady.id;
       byId<HTMLElement>("chat-keep").textContent = data.persistent
         ? "Chats are kept in this project's .nervo/chat folder (not in git)."
         : "This project has no .nervo/ folder, so chats are kept only until nervo view stops.";
