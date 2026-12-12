@@ -13,6 +13,8 @@ import { EchoAdapter } from "../../hub/chat/echo.js";
 import { OllamaAdapter } from "../../hub/chat/ollama.js";
 import { chatRoutes } from "../../hub/chat/service.js";
 import { ChatStore } from "../../hub/chat/store.js";
+import { historyRoutes } from "../../hub/history.js";
+import { metricsRoutes } from "../../hub/metrics.js";
 import { AnatomyStore } from "../../ui/anatomy-asset.js";
 import { startViewer } from "../../ui/server.js";
 import { EXIT, paint } from "../io.js";
@@ -68,6 +70,8 @@ Options:
       store: new ChatStore(root),
       bus: projectBus(root, "hub.chat"),
     });
+    // Real-data metrics from the event log, and read-only git history.
+    api.push(...metricsRoutes(root), ...historyRoutes(root));
     // Limbs need the audit log, which lives in .nervo/: without it they stay off.
     if (existsSync(join(root, ".nervo"))) {
       const realRoot = realpathSync(root);
