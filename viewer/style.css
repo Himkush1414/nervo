@@ -2786,6 +2786,12 @@ code {
   text-align: right;
 }
 
+.lens-hint {
+  margin: var(--space-2) 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 /* Overview (DESIGN.md V3 §9): date range, KPI cards, main chart, organs table, small charts. */
 .view--overview {
   display: grid;

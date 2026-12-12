@@ -369,6 +369,17 @@ describe("viewer shell", () => {
   it("loads the model, enables the layer controls and puts organ labels on the body", () => {
     expect($("loader").hidden).toBe(true);
     expect(($("layers") as HTMLFieldSetElement).disabled).toBe(false);
+    // The figure is the default look: its filaments and (off by default) its bones.
+    expect(calls.modes.at(-1)).toBe("figure");
+    const rows = () =>
+      [...document.querySelectorAll("#layer-rows .layer-row")].map((r) => r.textContent?.trim());
+    expect(rows()).toEqual(["Filaments", "Bones"]);
+    // Bones off by default: the app asks the renderer for that (the stand-in keeps its own state).
+    expect(calls.layers).toContainEqual(["skeleton", expect.objectContaining({ visible: false })]);
+    expect($("layer-rows").textContent).toContain("are in the Anatomy X-ray and Nerve focus looks");
+    // The anatomy looks show every layer.
+    document.querySelector<HTMLButtonElement>('.control[data-look="xray"]')?.click();
+    expect(calls.modes.at(-1)).toBe("xray");
     expect(document.querySelectorAll("#layer-rows input[type=checkbox]")).toHaveLength(6);
     const labels = [...document.querySelectorAll<HTMLElement>("#organ-labels .organ")];
     expect(labels.map((l) => l.dataset.id).sort()).toEqual(map.organs.map((o) => o.id).sort());

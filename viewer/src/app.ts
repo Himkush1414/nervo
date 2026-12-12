@@ -337,8 +337,10 @@ async function showBody(lod: "default" | "low", forced = false): Promise<void> {
   renderLabels();
   renderHealth();
   showCore();
+  const hero = new URLSearchParams(location.hash.slice(1)).get("preset") === "hero";
+  if (!hero) setLook(look);
   if (state.selected) focusOrgan(state.selected);
-  else if (new URLSearchParams(location.hash.slice(1)).get("preset") === "hero") heroPreset();
+  else if (hero) heroPreset();
 }
 
 function resolveOrgans(m: Manifest): void {
@@ -369,19 +371,26 @@ function renderLayers(): void {
   rows.replaceChildren();
   const b = body;
   if (!b) return;
-  for (const layer of Object.keys(LAYER_NAMES) as Layer[]) {
-    const look = b.layer(layer);
+  // The figure draws two layers: its filaments (from the skin) and, optionally, the bones.
+  const shown = look === "figure" ? FIGURE_LAYERS : (Object.keys(LAYER_NAMES) as Layer[]);
+  for (const layer of shown) {
+    const name =
+      look === "figure" ? (FIGURE_LAYER_NAMES[layer] ?? LAYER_NAMES[layer]) : LAYER_NAMES[layer];
+    const current = b.layer(layer);
     const box = h("input");
     box.id = `layer-${layer}`;
     box.type = "checkbox";
-    box.checked = look.visible;
+    box.checked = current.visible;
     const range = h("input", { class: "layer-range" });
     range.id = `opacity-${layer}`;
     range.type = "range";
     range.min = "0";
     range.max = "100";
-    range.value = String(Math.round(look.opacity * 100));
-    range.setAttribute("aria-label", `${LAYER_NAMES[layer]} opacity`);
+    range.value = String(Math.round(current.opacity * 100));
+    range.setAttribute(
+      "aria-label",
+      `${name} ${look === "figure" && layer === "skin" ? "brightness" : "opacity"}`,
+    );
     box.addEventListener("change", () => b.setLayer(layer, { visible: box.checked }));
     range.addEventListener("input", () =>
       b.setLayer(layer, { opacity: Number(range.value) / 100, visible: true }),
@@ -389,14 +398,25 @@ function renderLayers(): void {
     range.addEventListener("change", () => {
       box.checked = true;
     });
-    const label = h("label", { class: "check" }, box, ` ${LAYER_NAMES[layer]}`);
+    const label = h("label", { class: "check" }, box, ` ${name}`);
     rows.append(h("div", { class: "layer-row" }, label, range));
   }
+  if (look === "figure")
+    rows.append(
+      h("p", {
+        class: "lens-hint",
+        text: "Nerves, vessels, brain and organs are in the Anatomy X-ray and Nerve focus looks.",
+      }),
+    );
 }
+const FIGURE_LAYERS: Layer[] = ["skin", "skeleton"];
+const FIGURE_LAYER_NAMES: Partial<Record<Layer, string>> = { skin: "Filaments", skeleton: "Bones" };
 
 // ---------- looks: x-ray, nerve focus, point cloud ----------
 
-type Look = "xray" | "nerves" | "points";
+type Look = "figure" | "xray" | "nerves" | "points";
+/** The figure is the default look (round 4 brief); the anatomy looks are optional modes. */
+let look: Look = "figure";
 let defaults: Partial<Record<Layer, LayerLook>> = {};
 /** Nerve focus: bones and skin very dim, nerves and vessels bright. */
 const NERVE_FOCUS: Partial<Record<Layer, Partial<LayerLook>>> = {
@@ -406,6 +426,10 @@ const NERVE_FOCUS: Partial<Record<Layer, Partial<LayerLook>>> = {
   vessels: { opacity: 0.55, base: 0.2, rim: 1, visible: true },
   nerves: { opacity: 1, visible: true },
   organs: { visible: false },
+};
+/** Figure: bones off by default (a toggle in the lens); the other layers are not drawn. */
+const FIGURE: Partial<Record<Layer, Partial<LayerLook>>> = {
+  skeleton: { visible: false },
 };
 /** The README hero: head to waist, bones faint, nerves, vessels and brain glowing. */
 const HERO: Partial<Record<Layer, Partial<LayerLook>>> = {
@@ -430,16 +454,18 @@ function heroPreset(): void {
   b.frame(0.98, 1.76, 0.32);
 }
 
-function setLook(look: Look): void {
+function setLook(next: Look): void {
+  look = next;
   const b = body;
   if (!b) return;
   for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-look]"))
     btn.setAttribute("aria-pressed", String(btn.dataset.look === look));
+  const extra = look === "nerves" ? NERVE_FOCUS : look === "figure" ? FIGURE : {};
   for (const layer of Object.keys(LAYER_NAMES) as Layer[]) {
     const base = defaults[layer];
-    if (base) b.setLayer(layer, { ...base, ...(look === "nerves" ? NERVE_FOCUS[layer] : {}) });
+    if (base) b.setLayer(layer, { ...base, ...extra[layer] });
   }
-  b.setMode(look === "points" ? "points" : "xray");
+  b.setMode(look === "points" ? "points" : look === "figure" ? "figure" : "xray");
   renderLayers();
 }
 

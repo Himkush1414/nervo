@@ -28,7 +28,8 @@
             <button type="button" class="nav-item" data-view="map" aria-current="page"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-person-arms-spread"/></svg><span class="nav-label">Body</span></button>
             <button type="button" class="nav-expand" id="nav-body-expand" aria-expanded="false" aria-controls="nav-body-sub" aria-label="Body views"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-chevron-down"/></svg></button>
             <ul class="nav-sub" id="nav-body-sub" hidden>
-              <li><button type="button" class="nav-subitem" data-look="xray" aria-pressed="true">X-ray</button></li>
+              <li><button type="button" class="nav-subitem" data-look="figure" aria-pressed="true">Figure</button></li>
+              <li><button type="button" class="nav-subitem" data-look="xray" aria-pressed="false">Anatomy X-ray</button></li>
               <li><button type="button" class="nav-subitem" data-look="nerves" aria-pressed="false">Nerve focus</button></li>
               <li><button type="button" class="nav-subitem" data-look="points" aria-pressed="false">Point cloud</button></li>
             </ul>
@@ -124,7 +125,8 @@
                 <button type="button" class="control" id="reset-view" aria-keyshortcuts="0">Reset view</button>
                 <fieldset class="segmented">
                   <legend class="visually-hidden">Look</legend>
-                  <button type="button" class="control" data-look="xray" aria-pressed="true">X-ray</button>
+                  <button type="button" class="control" data-look="figure" aria-pressed="true">Figure</button>
+                  <button type="button" class="control" data-look="xray" aria-pressed="false">X-ray</button>
                   <button type="button" class="control" data-look="nerves" aria-pressed="false">Nerve focus</button>
                   <button type="button" class="control" data-look="points" aria-pressed="false">Point cloud</button>
                 </fieldset>

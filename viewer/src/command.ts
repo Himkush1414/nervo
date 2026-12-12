@@ -3,7 +3,7 @@
 // no model is needed. Unknown phrases fall back to search in the palette.
 
 export type LayerName = "skeleton" | "nerves" | "vessels" | "brain" | "organs" | "skin";
-export type LookName = "xray" | "nerves" | "points";
+export type LookName = "figure" | "xray" | "nerves" | "points";
 export type ViewName = "map" | "organs" | "signals";
 export type Switch = "labels" | "motion" | "contrast" | "lens";
 
@@ -37,6 +37,7 @@ const LAYERS: [RegExp, LayerName, string][] = [
 ];
 
 const LOOKS: [RegExp, LookName, string][] = [
+  [/^(figure|filaments?|light body)( (mode|look|view))?$/, "figure", "Figure"],
   [/^(x ?-?ray)( (mode|look|view))?$/, "xray", "X-ray"],
   [/^(nerve focus|focus (on )?(the )?nerves|nerves? (mode|look|view))$/, "nerves", "Nerve focus"],
   [/^(point cloud|points|dots)( (mode|look|view))?$/, "points", "Point cloud"],

@@ -38,6 +38,8 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { rigFrom } from "./figure.js";
+import { createFigureLayer, type FigureLayer } from "./figure3d.js";
 import { APPROXIMATE, buildNerveNet, type Nerve, type NerveNet, type V3 } from "./nerves.js";
 import { AdaptiveResolution } from "./quality.js";
 
@@ -90,7 +92,8 @@ export type PulseKind = keyof typeof PULSE;
 const HOVER = new Color("#ffffff");
 const SELECT = new Color("#5fd4ff");
 
-export type Mode = "xray" | "points";
+/** figure: the filament body (default); xray: anatomy layers; points: point cloud. */
+export type Mode = "xray" | "points" | "figure";
 
 export interface PulseOptions {
   kind: PulseKind;
@@ -520,7 +523,7 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
         // Reduced motion: the whole path glows briefly instead of a moving pulse.
         const d = l.still ? (total * k) / (TRAIL - 1) : head - k * 0.012;
         if (d < 0) break;
-        const p = along(l, d);
+        const p = posed(along(l, d));
         const g = l.gain * fade * (l.still ? 0.6 : 1 - k / TRAIL);
         pos.setXYZ(n, p[0], p[1], p[2]);
         col.setXYZ(n, l.color.r * g, l.color.g * g, l.color.b * g);
@@ -610,6 +613,7 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
     if (used > 0) camera.setViewOffset(w + used, h, used, 0, w, h);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
+    figure?.setSize(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
     request();
   }
 
@@ -838,7 +842,74 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
     return pts;
   }
 
+  // The filament figure, built on first use from the skin and the arm bones.
+  let figure: FigureLayer | undefined;
+  let figureFailed = false;
+  function ensureFigure(): FigureLayer | undefined {
+    if (figure || figureFailed) return figure;
+    const skin = batches.get("skin");
+    const skel = batches.get("skeleton");
+    const verts = (id: string) => {
+      const i = skel?.ids.indexOf(id) ?? -1;
+      return i >= 0
+        ? (skel?.geometries[i]?.getAttribute("position").array as Float32Array)
+        : undefined;
+    };
+    const rig = rigFrom(verts);
+    const skinGeo = skin?.geometries[0];
+    if (!rig || !skinGeo) {
+      figureFailed = true;
+      return undefined;
+    }
+    figure = createFigureLayer({
+      skin: skinGeo,
+      bones: skel?.geometries ?? [],
+      rig,
+      glow: glowSprite(),
+      pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      detail: lowPower ? 0.6 : 1,
+    });
+    figure.setLevel(mindLevel);
+    figure.setSize(canvas.width, canvas.height);
+    scene.add(figure.group);
+    return figure;
+  }
+  /** Rest-pose point to where it is drawn now (the figure bends the arms). */
+  function posed(p: V3): V3 {
+    return mode === "figure" && figure ? figure.poser.point(p) : p;
+  }
+  let mindLevel = 0;
+  let glowStrength = bloom.strength;
+  /** The figure is light itself: it carries more bloom than the anatomy looks. */
+  const FIGURE_BLOOM = 1.5;
+
   function applyMode(): void {
+    const fig = mode === "figure" ? ensureFigure() : undefined;
+    if (mode === "figure" && !fig) mode = "xray";
+    bloom.strength = glowStrength * (mode === "figure" ? FIGURE_BLOOM : 1);
+    bloom.radius = mode === "figure" ? 0.45 : 0.1;
+    if (figure) {
+      figure.group.visible = mode === "figure";
+      figure.setBones(
+        mode === "figure" && looks.skeleton.visible,
+        Math.min(0.6, looks.skeleton.opacity),
+      );
+      figure.setBrightness(
+        looks.skin.visible ? Math.max(0.15, looks.skin.opacity / LOOK.skin.opacity) : 0,
+      );
+    }
+    if (mode === "figure") {
+      for (const b of batches.values()) {
+        b.mesh.visible = false;
+        if (b.points) b.points.visible = false;
+      }
+      tubes.visible = false;
+      twigLines.visible = false;
+      mindCore.visible = false;
+      alertGroup.visible = false;
+      request();
+      return;
+    }
     for (const [layer, b] of batches) {
       const visible = looks[layer].visible;
       if (mode === "points") {
@@ -858,6 +929,17 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
     mindCore.visible = !!cingulate && looks.brain.visible;
     alertGroup.visible = looks.nerves.visible;
     request();
+  }
+
+  /** Head-on, waist to just above the beam, centred on the chest core. */
+  function frameFigure(): void {
+    if (!figure) return;
+    const lo = figure.poser.waist - 0.2;
+    const hi = figure.crown[1] + 0.26;
+    const target = new Vector3(0, (lo + hi) / 2, figure.core[2] - 0.05);
+    const half = (hi - lo) / 2;
+    const dist = (half / Math.tan((camera.fov * Math.PI) / 360)) * 1.04;
+    glide(target.clone().add(new Vector3(0, 0.02, 1).normalize().multiplyScalar(dist)), target);
   }
 
   const observer = new ResizeObserver(resize);
@@ -890,8 +972,13 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
       applyMode();
     },
     setMode(m) {
+      const was = mode;
       mode = m;
       applyMode();
+      if (mode === "figure" && was !== "figure") frameFigure();
+      // The anatomy looks show the whole body: leave the figure's waist-up framing.
+      else if (was === "figure" && mode !== "figure")
+        glide(home.position.clone(), home.target.clone());
     },
     focus(ids) {
       const prev = selected;
@@ -924,7 +1011,8 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
       const prev = selected;
       selected = new Set();
       for (const id of prev) repaintId(id);
-      glide(home.position.clone(), home.target.clone());
+      if (mode === "figure") frameFigure();
+      else glide(home.position.clone(), home.target.clone());
     },
     orbit(dx, dy) {
       const offset = camera.position.clone().sub(controls.target);
@@ -942,7 +1030,7 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
       request();
     },
     project(p) {
-      const v = new Vector3(...p).project(camera);
+      const v = new Vector3(...posed(p)).project(camera);
       if (v.z > 1) return undefined;
       return { x: ((v.x + 1) / 2) * host.clientWidth, y: ((1 - v.y) / 2) * host.clientHeight };
     },
@@ -959,6 +1047,8 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
     },
     setMindCore(level) {
       const k = Math.min(1, Math.max(0, level));
+      mindLevel = k;
+      figure?.setLevel(k);
       coreMat.opacity = 0.45 + 0.5 * k;
       mindCore.scale.setScalar(0.07 + 0.05 * k);
       request();
@@ -1070,7 +1160,8 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
     },
     setGlow(strength, threshold) {
       glow = strength > 0;
-      bloom.strength = strength;
+      glowStrength = strength;
+      bloom.strength = strength * (mode === "figure" ? FIGURE_BLOOM : 1);
       if (threshold !== undefined) bloom.threshold = threshold;
       request();
     },
