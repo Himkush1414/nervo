@@ -147,6 +147,16 @@ export const coreNerves = {
       reasons: z.array(z.string()),
     }),
   },
+  "immune.block": {
+    direction: "internal",
+    description:
+      "The local hub refused a request (wrong host, origin or token, bad body, too many).",
+    schema: z.object({
+      reason: z.enum(["host", "origin", "token", "content-type", "size", "json", "rate"]),
+      method: z.string().max(8),
+      path: z.string().max(120),
+    }),
+  },
 } satisfies Record<string, Omit<NerveDefinition, "name">>;
 
 export type CoreNerveName = keyof typeof coreNerves;

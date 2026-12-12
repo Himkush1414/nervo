@@ -3,9 +3,10 @@ import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { eventLogPath, readLastSignals } from "../src/core/eventlog.js";
 import { projectBus } from "../src/core/project-bus.js";
 import { AnatomyStore } from "../src/ui/anatomy-asset.js";
-import { startViewer, type ViewerServer } from "../src/ui/server.js";
+import { startViewer, type ViewerServer, withSessionMeta } from "../src/ui/server.js";
 
 let root: string;
 let viewer: ViewerServer;
@@ -191,5 +192,166 @@ describe("nervo view server: anatomy model", () => {
       viewer = prev;
       await second.close();
     }
+  });
+});
+
+describe("nervo view server: hub gateway (security plan S1)", () => {
+  let hub: ViewerServer;
+  let calls: unknown[];
+
+  function call(
+    method: string,
+    path: string,
+    headers: Record<string, string>,
+    body?: string,
+  ): Promise<{ status: number; body: string }> {
+    return new Promise((ok, fail) => {
+      const req = request({ host: "127.0.0.1", port: hub.port, path, method, headers }, (res) => {
+        let text = "";
+        res.on("data", (c) => {
+          text += c;
+        });
+        res.on("end", () => ok({ status: res.statusCode ?? 0, body: text }));
+      });
+      req.on("error", fail);
+      req.end(body);
+    });
+  }
+  const json = () => ({
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${hub.token}`,
+    Origin: `http://127.0.0.1:${hub.port}`,
+  });
+
+  beforeAll(async () => {
+    calls = [];
+    const statics = mkdtempSync(join(tmpdir(), "nervo-static-"));
+    writeFileSync(
+      join(statics, "index.html"),
+      "<!doctype html>\n<html><head><title>t</title>\n  </head><body></body></html>",
+    );
+    hub = await startViewer({
+      root,
+      staticDir: statics,
+      pollMs: 25,
+      api: [
+        {
+          method: "POST",
+          path: "/api/test",
+          bodyLimit: 64,
+          perMinute: 8,
+          handle: ({ res, body }) => {
+            calls.push(body);
+            res.writeHead(200, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ ok: true }));
+          },
+        },
+        {
+          method: "GET",
+          path: "/api/test-get",
+          handle: ({ res }) => {
+            res.end("ok");
+          },
+        },
+      ],
+    });
+  });
+
+  afterAll(async () => {
+    await hub?.close();
+  });
+
+  it("puts a fresh session token in index.html only, never in a URL", async () => {
+    const page = await new Promise<string>((ok) => {
+      request({ host: "127.0.0.1", port: hub.port, path: "/" }, (res) => {
+        let t = "";
+        res.on("data", (c) => {
+          t += c;
+        });
+        res.on("end", () => ok(t));
+      }).end();
+    });
+    expect(page).toContain(`<meta name="nervo-session" content="${hub.token}">`);
+    expect(page.indexOf("nervo-session")).toBeLessThan(page.indexOf("</head>"));
+    expect(hub.token).not.toBe(viewer.token);
+    expect(withSessionMeta("<p>x</p>", "T")).toBe(
+      '<meta name="nervo-session" content="T"><p>x</p>',
+    );
+  });
+
+  it("runs a route only with the token, an allowed Origin and a JSON body", async () => {
+    const good = await call("POST", "/api/test", json(), '{"hello":"hub"}');
+    expect(good).toEqual({ status: 200, body: '{"ok":true}' });
+    expect(calls).toEqual([{ hello: "hub" }]);
+    const { Origin: _o, ...native } = json();
+    expect((await call("POST", "/api/test", native, "{}")).status).toBe(200);
+    expect(
+      (await call("GET", "/api/test-get", { Authorization: `Bearer ${hub.token}` })).body,
+    ).toBe("ok");
+  });
+
+  it("refuses a missing or wrong token, foreign origins, forms, big bodies and floods", async () => {
+    const { Authorization: _a, ...noToken } = json();
+    expect(await call("POST", "/api/test", noToken, "{}")).toEqual({
+      status: 401,
+      body: '{"error":"token"}',
+    });
+    expect(
+      (
+        await call(
+          "POST",
+          "/api/test",
+          { ...json(), Authorization: `Bearer ${viewer.token}` },
+          "{}",
+        )
+      ).status,
+    ).toBe(401);
+    expect((await call("GET", "/api/test-get", {})).status).toBe(401);
+    expect(
+      (await call("POST", "/api/test", { ...json(), Origin: "https://evil.example" }, "{}")).status,
+    ).toBe(403);
+    expect((await call("POST", "/api/test", { ...json(), Origin: "null" }, "{}")).status).toBe(403);
+    expect(
+      (await call("POST", "/api/test", { ...json(), Host: "evil.example" }, "{}")).status,
+    ).toBe(403);
+    expect(
+      (
+        await call(
+          "POST",
+          "/api/test",
+          { ...json(), "Content-Type": "application/x-www-form-urlencoded" },
+          "a=1",
+        )
+      ).status,
+    ).toBe(415);
+    expect(
+      (await call("POST", "/api/test", { ...json(), "Content-Type": "text/plain" }, "{}")).status,
+    ).toBe(415);
+    expect(
+      (await call("POST", "/api/test", json(), JSON.stringify({ x: "y".repeat(100) }))).status,
+    ).toBe(413);
+    expect((await call("POST", "/api/test", json(), "{bad")).status).toBe(400);
+    expect((await call("POST", "/api/nope", json(), "{}")).status).toBe(405);
+    expect(
+      (await call("POST", "/api/nope", { ...json(), Origin: "https://evil.example" }, "{}")).status,
+    ).toBe(403);
+    expect((await call("GET", "/api/events", { Origin: "https://evil.example" })).status).toBe(403);
+    // Every call that got past the token check spent one of the 8 per minute.
+    const flood = [];
+    for (let i = 0; i < 4; i++) flood.push((await call("POST", "/api/test", json(), "{}")).status);
+    expect(flood).toContain(429);
+    expect(calls.length).toBe(4);
+  });
+
+  it("records refusals on the map as immune.block, throttled per reason", () => {
+    const blocks = readLastSignals(eventLogPath(root), 1000).filter(
+      (s) => s.nerve === "immune.block",
+    );
+    const reasons = blocks.map((s) => (s.payload as { reason: string }).reason);
+    expect(new Set(reasons)).toEqual(
+      new Set(["host", "origin", "token", "content-type", "size", "json", "rate"]),
+    );
+    expect(reasons.filter((r) => r === "origin")).toHaveLength(1);
+    expect(blocks.every((s) => s.source === "hub.gateway")).toBe(true);
   });
 });
