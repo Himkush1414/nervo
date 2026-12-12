@@ -939,6 +939,25 @@ code {
   text-shadow: none;
 }
 
+/* Simulated: a hatched glyph. Offline: a hollow ring, dim, never pulses. */
+.core-node.is-simulated .core-glyph {
+  padding: 0 2px;
+  border-radius: 3px;
+  background-image: repeating-linear-gradient(135deg, currentcolor 0 1.5px, transparent 1.5px 4px);
+  -webkit-text-fill-color: transparent;
+}
+
+.core-node.is-offline {
+  opacity: 0.7;
+}
+
+.core-node.is-offline .core-glyph {
+  border: 1.5px solid currentcolor;
+  border-radius: 50%;
+  font-size: 0;
+  text-shadow: none;
+}
+
 .core-node--mind .core-label,
 .core-node.is-planned .core-label {
   display: none;
@@ -1403,6 +1422,10 @@ code {
 .drawer p {
   margin: 0;
   font-size: 16px;
+}
+
+.drawer p + p {
+  margin-top: var(--space-2);
 }
 
 /* Chat: a sheet in the drawer's place (one right sheet at a time). */

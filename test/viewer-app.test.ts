@@ -147,6 +147,12 @@ function chatFetch(url: string, init?: RequestInit) {
         persistent: true,
         adapters: [
           {
+            id: "ollama",
+            label: "Local model (Ollama)",
+            ready: false,
+            detail: "Ollama isn't running on this computer.",
+          },
+          {
             id: "echo",
             label: "Echo (simulated)",
             ready: true,
@@ -522,6 +528,12 @@ describe("viewer shell", () => {
       expect(b.textContent).toContain("PLANNED");
       expect(b.getAttribute("aria-label")).toContain("planned, not built yet");
     }
+    // Chat brains show what the hub reported at start-up: shape plus word.
+    const node = (id: string) => document.querySelector<HTMLElement>(`.core-node[data-id="${id}"]`);
+    expect(node("local-llm")?.classList.contains("is-offline")).toBe(true);
+    expect(node("local-llm")?.textContent).toContain("Local LLM · OFFLINE");
+    expect(node("echo-brain")?.classList.contains("is-simulated")).toBe(true);
+    expect(node("echo-brain")?.getAttribute("aria-label")).toContain("simulated, a stand-in");
     const listed = [...document.querySelectorAll<HTMLButtonElement>(".core-planned-item")];
     expect(listed).toHaveLength(planned.length);
     expect($("core-planned-title").textContent).toContain("Planned, not built yet");
@@ -531,8 +543,14 @@ describe("viewer shell", () => {
   it("opens a Brain Core node's file with status, licence, cost and real events", () => {
     document.querySelector<HTMLButtonElement>('.core-node[data-id="local-llm"]')?.click();
     expect($("drawer-title").textContent).toBe("Local LLM");
-    expect($("drawer-sub").textContent).toBe("Brain core · ● Think · PLANNED (STRETCH)");
+    expect($("drawer-sub").textContent).toBe("Brain core · ● Think · OFFLINE");
     expect($("drawer-body").textContent).toContain("Ollama: MIT");
+    expect($("drawer-body").textContent).toContain("not running on this computer");
+    expect($("drawer-body").textContent).toContain(
+      "The hub says: Ollama isn't running on this computer.",
+    );
+    document.querySelector<HTMLButtonElement>('.core-node[data-id="other-ais"]')?.click();
+    expect($("drawer-sub").textContent).toBe("Brain core · ● Think · PLANNED (STRETCH)");
     expect($("drawer-body").textContent).toContain("None: it does not exist yet.");
     document.querySelector<HTMLButtonElement>('.core-node[data-id="linter"]')?.click();
     expect($("drawer-sub").textContent).toBe("Brain core · ■ Act · CONNECTED");
@@ -616,8 +634,11 @@ describe("viewer shell", () => {
       (o) => o.dataset.kind === "ask",
     );
     expect(ask?.textContent).toContain("Ask Nervo: “make the footer friendlier”");
+    const before = chatCalls.filter((c) => c.url === "/api/chat/adapters").length;
     ask?.click();
     expect($("chat").hidden).toBe(false);
+    // Reopening asks again which brains are ready (one may have started meanwhile).
+    expect(chatCalls.filter((c) => c.url === "/api/chat/adapters").length).toBe(before + 1);
     expect(await until(() => document.querySelectorAll(".chat-msg--assistant").length === 2)).toBe(
       true,
     );

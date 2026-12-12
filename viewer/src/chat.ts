@@ -93,6 +93,7 @@ export function createChat(opts: { onOpen?: () => void } = {}): ChatPanel {
   let streaming: AbortController | undefined;
   let returnFocus: HTMLElement | undefined;
   let loading: Promise<void> | undefined;
+  let historyLoaded: Promise<void> | undefined;
 
   const headers = (json = false): HeadersInit => ({
     Authorization: `Bearer ${token}`,
@@ -308,7 +309,9 @@ export function createChat(opts: { onOpen?: () => void } = {}): ChatPanel {
       opts.onOpen?.();
       panel.hidden = false;
       opener.setAttribute("aria-expanded", "true");
-      loading ??= Promise.all([loadAdapters(), loadHistory()]).then(() => undefined);
+      // Brains can start or stop between opens (Ollama started later), so ask every time.
+      historyLoaded ??= loadHistory();
+      if (!streaming) loading = Promise.all([loadAdapters(), historyLoaded]).then(() => undefined);
       input.focus();
     },
     close() {
