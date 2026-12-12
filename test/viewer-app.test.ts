@@ -14,6 +14,9 @@ const calls = {
   pulses: [] as [string, string, { kind: string; rate: number }][],
   alerts: [] as [string, string, string | undefined][],
   modes: [] as string[],
+  rings: [] as string[],
+  orbs: 0,
+  ringPulses: [] as [string[], number][],
   power: [] as boolean[],
   glow: [] as number[],
 };
@@ -65,6 +68,11 @@ vi.mock("../dist/viewer/body3d.js", () => ({
         looks[l] ?? { visible: true, opacity: 0.5, color: "#fff", base: 0, rim: 0 },
       setLayer: (l: string, look: object) => calls.layers.push([l, look]),
       setMode: (m: string) => calls.modes.push(m),
+      setRings: (rings: { def: { id: string } }[], orbs: unknown[]) => {
+        calls.rings = rings.map((r) => r.def.id);
+        calls.orbs = orbs.length;
+      },
+      ringPulse: (ids: string[], rate: number) => calls.ringPulses.push([ids, rate]),
       focus: (ids: string[]) => calls.focus.push(ids),
       mark: (ids: string[], c: string | undefined) => calls.mark.push([ids, c]),
       reset: () => calls.focus.push([]),
@@ -390,6 +398,16 @@ describe("viewer shell", () => {
     expect(calls.layers.at(-1)).toEqual(["skin", { visible: false }]);
   });
 
+  it("gives the figure one ring per system and pulses rings only from real signals", () => {
+    // Every organ in the map has its ring; the hub rings and the planned ones are there too.
+    expect(calls.rings).toEqual(
+      expect.arrayContaining(["linter", "mcp", "event-log", "chat", "storage", "phone"]),
+    );
+    expect(calls.orbs).toBeGreaterThan(0);
+    // The history sent at start never pulses: only live signals do (see the nerve pulse test).
+    expect(calls.ringPulses).toEqual([]);
+  });
+
   it("marks health with words and shapes, not colour alone, and tints the organ's parts", () => {
     const organ = document.querySelector('.organ[data-id="reflex.linter"]');
     expect(organ?.getAttribute("aria-label")).toContain("warning, 1 recoverable error");
@@ -540,6 +558,9 @@ describe("viewer shell", () => {
     };
     listeners.get("signals")?.({ data: JSON.stringify([live]) });
     expect(calls.pulses).toEqual([["reflex.linter", "sense.cc-hooks", { kind: "out", rate: 1 }]]);
+    // The same signal runs its ring and the event log's (planned rings never pulse), at the
+    // organ's real rate: three linter signals in the history plus this one, in the last minute.
+    expect(calls.ringPulses.at(-1)).toEqual([["linter", "event-log"], 4]);
     // A request from the hand travels in, towards the cord (the linter logs it as its own).
     const req = {
       ...live,

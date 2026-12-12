@@ -41,6 +41,14 @@ There are two kinds of page:
 - The core glows with the real signal rate. A narrow beam rises from the crown. Nothing on the body moves unless a real signal does.
 - Bones are posed points and off by default. Nerves, vessels, the brain and organs belong to the Anatomy X-ray and Nerve focus looks.
 
+**Orbital rings** (`viewer/src/rings.ts`, drawn in the figure look):
+- Each ring is one real system: Claude Code, MCP, the linter, hooks, the event log, the chat brain, rules and patterns, the note writer, project setup, the scaffolder and the CLI.
+- A ring passes exactly through its organ's place on the figure; that node is the organ. It's centred at the node's height and a little behind it, so each orbit is wide, flat and tilted.
+- Beads run along each ring, with smaller, dimmer beads on the far side for depth.
+- A white-hot pulse runs once round a ring **only on a real signal** of that system. The event log ring takes every signal. The ring's brightness follows that organ's real rate. Under reduced motion the ring brightens briefly instead.
+- Planned systems (Storage, Phone app) are faint dashed rings that never pulse. Planned Brain Core parts float as hollow orbs.
+- Hover names a ring. A click opens its organ, or Signals or Chat for the hub rings. Planned ones open nothing; the hover says they aren't built yet.
+
 ## 3. Colour has a job
 
 | Token | Dark | Job |

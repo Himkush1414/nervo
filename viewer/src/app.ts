@@ -12,6 +12,7 @@ import {
   setNodeStatus,
 } from "./core.js";
 import { createOverview, type Overview } from "./overview.js";
+import { RINGS, ringsFor } from "./rings.js";
 import { Ring } from "./scheduler.js";
 
 type Direction = "afferent" | "efferent" | "internal";
@@ -336,6 +337,7 @@ async function showBody(lod: "default" | "low", forced = false): Promise<void> {
   renderLayers();
   renderLabels();
   renderHealth();
+  applyRings();
   showCore();
   const hero = new URLSearchParams(location.hash.slice(1)).get("preset") === "hero";
   if (!hero) setLook(look);
@@ -607,6 +609,15 @@ function focusOrgan(id: string): void {
 
 /** A picked or searched part: its organ's file when it maps to one, otherwise a part file. */
 function openPart(part: Part, from?: HTMLElement): void {
+  // Rings and orbs on the figure: a ring opens its organ (or the page it stands for).
+  if (part.id.startsWith("ring:") || part.id.startsWith("orb:")) {
+    const def = RINGS.find((r) => `ring:${r.id}` === part.id);
+    if (def?.organ) openOrgan(def.organ, from);
+    else if (def?.opens === "signals") setView("signals");
+    else if (def?.opens === "chat") chat?.open($<HTMLElement>("chat-open"));
+    // Planned rings and orbs open nothing: the hover label already says they aren't built yet.
+    return;
+  }
   const organ = partOrgan.get(part.id);
   state.part = part;
   state.coreNode = undefined;
@@ -1158,7 +1169,36 @@ function play(s: Routed): void {
   if (state.paused || replay) return;
   flash(s.organ);
   firePulses(s);
+  pulseRings(s);
   pulseCore(s);
+}
+
+/** The figure's rings this real signal belongs to; brighter with that organ's real rate. */
+function pulseRings(s: Routed, at = Date.now()): void {
+  const b = body;
+  if (!b) return;
+  const ids = ringsFor(s);
+  if (ids.length === 0) return;
+  const rate = state.signals.newest(state.signals.size, (x) => {
+    const t = Date.parse(x.ts);
+    return t <= at && t > at - MINUTE && x.organ === s.organ;
+  }).length;
+  b.ringPulse(ids, rate);
+}
+
+/** One ring per system, crossing the figure at its organ; planned Brain Core parts float as orbs. */
+function applyRings(): void {
+  const b = body;
+  if (!b) return;
+  const rings = RINGS.flatMap((def) => {
+    const at = def.organ ? anchors.get(def.organ) : def.at;
+    return at ? [{ def, at }] : [];
+  });
+  const orbs = NODES.filter((n) => n.status === "planned").map((n) => ({
+    id: n.id,
+    label: n.label,
+  }));
+  b.setRings(rings, orbs);
 }
 
 // ---------- replay: real history from the time strip, compressed ----------
@@ -1181,6 +1221,7 @@ function startReplay(minutes = STRIP_MINUTES): void {
       () => {
         flash(s.organ);
         firePulses(s, Date.parse(s.ts));
+        pulseRings(s, Date.parse(s.ts));
         pulseCore(s);
       },
       (Date.parse(s.ts) - t0) / k,
