@@ -28,7 +28,8 @@ describe("lint performance", () => {
         encoding: "utf8",
       });
       const wall = Math.round(performance.now() - started);
-      expect(r.status, r.stderr).not.toBe(2);
+      expect(r.status, `signal ${r.signal}; stderr: ${r.stderr}`).not.toBe(2);
+      expect(r.stdout, `status ${r.status}, signal ${r.signal}; stderr: ${r.stderr}`).not.toBe("");
       const report = JSON.parse(r.stdout) as { durationMs: number; totals: { files: number } };
       expect(report.totals.files).toBe(1);
       expect(report.durationMs).toBeLessThan(1500);
