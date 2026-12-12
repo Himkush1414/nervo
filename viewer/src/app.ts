@@ -700,6 +700,26 @@ async function loadBrainStatus(): Promise<void> {
   } catch {
     // The hub is older or busy: keep the defaults.
   }
+  try {
+    // Limbs exist only when the project has .nervo/ (the audit log lives there).
+    const res = await fetch("/api/actions/limbs", {
+      headers: { Authorization: `Bearer ${sessionToken()}` },
+      signal: AbortSignal.timeout(3000),
+    });
+    const data = res.ok
+      ? ((await res.json()) as { limbs: { id: string }[]; stopped: boolean })
+      : undefined;
+    const on = data?.limbs.some((l) => l.id === "limb.note") === true && !data.stopped;
+    setNodeStatus(
+      "notes",
+      on ? "connected" : "offline",
+      on
+        ? "Limbs are on: cards are confirmed by you and logged in .nervo/audit."
+        : "Limbs are off here: this project has no .nervo/ folder for the audit log (run nervo init).",
+    );
+  } catch {
+    // Keep it offline.
+  }
 }
 
 /** The Brain Core panel: the real brain's points, Nervo's parts and planned parts. */

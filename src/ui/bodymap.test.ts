@@ -18,8 +18,10 @@ describe("body map", () => {
   });
 
   it("places every organ on anatomy regions the model's manifest lists", () => {
-    // Regions written into the anatomy manifest by scripts/anatomy/selection.mjs.
-    const groups = new Set(GROUPS);
+    // Regions written into the anatomy manifest by scripts/anatomy/selection.mjs,
+    // plus single parts of the anatomy-v1 model (checked in its manifest.json, 2026-12-12).
+    const MODEL_PARTS = ["FMA23464", "FMA23467"]; // right radius, right ulna
+    const groups = new Set([...GROUPS, ...MODEL_PARTS]);
     for (const o of ORGANS) {
       expect(o.anatomy.length, o.id).toBeGreaterThan(0);
       for (const id of o.anatomy) expect(groups, `${o.id} ${id}`).toContain(id);

@@ -90,6 +90,15 @@ export const ORGANS: Organ[] = [
     site: "Right foot",
   },
   {
+    id: "limb.note",
+    biology: "Limb",
+    label: "Note writer",
+    purpose:
+      "Writes Markdown notes into the output folder, only after you confirm the exact note on a card.",
+    anatomy: ["FMA23464", "FMA23467"],
+    site: "Right forearm (radius and ulna)",
+  },
+  {
     id: "core.cli",
     biology: "Voice",
     label: "nervo CLI",

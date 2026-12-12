@@ -1594,6 +1594,69 @@ code {
   color: var(--ember);
 }
 
+.chat-msg--card {
+  border-color: rgb(255 122 200 / 45%);
+}
+
+.chat-tag--confirm {
+  background-image: none;
+  color: var(--magenta);
+}
+
+.chat-preview {
+  max-height: 200px;
+  margin: var(--space-2) 0;
+  padding: var(--space-2);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background-color: var(--bg);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat-meta {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.chat-card-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+}
+
+.chat-outcome {
+  margin: 0;
+  font-size: 13px;
+}
+
+.chat-outcome:empty {
+  display: none;
+}
+
+.chat-outcome[data-ok="true"] {
+  color: var(--green);
+}
+
+.chat-outcome[data-ok="true"]::before {
+  content: "● ";
+}
+
+.chat-outcome[data-ok="false"]::before {
+  content: "○ ";
+}
+
+.chat-preview:focus-visible {
+  outline: 2px solid var(--ember);
+  outline-offset: 2px;
+}
+
 .chat-form {
   display: grid;
   gap: var(--space-2);
