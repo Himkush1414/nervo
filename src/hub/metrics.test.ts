@@ -11,22 +11,29 @@ import {
   SignalArchive,
 } from "./metrics.js";
 
-const at = (iso: string, nerve: string, payload: Record<string, unknown> = {}) => ({
+const at = (
+  iso: string,
+  nerve: string,
+  payload: Record<string, unknown> = {},
+  source = "test.organ",
+) => ({
   ts: iso,
   nerve,
   payload,
+  source,
 });
 const DAY = 86_400_000;
 
 describe("metrics", () => {
   const signals = [
     at("2026-12-01T10:00:00.000Z", "cc.session.start"),
-    at("2026-12-01T10:05:00.000Z", "lint.summary"),
-    at("2026-12-01T10:05:00.000Z", "lint.finding", { severity: "floor" }),
-    at("2026-12-01T10:05:01.000Z", "lint.finding", { severity: "reflex" }),
+    at("2026-12-01T10:05:00.000Z", "lint.summary", { counts: { floor: 1 } }, "reflex.linter"),
+    at("2026-12-01T10:05:00.000Z", "lint.finding", { severity: "floor" }, "reflex.linter"),
+    at("2026-12-01T10:05:01.000Z", "lint.finding", { severity: "reflex" }, "reflex.linter"),
     at("2026-12-02T09:00:00.000Z", "chat.request"),
     at("2026-12-02T09:00:02.000Z", "chat.done", { tokens: 40, outcome: "ok" }),
     at("2026-12-03T23:30:00.000Z", "mcp.call", { tool: "rules_search", ok: true }),
+    at("2026-12-03T23:40:00.000Z", "lint.summary", { counts: { floor: 0 } }, "reflex.linter"),
     // The previous period (the 3 days before 1 Dec).
     at("2026-11-29T12:00:00.000Z", "lint.summary"),
     at("2026-11-30T12:00:00.000Z", "immune.block", { reason: "origin" }),
@@ -40,11 +47,13 @@ describe("metrics", () => {
   it("counts real signals per bucket, with totals and the period before", () => {
     const m = computeMetrics(signals, q);
     expect(m.starts).toHaveLength(3);
-    expect(m.series.signals).toEqual([4, 2, 1]);
-    expect(m.series.lint_runs).toEqual([1, 0, 0]);
+    expect(m.series.signals).toEqual([4, 2, 2]);
+    expect(m.series.lint_runs).toEqual([1, 0, 1]);
+    expect(m.totals).toMatchObject({ reflex_findings: 1, polish_findings: 0, clean_runs: 1 });
+    expect(m.bySource).toEqual({ "test.organ": 4, "reflex.linter": 4 });
     expect(m.series.floor_findings).toEqual([1, 0, 0]);
     expect(m.series.chat_tokens).toEqual([0, 40, 0]);
-    expect(m.totals).toMatchObject({ signals: 7, sessions: 1, mcp_calls: 1, chat_turns: 1 });
+    expect(m.totals).toMatchObject({ signals: 8, sessions: 1, mcp_calls: 1, chat_turns: 1 });
     expect(m.previous).toMatchObject({ signals: 2, lint_runs: 1, blocked: 1 });
     expect(m.since).toBe("2026-11-29T12:00:00.000Z");
     for (const id of METRIC_IDS) expect(m.definitions[id].definition.length).toBeGreaterThan(20);

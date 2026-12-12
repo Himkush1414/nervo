@@ -227,6 +227,7 @@ const until = async (ok: () => boolean) => {
 };
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const hubCalls: { url: string; auth: string | null }[] = [];
 const key = (k: string, opts: KeyboardEventInit = {}, target: EventTarget = document) =>
   target.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, ...opts }));
 
@@ -272,6 +273,39 @@ beforeAll(async () => {
   };
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
     if (url.startsWith("/api/chat") || url.startsWith("/api/actions")) return chatFetch(url, init);
+    if (url.startsWith("/api/metrics") || url === "/api/history") {
+      hubCalls.push({ url, auth: new Headers(init?.headers).get("authorization") });
+      if (url === "/api/history")
+        return { ok: true, json: async () => ({ available: true, commits: [] }) };
+      const u = new URL(url, "http://x");
+      const from = u.searchParams.get("from") as string;
+      const zeros = (n: number) => new Array(n).fill(0);
+      const ids = [
+        "signals",
+        "lint_runs",
+        "floor_findings",
+        "reflex_findings",
+        "polish_findings",
+        "clean_runs",
+        "mcp_calls",
+        "chat_turns",
+      ];
+      return {
+        ok: true,
+        json: async () => ({
+          from,
+          to: u.searchParams.get("to"),
+          bucket: "day",
+          starts: [from],
+          series: Object.fromEntries(ids.map((id) => [id, id === "signals" ? [6] : zeros(1)])),
+          totals: Object.fromEntries(ids.map((id) => [id, id === "signals" ? 6 : 0])),
+          previous: Object.fromEntries(ids.map((id) => [id, 0])),
+          bySource: { "reflex.linter": 3, "sense.cc-hooks": 2, "thalamus.mcp": 1 },
+          since: from,
+          definitions: Object.fromEntries(ids.map((id) => [id, { label: id, definition: id }])),
+        }),
+      };
+    }
     return { json: async () => routes[url] };
   }) as never;
   globalThis.EventSource = class {
@@ -638,6 +672,33 @@ describe("viewer shell", () => {
     nav("map")?.click();
     expect($("shell").classList.contains("is-data")).toBe(false);
     expect(($("view-map") as HTMLElement).inert).toBe(false);
+  });
+
+  it("Overview is the first rail item and loads real numbers with the session token", async () => {
+    const first = document.querySelector<HTMLButtonElement>(".nav .nav-item");
+    expect(first?.dataset.view).toBe("overview");
+    first?.click();
+    expect($("crumb-page").textContent).toBe("Overview");
+    expect($("view-overview").hidden).toBe(false);
+    await vi.waitFor(() =>
+      expect(document.querySelectorAll("#view-overview .ov-kpi:not(.skeleton)")).toHaveLength(6),
+    );
+    expect(hubCalls.map((c) => c.url.split("?")[0])).toEqual([
+      "/api/metrics",
+      "/api/metrics",
+      "/api/history",
+    ]);
+    expect(hubCalls.every((c) => c.auth === "Bearer test-token")).toBe(true);
+    // The organs table uses the body map's organs and the hub's per-source counts.
+    const linter = [...document.querySelectorAll("#view-overview .ov-table tbody tr")].find((r) =>
+      r.textContent?.includes("Linter"),
+    );
+    expect(linter?.querySelector(".cell-num")?.textContent).toBe("3");
+    expect(linter?.textContent).toContain("50%");
+    // Health is a glyph and a word, never colour alone.
+    expect(linter?.querySelector(".dot")?.textContent).toMatch(/^[●◐○▲✕■]$/u);
+    document.querySelector<HTMLButtonElement>('.nav-item[data-view="map"]')?.click();
+    expect($("view-overview").hidden).toBe(true);
   });
 
   it("Appearance switches the theme and Low power, and remembers them", () => {

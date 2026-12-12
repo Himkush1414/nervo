@@ -23,6 +23,7 @@
           </div>
         </div>
         <ul class="nav">
+          <li><button type="button" class="nav-item" data-view="overview"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-layout-dashboard"/></svg><span class="nav-label">Overview</span></button></li>
           <li class="nav-group">
             <button type="button" class="nav-item" data-view="map" aria-current="page"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-person-arms-spread"/></svg><span class="nav-label">Body</span></button>
             <button type="button" class="nav-expand" id="nav-body-expand" aria-expanded="false" aria-controls="nav-body-sub" aria-label="Body views"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-chevron-down"/></svg></button>
@@ -32,7 +33,7 @@
               <li><button type="button" class="nav-subitem" data-look="points" aria-pressed="false">Point cloud</button></li>
             </ul>
           </li>
-          <li><button type="button" class="nav-item" data-view="organs"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-layout-dashboard"/></svg><span class="nav-label">Organs</span></button></li>
+          <li><button type="button" class="nav-item" data-view="organs"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-table"/></svg><span class="nav-label">Organs</span></button></li>
           <li><button type="button" class="nav-item" id="chat-open" aria-expanded="false" aria-controls="chat" aria-keyshortcuts="C"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-message-square"/></svg><span class="nav-label">Chat</span></button></li>
           <li><button type="button" class="nav-item" data-view="signals"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-activity"/></svg><span class="nav-label">Signals</span></button></li>
         </ul>
@@ -146,6 +147,8 @@
               </section>
             </div>
           </section>
+
+          <section class="view view--overview" id="view-overview" aria-labelledby="overview-title" hidden></section>
 
           <section class="view view--organs" id="view-organs" aria-labelledby="organs-title" hidden>
             <h2 class="view-title" id="organs-title">Organs</h2>

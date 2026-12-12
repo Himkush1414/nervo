@@ -11,11 +11,12 @@ import {
   REGIONS,
   setNodeStatus,
 } from "./core.js";
+import { createOverview, type Overview } from "./overview.js";
 import { Ring } from "./scheduler.js";
 
 type Direction = "afferent" | "efferent" | "internal";
 type Color = "green" | "blue" | "amber" | "red" | "gray";
-type View = "map" | "organs" | "signals";
+type View = "map" | "overview" | "organs" | "signals";
 
 interface Organ {
   id: string;
@@ -1298,18 +1299,53 @@ function refresh(): void {
   renderNotes();
   connect();
   void loadBrainStatus();
+  if (state.view === "overview") void overview?.refresh();
   $<HTMLElement>("chat-live").textContent = "";
 }
 
 // ---------- views, toggles ----------
 
-const VIEW_NAME: Record<View, string> = { map: "Body", organs: "Organs", signals: "Signals" };
+const VIEW_NAME: Record<View, string> = {
+  map: "Body",
+  overview: "Overview",
+  organs: "Organs",
+  signals: "Signals",
+};
+
+let overview: Overview | undefined;
+/** Hub JSON with the session token; throws with the hub's reason on an error status. */
+async function hubJson<T>(url: string): Promise<T> {
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${sessionToken()}` } });
+  const body = (await res.json()) as T & { error?: string };
+  if (res.ok === false) throw new Error(body.error ?? `HTTP ${res.status}`);
+  return body;
+}
+function showOverview(): void {
+  overview ??= createOverview({
+    host: $<HTMLElement>("view-overview"),
+    fetchJson: hubJson,
+    organs: () =>
+      (state.map?.organs ?? []).map((o) => {
+        const color = verdict(o.id).color;
+        return {
+          id: o.id,
+          name: o.biology,
+          what: o.label,
+          health: { color, word: STATUS_WORD[color], glyph: STATUS_GLYPH[color] },
+        };
+      }),
+    openOrgan: (id, from) => openOrgan(id, from),
+  });
+  void overview.refresh();
+}
 
 /** Scene pages keep the figure; data pages open a glass workspace over the dimmed scene. */
 function setView(view: View): void {
   state.view = view;
   const data = view !== "map";
-  for (const v of ["organs", "signals"] as View[]) $<HTMLElement>(`view-${v}`).hidden = v !== view;
+  for (const v of ["overview", "organs", "signals"] as View[])
+    $<HTMLElement>(`view-${v}`).hidden = v !== view;
+  if (view === "overview") showOverview();
   const map = $<HTMLElement>("view-map");
   map.hidden = false;
   map.inert = data;
@@ -1568,6 +1604,7 @@ function searchItems(): Item[] {
     }
   }
   items.push(
+    { kind: "view", label: "Overview: key numbers and charts", run: () => setView("overview") },
     { kind: "view", label: "Body map", run: () => setView("map") },
     { kind: "view", label: "Organs list", run: () => setView("organs") },
     { kind: "view", label: "All signals", run: () => setView("signals") },
@@ -1967,7 +2004,8 @@ async function start(): Promise<void> {
   // Deep links: #view=signals, #organ=reflex.linter
   const params = new URLSearchParams(location.hash.slice(1));
   const view = params.get("view");
-  if (view === "map" || view === "organs" || view === "signals") setView(view);
+  if (view === "map" || view === "overview" || view === "organs" || view === "signals")
+    setView(view);
   const organ = params.get("organ");
   if (organ && organById(organ)) openOrgan(organ);
   // Before the Brain Core is built, so the chat brains' nodes show their real state.
