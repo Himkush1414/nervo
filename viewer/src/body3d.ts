@@ -42,6 +42,8 @@ import { rigFrom } from "./figure.js";
 import { createFigureLayer, type FigureLayer } from "./figure3d.js";
 import { APPROXIMATE, buildNerveNet, type Nerve, type NerveNet, type V3 } from "./nerves.js";
 import { AdaptiveResolution } from "./quality.js";
+import type { RingDef } from "./rings.js";
+import { createRingLayer, type OrbSpec, type RingHit, type RingLayer } from "./rings3d.js";
 
 export { type CoreGL, type CoreGLOptions, createCoreGL } from "./core3d.js";
 export { APPROXIMATE, type Nerve, type NerveNet } from "./nerves.js";
@@ -153,6 +155,13 @@ export interface Body3D {
   pixelRatio(): number;
   /** Renders `frames` frames back to back and returns the mean frame time in ms. */
   benchmark(frames: number): Promise<number>;
+  /**
+   * The figure's orbital rings: one per system, crossing the body at `at` (rest pose).
+   * Hover and click report them as parts with ids "ring:<id>" and "orb:<id>".
+   */
+  setRings(rings: { def: RingDef; at: V3 }[], orbs: OrbSpec[]): void;
+  /** Pulse these rings for one real signal; `rate` is that system's signals per minute. */
+  ringPulse(ids: string[], rate: number): void;
   /** The canvas, for focus and keyboard handling. */
   canvas: HTMLCanvasElement;
   dispose(): void;
@@ -614,6 +623,7 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
     figure?.setSize(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
+    ringLayer?.setSize(w * renderer.getPixelRatio(), h * renderer.getPixelRatio());
     request();
   }
 
@@ -678,6 +688,7 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
       moving = true;
     }
     if (updatePulses(now)) moving = true;
+    if (mode === "figure" && ringLayer?.update(now)) moving = true;
     // Light flows along the nerves while motion is on: keep drawing (30 fps in low power).
     const flowing = flowOn.value > 0 && tubes.visible && !document.hidden;
     if (flowing) flowTime.value = now / 1000;
@@ -764,7 +775,12 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
       hovered = hit;
       repaint(prev);
       repaint(hit);
-      const part = hit ? parts.get(hit.id) : undefined;
+      const ring = mode === "figure" ? ringAt(at.x, at.y) : undefined;
+      const part = ring
+        ? parts.get(`${ring.kind}:${ring.id}`)
+        : hit
+          ? parts.get(hit.id)
+          : undefined;
       const r = canvas.getBoundingClientRect();
       opts.onHover?.(part, at.x - r.left, at.y - r.top);
       canvas.style.cursor = part ? "pointer" : "";
@@ -785,6 +801,11 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
   canvas.addEventListener("pointerup", (e) => {
     if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) return;
     down = undefined;
+    if (mode === "figure") {
+      const ring = ringAt(e.clientX, e.clientY);
+      opts.onPick?.(ring ? parts.get(`${ring.kind}:${ring.id}`) : undefined);
+      return;
+    }
     const hit = pick(e.clientX, e.clientY);
     opts.onPick?.(hit ? parts.get(hit.id) : undefined);
   });
@@ -872,11 +893,69 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
     figure.setLevel(mindLevel);
     figure.setSize(canvas.width, canvas.height);
     scene.add(figure.group);
+    buildRings();
     return figure;
   }
   /** Rest-pose point to where it is drawn now (the figure bends the arms). */
   function posed(p: V3): V3 {
     return mode === "figure" && figure ? figure.poser.point(p) : p;
+  }
+  let ringInput: { rings: { def: RingDef; at: V3 }[]; orbs: OrbSpec[] } | undefined;
+  let ringLayer: RingLayer | undefined;
+  /** (Re)builds the rings on the posed figure; needs both the figure and the ring list. */
+  function buildRings(): void {
+    if (!figure || !ringInput) return;
+    if (ringLayer) {
+      scene.remove(ringLayer.group);
+      ringLayer.dispose();
+    }
+    const fig = figure;
+    const rings = ringInput.rings.map((r) => ({ def: r.def, node: fig.poser.point(r.at) }));
+    ringLayer = createRingLayer({
+      rings,
+      orbs: ringInput.orbs,
+      centre: [0, fig.core[1] + 0.02, fig.core[2] - 0.07],
+      glow: glowSprite(),
+      pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      reducedMotion: opts.reducedMotion,
+    });
+    for (const id of [...parts.keys()])
+      if (id.startsWith("ring:") || id.startsWith("orb:")) parts.delete(id);
+    for (const r of rings)
+      parts.set(`ring:${r.def.id}`, {
+        id: `ring:${r.def.id}`,
+        name: r.def.planned
+          ? `${r.def.label} (planned: not built yet, never pulses)`
+          : `${r.def.label} ring`,
+        layer: "organs",
+        center: r.node,
+        size: [0, 0, 0],
+      });
+    for (const o of ringInput.orbs)
+      parts.set(`orb:${o.id}`, {
+        id: `orb:${o.id}`,
+        name: `${o.label} (planned: not built yet)`,
+        layer: "organs",
+        center: ringLayer.orbOf(o.id) ?? [0, 0, 0],
+        size: [0, 0, 0],
+      });
+    ringLayer.group.visible = mode === "figure";
+    ringLayer.setSize(canvas.width, canvas.height);
+    scene.add(ringLayer.group);
+    request();
+  }
+  function ringAt(x: number, y: number): RingHit | undefined {
+    if (!ringLayer) return undefined;
+    const r = canvas.getBoundingClientRect();
+    return ringLayer.pick(
+      (p) => {
+        const v = new Vector3(...p).project(camera);
+        if (v.z > 1) return undefined;
+        return { x: ((v.x + 1) / 2) * r.width, y: ((1 - v.y) / 2) * r.height };
+      },
+      x - r.left,
+      y - r.top,
+    );
   }
   let mindLevel = 0;
   let glowStrength = bloom.strength;
@@ -888,6 +967,7 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
     if (mode === "figure" && !fig) mode = "xray";
     bloom.strength = glowStrength * (mode === "figure" ? FIGURE_BLOOM : 1);
     bloom.radius = mode === "figure" ? 0.45 : 0.1;
+    if (ringLayer) ringLayer.group.visible = mode === "figure";
     if (figure) {
       figure.group.visible = mode === "figure";
       figure.setBones(
@@ -1070,6 +1150,15 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
         };
         requestAnimationFrame(step);
       });
+    },
+    setRings(rings, orbs) {
+      ringInput = { rings, orbs };
+      buildRings();
+    },
+    ringPulse(ids, rate) {
+      if (mode !== "figure" || !ringLayer) return;
+      ringLayer.pulse(ids, rate);
+      request();
     },
     nerves: net,
     sample(layer, count) {
