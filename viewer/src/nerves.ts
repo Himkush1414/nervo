@@ -70,6 +70,8 @@ export const ORGAN_KEYS: Record<string, string> = {
   "motor.init": "hand:palm:right",
   "motor.scaffold": "foot:sole:right",
   "core.cli": "larynx",
+  // Limbs live on the forearms; the note writer on the right one, on the median nerve.
+  "limb.note": "forearm:median:right",
 };
 
 export const APPROXIMATE =

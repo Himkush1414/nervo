@@ -302,14 +302,16 @@ export const NODES: CoreNode[] = [
     id: "notes",
     label: "Markdown notes",
     region: "act",
-    status: "planned",
+    // Offline until the hub says limbs are on (they need the project's .nervo/ folder).
+    status: "offline",
     anchor: "right precentral gyrus",
-    organs: [],
-    what: "Writes a Markdown note into an allowlisted output folder, after you confirm.",
-    how: "Planned: a permission-gated tool limb.",
+    // Back and a little low: the left precentral gyrus (Scaffolds) is at the same place in side view.
+    offset: [0, -0.034, -0.033],
+    organs: ["limb.note"],
+    what: "Writes a Markdown note into the project's output folder, after you confirm the exact note on a card.",
+    how: "Type /note Title: text in the chat. The card shows the exact path and content; nothing is written until you press Confirm.",
     licence: NERVO,
     cost: FREE,
-    rating: "REALISTIC",
   },
 ];
 

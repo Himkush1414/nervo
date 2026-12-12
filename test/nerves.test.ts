@@ -93,6 +93,8 @@ describe("generated nerve network", () => {
 
   it("routes every Nervo link along real nerve paths", () => {
     expect(Object.keys(ORGAN_KEYS).sort()).toEqual(ORGANS.map((o) => o.id).sort());
+    for (const [organ, key] of Object.entries(ORGAN_KEYS))
+      expect(net.waypoints.has(key), `${organ} → ${key}`).toBe(true);
     for (const e of EDGES) {
       const r = net.route(e.from, e.to);
       expect(r, e.id).toBeDefined();

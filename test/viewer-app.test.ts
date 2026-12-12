@@ -99,6 +99,8 @@ const manifest = {
     part("FMA8", "right talus", "skeleton", [-0.1, 0.05, 0]),
     part("FMA9", "thyroid cartilage", "skeleton", [0, 1.45, 0.04]),
     part("FMA24474", "right femur", "skeleton", [-0.1, 0.7, 0]),
+    part("FMA23464", "right radius", "skeleton", [-0.25, 1.0, 0]),
+    part("FMA23467", "right ulna", "skeleton", [-0.26, 1.0, 0]),
   ],
   groups: [
     { id: "FMA61819", name: "left cerebral hemisphere", parts: ["FMA1", "FMA2"] },
@@ -140,6 +142,41 @@ const chatCalls: { url: string; init?: RequestInit }[] = [];
 const enc = new TextEncoder();
 function chatFetch(url: string, init?: RequestInit) {
   chatCalls.push({ url, init });
+  if (url === "/api/actions/limbs")
+    return {
+      ok: true,
+      json: async () => ({
+        limbs: [{ id: "limb.note", label: "Write a Markdown note" }],
+        stopped: false,
+      }),
+    };
+  if (url === "/api/actions/propose") {
+    const { input } = JSON.parse(String(init?.body)) as { input: { title: string; text: string } };
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        proposal: {
+          id: "01M9MA000000000000000000AA",
+          limb: "limb.note",
+          label: "Write a Markdown note",
+          summary: "Write a note to out/notes/2026-12-12-hero.md (24 bytes)",
+          preview: `# ${input.title}\n\n${input.text}\n`,
+          path: "out/notes/2026-12-12-hero.md",
+          bytes: 24,
+          hash: "ab".repeat(32),
+          expiresAt: new Date(Date.now() + 120_000).toISOString(),
+        },
+      }),
+    };
+  }
+  if (url === "/api/actions/confirm")
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ ok: true, result: "Wrote out/notes/2026-12-12-hero.md", bytes: 24 }),
+    };
+  if (url === "/api/actions/reject") return { ok: true, json: async () => ({ rejected: true }) };
   if (url === "/api/chat/adapters")
     return {
       ok: true,
@@ -229,7 +266,7 @@ beforeAll(async () => {
     "/anatomy/manifest.json": manifest,
   };
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
-    if (url.startsWith("/api/chat")) return chatFetch(url, init);
+    if (url.startsWith("/api/chat") || url.startsWith("/api/actions")) return chatFetch(url, init);
     return { json: async () => routes[url] };
   }) as never;
   globalThis.EventSource = class {
@@ -373,7 +410,7 @@ describe("viewer shell", () => {
   it("ticks the start-up steps with what really happened", () => {
     const step = (id: string) => document.querySelector<HTMLElement>(`#boot [data-step="${id}"]`);
     expect(step("model")?.classList.contains("is-done")).toBe(true);
-    expect(step("body")?.textContent).toBe("Body built: 10 parts");
+    expect(step("body")?.textContent).toBe("Body built: 12 parts");
     expect(step("nerves")?.textContent).toBe("Nerve network: 2 paths, 0 branches (approximate)");
     expect(step("core")?.textContent).toBe("Brain Core online (2D)");
   });
@@ -655,5 +692,73 @@ describe("viewer shell", () => {
     ).toBe(true);
     expect(document.querySelector("#chat-log")?.textContent).not.toContain("ghp_aaaa");
     ($("chat-close") as HTMLButtonElement).click();
+  });
+
+  it("/note shows a card with the exact note; only Confirm writes, Cancel turns it down", async () => {
+    const chatMod = (await import(pathToFileURL(join(root, "dist", "viewer", "chat.js")).href)) as {
+      parseNote: (r: string) => unknown;
+    };
+    expect(chatMod.parseNote(" Hero: calmer please")).toEqual({
+      title: "Hero",
+      text: "calmer please",
+    });
+    expect(chatMod.parseNote("Hero\nline one\nline two")).toEqual({
+      title: "Hero",
+      text: "line one\nline two",
+    });
+    expect(chatMod.parseNote("Just a title")).toEqual({ title: "Just a title", text: "" });
+    expect(chatMod.parseNote("  ")).toBeUndefined();
+
+    key("c", {}, document.body);
+    const input = $("chat-input") as HTMLTextAreaElement;
+    await until(() => $("chat-badge").textContent === "SIMULATED");
+    input.value = "/note Hero: calmer please";
+    key("Enter", {}, input);
+    expect(await until(() => document.querySelector(".chat-msg--card") !== null)).toBe(true);
+    const cardEl = document.querySelector(".chat-msg--card") as HTMLElement;
+    expect(cardEl.querySelector(".chat-preview")?.textContent).toBe("# Hero\n\ncalmer please\n");
+    expect(cardEl.textContent).toContain("Write a note to out/notes/2026-12-12-hero.md");
+    expect(cardEl.textContent).toContain("works once");
+    expect(document.activeElement?.textContent).toBe("Confirm");
+    expect(chatCalls.some((c) => c.url === "/api/actions/confirm")).toBe(false);
+    (document.activeElement as HTMLButtonElement).click();
+    expect(await until(() => cardEl.querySelector(".chat-outcome")?.textContent !== "")).toBe(true);
+    expect(cardEl.querySelector(".chat-outcome")?.textContent).toBe(
+      "Done: Wrote out/notes/2026-12-12-hero.md (24 bytes).",
+    );
+    const sent = JSON.parse(
+      String(chatCalls.find((c) => c.url === "/api/actions/confirm")?.init?.body),
+    );
+    expect(sent).toEqual({
+      id: "01M9MA000000000000000000AA",
+      hash: "ab".repeat(32),
+      gesture: true,
+    });
+    expect(cardEl.querySelector("button")).toBeNull();
+
+    input.value = "/note Second\nnot wanted";
+    key("Enter", {}, input);
+    expect(await until(() => document.querySelectorAll(".chat-msg--card").length === 2)).toBe(true);
+    const second = document.querySelectorAll<HTMLElement>(".chat-msg--card")[1] as HTMLElement;
+    [...second.querySelectorAll("button")].find((b) => b.textContent === "Cancel")?.click();
+    expect(second.querySelector(".chat-outcome")?.textContent).toBe(
+      "Cancelled: nothing was written.",
+    );
+    expect(chatCalls.filter((c) => c.url === "/api/actions/confirm")).toHaveLength(1);
+    expect(chatCalls.some((c) => c.url === "/api/actions/reject")).toBe(true);
+    input.value = "/dance";
+    key("Enter", {}, input);
+    expect(document.querySelector(".chat-msg--note:last-child")?.textContent).toContain(
+      "Commands: /note",
+    );
+    ($("chat-close") as HTMLButtonElement).click();
+  });
+
+  it("puts the note limb on the right forearm and the Brain Core, on when the hub has limbs", () => {
+    expect(map.organs.find((o) => o.id === "limb.note")?.site).toBe(
+      "Right forearm (radius and ulna)",
+    );
+    const notes = document.querySelector<HTMLElement>('.core-node[data-id="notes"]');
+    expect(notes?.classList.contains("is-connected")).toBe(true);
   });
 });

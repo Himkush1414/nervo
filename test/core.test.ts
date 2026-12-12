@@ -11,11 +11,12 @@ import {
 } from "../viewer/src/core.js";
 
 describe("Brain Core catalogue", () => {
-  it("connects every real Nervo organ to exactly one connected node", () => {
+  it("gives every real Nervo organ exactly one built node", () => {
     for (const o of ORGANS) {
       const owners = NODES.filter((n) => n.organs.includes(o.id));
       expect(owners, o.id).toHaveLength(1);
-      expect(owners[0]?.status).toBe("connected");
+      // Built parts: connected, or offline when the hub hasn't turned them on (limbs need .nervo/).
+      expect(["connected", "offline"], o.id).toContain(owners[0]?.status);
       expect(nodeFor(o.id)).toBe(owners[0]?.id);
     }
   });

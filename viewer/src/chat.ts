@@ -21,6 +21,31 @@ export interface ChatPanel {
 }
 
 export const MAX_MESSAGE = 8000;
+
+/** "/note Title: text" or "/note Title" + new lines of text → the note limb's input. */
+export function parseNote(rest: string): { title: string; text: string } | undefined {
+  const body = rest.replace(/^\s+/, "");
+  if (!body.trim()) return undefined;
+  const nl = body.indexOf("\n");
+  const firstLine = nl === -1 ? body : body.slice(0, nl);
+  const colon = firstLine.indexOf(":");
+  if (nl !== -1) return { title: firstLine.trim(), text: body.slice(nl + 1).trim() };
+  if (colon > 0)
+    return { title: firstLine.slice(0, colon).trim(), text: firstLine.slice(colon + 1).trim() };
+  return { title: firstLine.trim(), text: "" };
+}
+
+export interface Proposal {
+  id: string;
+  limb: string;
+  label: string;
+  summary: string;
+  preview: string;
+  path?: string;
+  bytes: number;
+  hash: string;
+  expiresAt: string;
+}
 const STORE_KEY = "nervo.chat.conversation";
 
 type StreamEvent = { event: string; data: Record<string, unknown> };
@@ -187,9 +212,123 @@ export function createChat(opts: { onOpen?: () => void } = {}): ChatPanel {
     renderBrain();
   }
 
+  /** A confirmation card: the exact action, Confirm and Cancel. Nothing happens without a click. */
+  function card(p: Proposal): void {
+    const li = el("li", "chat-msg chat-msg--card");
+    const who = el("p", "chat-who", "Nervo hub · ");
+    who.append(el("span", "chat-tag chat-tag--confirm", "CONFIRM"));
+    const summary = el("p", "chat-text", p.summary);
+    const pre = el("pre", "chat-preview", p.preview);
+    pre.tabIndex = 0;
+    pre.setAttribute("aria-label", `Exact content to be written, ${p.bytes} bytes`);
+    const meta = el(
+      "p",
+      "chat-meta",
+      `Card ${p.hash.slice(0, 12)} · works once · expires ${new Date(p.expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`,
+    );
+    const row = el("p", "chat-card-actions");
+    const yes = el("button", "control control--primary", "Confirm");
+    yes.type = "button";
+    const no = el("button", "control", "Cancel");
+    no.type = "button";
+    const outcome = el("p", "chat-outcome");
+    outcome.setAttribute("role", "status");
+    row.append(yes, no);
+    li.append(who, summary, pre, meta, row, outcome);
+    log.append(li);
+    empty.hidden = true;
+    li.scrollIntoView({ block: "end" });
+    const finish = (text: string, ok: boolean) => {
+      window.clearTimeout(timer);
+      row.remove();
+      outcome.textContent = text;
+      outcome.dataset.ok = String(ok);
+      live.textContent = text;
+      input.focus();
+    };
+    const timer = window.setTimeout(
+      () => finish("Expired: nothing was done. Ask again for a new card.", false),
+      Math.max(0, Date.parse(p.expiresAt) - Date.now()),
+    );
+    yes.addEventListener("click", async () => {
+      yes.disabled = true;
+      no.disabled = true;
+      try {
+        const res = await fetch("/api/actions/confirm", {
+          method: "POST",
+          headers: headers(true),
+          // gesture: this runs only from a click or Enter on the Confirm button.
+          body: JSON.stringify({ id: p.id, hash: p.hash, gesture: true }),
+        });
+        const out = (await res.json()) as {
+          ok: boolean;
+          result?: string;
+          message?: string;
+          bytes?: number;
+        };
+        finish(
+          out.ok
+            ? `Done: ${out.result ?? "ok"} (${out.bytes ?? p.bytes} bytes).`
+            : `Not done: ${out.message ?? res.status}`,
+          out.ok,
+        );
+      } catch (e) {
+        finish(
+          `Not done: can't reach the hub (${e instanceof Error ? e.message : String(e)}).`,
+          false,
+        );
+      }
+    });
+    no.addEventListener("click", () => {
+      void fetch("/api/actions/reject", {
+        method: "POST",
+        headers: headers(true),
+        body: JSON.stringify({ id: p.id }),
+      }).catch(() => undefined);
+      finish("Cancelled: nothing was written.", false);
+    });
+    yes.focus();
+  }
+
+  async function command(message: string): Promise<void> {
+    const [, name = "", rest = ""] = /^\/(\w+)\s*([\s\S]*)$/.exec(message) ?? [];
+    if (name !== "note") {
+      bubble("note", "Commands: /note Title: text (or the title, then the text on new lines).");
+      return;
+    }
+    const note = parseNote(rest);
+    if (!note) {
+      bubble("note", "A note needs a title: /note Title: text");
+      return;
+    }
+    input.value = "";
+    renderCount();
+    bubble("user", message);
+    try {
+      const res = await fetch("/api/actions/propose", {
+        method: "POST",
+        headers: headers(true),
+        body: JSON.stringify({ limb: "limb.note", input: note }),
+      });
+      if (res.status === 405 || res.status === 404) {
+        bubble(
+          "note",
+          "Limbs are off here: this project has no .nervo/ folder for the audit log. Run nervo init, then restart nervo view.",
+        );
+        return;
+      }
+      const out = (await res.json()) as { proposal?: Proposal; error?: string };
+      if (!out.proposal) bubble("note", `No card: ${out.error ?? res.status}`);
+      else card(out.proposal);
+    } catch (e) {
+      bubble("note", `Can't reach the hub: ${e instanceof Error ? e.message : String(e)}.`);
+    }
+  }
+
   async function submit(text: string): Promise<void> {
     const message = text.trim();
     if (!message || streaming) return;
+    if (message.startsWith("/")) return command(message);
     if (message.length > MAX_MESSAGE) {
       bubble("note", `That message is over ${MAX_MESSAGE} characters. Shorten it and send again.`);
       return;
