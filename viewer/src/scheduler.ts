@@ -22,6 +22,10 @@ export class Ring<T> {
     return out;
   }
 
+  clear(): void {
+    this.#items.length = 0;
+  }
+
   get size(): number {
     return this.#items.length;
   }

@@ -36,6 +36,8 @@ interface BodyMap {
   organs: Organ[];
   edges: Edge[];
   project?: string;
+  /** The local account name, for the avatar's initials. */
+  user?: string;
 }
 interface Routed {
   id: string;
@@ -306,8 +308,7 @@ async function showBody(lod: "default" | "low", forced = false): Promise<void> {
   }
   // Still slow on the light model: drop the glow pass and the flowing light, keep everything else.
   slowMachine = lod === "low" && !forced && (await body.benchmark(10)) > 40;
-  if (slowMachine) body.setGlow(0);
-  body.setFlow(state.motion && !slowMachine);
+  applyPower();
   const loaded = body;
   defaults = Object.fromEntries(
     (Object.keys(LAYER_NAMES) as Layer[]).map((l) => [l, loaded.layer(l)]),
@@ -1249,8 +1250,9 @@ function renderData(): void {
 }
 
 let staleTimer: number | undefined;
+let source: EventSource | undefined;
 function connect(): void {
-  const source = new EventSource("/api/events");
+  source = new EventSource("/api/events");
   source.addEventListener("open", () => {
     state.connected = true;
     bootStep("link", "Linked to the event stream");
@@ -1276,6 +1278,7 @@ function connect(): void {
       state.signals.push(s);
       state.count++;
       if (!first) play(s);
+      addNotice(s, !first);
     }
     renderData();
   });
@@ -1285,16 +1288,217 @@ function connect(): void {
   });
 }
 
+/** Refresh: reconnect the event stream (it resends the recent signals) and re-ask the hub. */
+function refresh(): void {
+  source?.close();
+  state.signals.clear();
+  state.count = 0;
+  notices.length = 0;
+  unseen = 0;
+  renderNotes();
+  connect();
+  void loadBrainStatus();
+  $<HTMLElement>("chat-live").textContent = "";
+}
+
 // ---------- views, toggles ----------
 
+const VIEW_NAME: Record<View, string> = { map: "Body", organs: "Organs", signals: "Signals" };
+
+/** Scene pages keep the figure; data pages open a glass workspace over the dimmed scene. */
 function setView(view: View): void {
   state.view = view;
-  for (const v of ["map", "organs", "signals"] as View[])
-    $<HTMLElement>(`view-${v}`).hidden = v !== view;
-  for (const b of document.querySelectorAll<HTMLButtonElement>(".nav-item")) {
+  const data = view !== "map";
+  for (const v of ["organs", "signals"] as View[]) $<HTMLElement>(`view-${v}`).hidden = v !== view;
+  const map = $<HTMLElement>("view-map");
+  map.hidden = false;
+  map.inert = data;
+  $<HTMLElement>("shell").classList.toggle("is-data", data);
+  $<HTMLElement>("crumb-page").textContent = VIEW_NAME[view];
+  for (const b of document.querySelectorAll<HTMLButtonElement>(".nav-item[data-view]")) {
     if (b.dataset.view === view) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   }
+}
+
+// ---------- shell: appearance, power, rail, notifications ----------
+
+const store = {
+  get(key: string): string | null {
+    try {
+      return localStorage.getItem(`nervo.${key}`);
+    } catch {
+      return null;
+    }
+  },
+  set(key: string, value: string): void {
+    try {
+      localStorage.setItem(`nervo.${key}`, value);
+    } catch {
+      // Private mode: the choice lasts for this page only.
+    }
+  },
+};
+
+let lowPower = false;
+const GLOW = 0.42;
+
+/** Glow, flowing light and frame rate from Motion, Low power and the start-up benchmark. */
+function applyPower(): void {
+  document.documentElement.classList.toggle("lowpower", lowPower);
+  if (!body) return;
+  body.setLowPower(lowPower);
+  body.setGlow(lowPower || slowMachine ? 0 : GLOW);
+  body.setFlow(state.motion && !slowMachine && !lowPower);
+  renderQuality();
+}
+
+function renderQuality(): void {
+  const note = $<HTMLElement>("quality-note");
+  if (!body) {
+    note.textContent = "The 3D view is not running.";
+    return;
+  }
+  const ratio = body.pixelRatio();
+  note.textContent = lowPower
+    ? "Low power: drawing at 1× and up to 30 frames a second, with no glow."
+    : `Drawing at ${ratio.toFixed(2).replace(/\.?0+$/, "")}× resolution. It steps down by itself when frames get slow.`;
+}
+
+function setTheme(theme: "dark" | "light"): void {
+  if (theme === "light") document.documentElement.dataset.theme = "light";
+  else delete document.documentElement.dataset.theme;
+  for (const r of document.querySelectorAll<HTMLInputElement>('input[name="theme"]'))
+    r.checked = r.value === theme;
+  store.set("theme", theme);
+}
+
+function setRailCollapsed(collapsed: boolean): void {
+  $<HTMLElement>("shell").classList.toggle("is-collapsed", collapsed);
+  const btn = $<HTMLButtonElement>("rail-collapse");
+  btn.setAttribute("aria-pressed", String(collapsed));
+  btn
+    .querySelector("use")
+    ?.setAttribute("href", `icons.svg#i-${collapsed ? "panel-left-open" : "panel-left-close"}`);
+  const label = btn.querySelector(".nav-label");
+  if (label) label.textContent = collapsed ? "Expand" : "Collapse";
+  store.set("rail", collapsed ? "collapsed" : "open");
+}
+
+/** One floating panel open at a time (Appearance, Notifications, Create). */
+let openPop: { panel: HTMLElement; button: HTMLButtonElement } | undefined;
+function togglePop(button: HTMLButtonElement, panel: HTMLElement, force?: boolean): void {
+  const open = force ?? panel.hidden;
+  if (openPop && openPop.panel !== panel) closePop();
+  panel.hidden = !open;
+  button.setAttribute("aria-expanded", String(open));
+  openPop = open ? { panel, button } : undefined;
+  if (open) {
+    if (panel.id === "notes") markNotesSeen();
+    if (panel.id === "appearance") renderQuality();
+    panel.querySelector<HTMLElement>("input, button")?.focus();
+  }
+}
+function closePop(returnFocus = false): void {
+  if (!openPop) return;
+  const { panel, button } = openPop;
+  openPop = undefined;
+  panel.hidden = true;
+  button.setAttribute("aria-expanded", "false");
+  if (returnFocus) button.focus();
+}
+
+interface Notice {
+  ts: string;
+  text: string;
+  kind: "blocked" | "action" | "failed";
+}
+const notices: Notice[] = [];
+let unseen = 0;
+
+/** Real events that ask for the owner's attention; nothing else becomes a notification. */
+function noticeOf(s: Routed): Notice | undefined {
+  const p = (s.payload ?? {}) as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === "string" ? v : "");
+  switch (s.nerve) {
+    case "immune.block":
+      return {
+        ts: s.ts,
+        kind: "blocked",
+        text: `Blocked a request (${str(p.reason)}): ${str(p.method)} ${str(p.path)}`,
+      };
+    case "tool.proposed":
+      return {
+        ts: s.ts,
+        kind: "action",
+        text: `${str(p.limb)} asks to ${str(p.action)}: a card waits for you in the chat`,
+      };
+    case "tool.executed":
+      return {
+        ts: s.ts,
+        kind: "action",
+        text: `${str(p.limb)} did ${str(p.action)} after you confirmed`,
+      };
+    case "tool.failed":
+      return {
+        ts: s.ts,
+        kind: "failed",
+        text: `${str(p.limb)} failed to ${str(p.action)} (${str(p.code)})`,
+      };
+    case "chat.done":
+      return p.outcome === "error"
+        ? { ts: s.ts, kind: "failed", text: `The ${str(p.adapter)} brain failed to answer` }
+        : undefined;
+    default:
+      return undefined;
+  }
+}
+
+function addNotice(s: Routed, fresh: boolean): void {
+  const n = noticeOf(s);
+  if (!n) return;
+  notices.unshift(n);
+  if (notices.length > 50) notices.pop();
+  if (fresh && $<HTMLElement>("notes").hidden) unseen++;
+  renderNotes();
+}
+
+function markNotesSeen(): void {
+  unseen = 0;
+  renderNotes();
+}
+
+const NOTICE_GLYPH: Record<Notice["kind"], string> = { blocked: "◐", action: "●", failed: "✕" };
+function renderNotes(): void {
+  const badge = $<HTMLElement>("notes-count");
+  badge.hidden = unseen === 0;
+  badge.textContent = unseen > 9 ? "9+" : String(unseen);
+  $<HTMLButtonElement>("notes-open").setAttribute(
+    "aria-label",
+    unseen ? `Notifications, ${plural(unseen, "new one")}` : "Notifications",
+  );
+  $<HTMLElement>("notes-empty").hidden = notices.length > 0;
+  $<HTMLElement>("notes-list").replaceChildren(
+    ...notices.map((n) => {
+      const glyphEl = h("span", { class: "note-glyph", text: NOTICE_GLYPH[n.kind] });
+      glyphEl.setAttribute("aria-hidden", "true");
+      const at = h("time", { class: "note-time", text: time(n.ts) });
+      at.dateTime = n.ts;
+      return h(
+        "li",
+        { class: `note-item note-item--${n.kind}` },
+        glyphEl,
+        h("span", { class: "note-text", text: n.text }),
+        at,
+      );
+    }),
+  );
+}
+
+function initials(name: string): string {
+  const parts = name.split(/[^A-Za-z0-9]+/).filter(Boolean);
+  const letters = parts.length > 1 ? `${parts[0]?.[0]}${parts[1]?.[0]}` : name.slice(0, 2);
+  return letters.toUpperCase() || "··";
 }
 
 function setPaused(paused: boolean): void {
@@ -1547,6 +1751,79 @@ function choose(i: number): void {
 
 // ---------- start ----------
 
+/** The scene's overlays keep clear of the top bar and the strip: measure them into CSS. */
+function measureBars(): void {
+  const shell = $<HTMLElement>("shell");
+  const bar = document.querySelector<HTMLElement>(".stage-bar");
+  const strip = document.querySelector<HTMLElement>(".strip");
+  const set = () => {
+    if (bar) shell.style.setProperty("--top-h", `${bar.offsetHeight}px`);
+    if (strip) shell.style.setProperty("--strip-h", `${strip.offsetHeight}px`);
+  };
+  set();
+  if ("ResizeObserver" in window) {
+    const ro = new ResizeObserver(set);
+    for (const el of [bar, strip]) if (el) ro.observe(el);
+  }
+}
+
+function wireShell(): void {
+  measureBars();
+  // Appearance and Notifications float under their buttons; Create opens a menu.
+  const appearanceBtn = $<HTMLButtonElement>("appearance-open");
+  appearanceBtn.addEventListener("click", () =>
+    togglePop(appearanceBtn, $<HTMLElement>("appearance")),
+  );
+  const notesBtn = $<HTMLButtonElement>("notes-open");
+  notesBtn.addEventListener("click", () => togglePop(notesBtn, $<HTMLElement>("notes")));
+  const createBtn = $<HTMLButtonElement>("create-open");
+  createBtn.addEventListener("click", () => togglePop(createBtn, $<HTMLElement>("create-menu")));
+  for (const item of document.querySelectorAll<HTMLButtonElement>("[data-create]"))
+    item.addEventListener("click", () => {
+      closePop();
+      chat?.open(createBtn);
+      if (item.dataset.create === "chat") $<HTMLButtonElement>("chat-new").click();
+      else {
+        const input = $<HTMLTextAreaElement>("chat-input");
+        input.value = "/note ";
+        input.dispatchEvent(new Event("input"));
+        input.focus();
+      }
+    });
+  $<HTMLElement>("create-menu").addEventListener("keydown", (ev) => {
+    if (ev.key !== "ArrowDown" && ev.key !== "ArrowUp") return;
+    ev.preventDefault();
+    const items = [...document.querySelectorAll<HTMLButtonElement>("[data-create]")];
+    const i = items.indexOf(document.activeElement as HTMLButtonElement);
+    items[(i + (ev.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
+  });
+  document.addEventListener("pointerdown", (ev) => {
+    if (!openPop) return;
+    const t = ev.target as Node;
+    if (!openPop.panel.contains(t) && !openPop.button.contains(t)) closePop();
+  });
+  for (const r of document.querySelectorAll<HTMLInputElement>('input[name="theme"]'))
+    r.addEventListener(
+      "change",
+      () => r.checked && setTheme(r.value === "light" ? "light" : "dark"),
+    );
+  setTheme(store.get("theme") === "light" ? "light" : "dark");
+  // The rail: collapse to icons only, and the Body group's looks.
+  $<HTMLButtonElement>("rail-collapse").addEventListener("click", () =>
+    setRailCollapsed(!$<HTMLElement>("shell").classList.contains("is-collapsed")),
+  );
+  setRailCollapsed(store.get("rail") === "collapsed");
+  const expand = $<HTMLButtonElement>("nav-body-expand");
+  expand.addEventListener("click", () => {
+    const sub = $<HTMLElement>("nav-body-sub");
+    sub.hidden = !sub.hidden;
+    expand.setAttribute("aria-expanded", String(!sub.hidden));
+  });
+  for (const b of document.querySelectorAll<HTMLButtonElement>(".nav-subitem[data-look]"))
+    b.addEventListener("click", () => setView("map"));
+  $<HTMLButtonElement>("refresh").addEventListener("click", refresh);
+}
+
 function wire(): void {
   $<HTMLElement>("search-key").textContent = isMac ? "⌘ K" : "Ctrl K";
   $<HTMLButtonElement>("search-open").addEventListener("click", openSearch);
@@ -1569,6 +1846,7 @@ function wire(): void {
   for (const b of document.querySelectorAll<HTMLButtonElement>(".nav-item[data-view]")) {
     b.addEventListener("click", () => setView((b.dataset.view as View | undefined) ?? "map"));
   }
+  wireShell();
   $<HTMLButtonElement>("pause").addEventListener("click", () => setPaused(!state.paused));
   $<HTMLButtonElement>("lens-toggle").addEventListener("click", () =>
     setLens($<HTMLElement>("lens").hidden === true),
@@ -1597,8 +1875,17 @@ function wire(): void {
   motion.addEventListener("change", () => {
     state.motion = motion.checked;
     document.documentElement.classList.toggle("still", !state.motion);
-    body?.setFlow(state.motion && !slowMachine);
+    applyPower();
   });
+  const power = $<HTMLInputElement>("show-lowpower");
+  lowPower = store.get("power") === "low";
+  power.checked = lowPower;
+  power.addEventListener("change", () => {
+    lowPower = power.checked;
+    store.set("power", lowPower ? "low" : "full");
+    applyPower();
+  });
+  applyPower();
   const contrast = $<HTMLInputElement>("show-contrast");
   contrast.checked = window.matchMedia("(prefers-contrast: more)").matches;
   document.documentElement.classList.toggle("hc", contrast.checked);
@@ -1627,6 +1914,10 @@ function wire(): void {
       return;
     }
     if ($<HTMLDialogElement>("search").open || keys.open) return;
+    if (ev.key === "Escape" && openPop) {
+      closePop(true);
+      return;
+    }
     if (ev.key === "Escape") {
       closeOrgan();
       return;
@@ -1662,6 +1953,12 @@ async function start(): Promise<void> {
   const map = (await res.json()) as BodyMap;
   state.map = map;
   if (map.project) $<HTMLElement>("project").textContent = map.project;
+  if (map.user) {
+    const avatar = $<HTMLElement>("avatar");
+    avatar.textContent = initials(map.user);
+    avatar.setAttribute("aria-label", `You (${map.user}), on this computer`);
+    avatar.title = `${map.user}, on this computer. Nervo has no accounts.`;
+  }
   wire();
   setLens(true);
   renderHealth();
