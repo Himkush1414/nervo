@@ -1,9 +1,14 @@
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { findProjectRoot } from "../../core/paths.js";
 import { PACKAGE_ROOT } from "../../core/pkg.js";
 import { projectBus } from "../../core/project-bus.js";
+import { AuditLog } from "../../hub/actions/audit.js";
+import { ActionEngine } from "../../hub/actions/engine.js";
+import { noteLimb } from "../../hub/actions/limbs/note.js";
+import { outputDir } from "../../hub/actions/outdir.js";
+import { actionRoutes } from "../../hub/actions/routes.js";
 import { EchoAdapter } from "../../hub/chat/echo.js";
 import { OllamaAdapter } from "../../hub/chat/ollama.js";
 import { chatRoutes } from "../../hub/chat/service.js";
@@ -63,6 +68,17 @@ Options:
       store: new ChatStore(root),
       bus: projectBus(root, "hub.chat"),
     });
+    // Limbs need the audit log, which lives in .nervo/: without it they stay off.
+    if (existsSync(join(root, ".nervo"))) {
+      const realRoot = realpathSync(root);
+      const audit = new AuditLog(realRoot);
+      const engine = new ActionEngine({
+        limbs: [noteLimb({ root: realRoot, outDir: () => outputDir(realRoot) })],
+        audit,
+        bus: projectBus(root, "hub.actions"),
+      });
+      api.push(...actionRoutes(engine, audit));
+    }
     const viewer = await startViewer({ root, staticDir, port, anatomy, api });
     void anatomy.ensure().then(() => {
       const s = anatomy.status;

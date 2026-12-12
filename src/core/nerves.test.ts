@@ -39,6 +39,11 @@ const goodSamples: Record<keyof typeof coreNerves, unknown> = {
   "chat.request": { adapter: "echo", chars: 12, redactions: 0 },
   "chat.tokens": { adapter: "echo", count: 20, perSecond: 80 },
   "chat.done": { adapter: "echo", tokens: 60, durationMs: 800, outcome: "ok" },
+  "tool.proposed": { limb: "limb.note", action: "a1", bytes: 120 },
+  "tool.confirmed": { limb: "limb.note", action: "a1" },
+  "tool.executed": { limb: "limb.note", action: "a1", bytes: 120, durationMs: 3 },
+  "tool.rejected": { limb: "limb.note", action: "a1", reason: "hash" },
+  "tool.failed": { limb: "limb.note", action: "a1", code: "IO_ERROR" },
 };
 
 describe("core nerves", () => {
