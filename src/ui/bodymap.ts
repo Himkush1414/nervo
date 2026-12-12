@@ -164,6 +164,12 @@ function summarize(s: Signal): string {
       return `created ${(p.created as unknown[] | undefined)?.length ?? 0}, kept ${(p.skipped as unknown[] | undefined)?.length ?? 0}`;
     case "scaffold.done":
       return `${String(p.template)}, ${(p.files as unknown[] | undefined)?.length ?? 0} files`;
+    case "chat.request":
+      return `${String(p.chars)} characters to ${String(p.adapter)}${p.redactions ? `, ${String(p.redactions)} secret(s) removed` : ""}`;
+    case "chat.tokens":
+      return `${String(p.adapter)}: ${String(p.perSecond)} tokens/s`;
+    case "chat.done":
+      return `${String(p.adapter)} ${String(p.outcome)}: ${String(p.tokens)} tokens in ${String(p.durationMs)} ms`;
     case "immune.block":
       return `blocked ${String(p.method)} ${String(p.path)}: ${String(p.reason)}`;
     default:

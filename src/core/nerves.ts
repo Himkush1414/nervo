@@ -157,6 +157,34 @@ export const coreNerves = {
       path: z.string().max(120),
     }),
   },
+  "chat.request": {
+    direction: "afferent",
+    description: "The owner sent a chat message to a brain adapter (size only, never the text).",
+    schema: z.object({
+      adapter: z.string(),
+      chars: z.number().int().nonnegative(),
+      redactions: z.number().int().nonnegative(),
+    }),
+  },
+  "chat.tokens": {
+    direction: "efferent",
+    description: "A brain adapter is streaming its reply: tokens in the last moment.",
+    schema: z.object({
+      adapter: z.string(),
+      count: z.number().int().nonnegative(),
+      perSecond: z.number().nonnegative(),
+    }),
+  },
+  "chat.done": {
+    direction: "efferent",
+    description: "A chat reply finished, was stopped, or failed.",
+    schema: z.object({
+      adapter: z.string(),
+      tokens: z.number().int().nonnegative(),
+      durationMs: z.number().nonnegative(),
+      outcome: z.enum(["ok", "aborted", "error"]),
+    }),
+  },
 } satisfies Record<string, Omit<NerveDefinition, "name">>;
 
 export type CoreNerveName = keyof typeof coreNerves;

@@ -3,6 +3,10 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { findProjectRoot } from "../../core/paths.js";
 import { PACKAGE_ROOT } from "../../core/pkg.js";
+import { projectBus } from "../../core/project-bus.js";
+import { EchoAdapter } from "../../hub/chat/echo.js";
+import { chatRoutes } from "../../hub/chat/service.js";
+import { ChatStore } from "../../hub/chat/store.js";
 import { AnatomyStore } from "../../ui/anatomy-asset.js";
 import { startViewer } from "../../ui/server.js";
 import { EXIT, paint } from "../io.js";
@@ -42,7 +46,12 @@ Options:
     const anatomy = new AnatomyStore(
       process.env.NERVO_ANATOMY_DIR ? { localDir: process.env.NERVO_ANATOMY_DIR } : {},
     );
-    const viewer = await startViewer({ root, staticDir, port, anatomy });
+    const api = chatRoutes({
+      adapters: [new EchoAdapter()],
+      store: new ChatStore(root),
+      bus: projectBus(root, "hub.chat"),
+    });
+    const viewer = await startViewer({ root, staticDir, port, anatomy, api });
     void anatomy.ensure().then(() => {
       const s = anatomy.status;
       if (s.state === "error") io.err(paint(io, "yellow", `Anatomy model: ${s.error}`));
