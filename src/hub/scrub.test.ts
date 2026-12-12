@@ -52,6 +52,20 @@ describe("secret scrubber", () => {
     );
   });
 
+  it("removes KEY=value inside a sentence, but not prose with a colon", () => {
+    expect(scrub("deploy with GITHUB_TOKEN=abc123def456ghi now").text).toBe(
+      "deploy with GITHUB_TOKEN=[REDACTED:env-assignment] now",
+    );
+    expect(scrub("run (api_key=zzzzzzzz) then").text).toBe(
+      "run (api_key=[REDACTED:env-assignment]) then",
+    );
+    expect(scrub('curl -H "x" MY_SECRET="s3cr3t-value"').text).toBe(
+      'curl -H "x" MY_SECRET=[REDACTED:env-assignment]',
+    );
+    const prose = "My monkey: Georgina123 likes the token= field and KEY=short.";
+    expect(scrub(prose).text).toBe(prose);
+  });
+
   it("removes known values first, longest first, and ignores very short ones", () => {
     const r = scrub("key one-two-three-four and one-two-three and abc", [
       "one-two-three",
