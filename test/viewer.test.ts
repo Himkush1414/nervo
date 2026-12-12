@@ -133,8 +133,12 @@ describe("viewer", () => {
     expect(run.totals.files).toBe(2);
     const findings = run.results.flatMap((r) => r.findings);
     expect(findings.filter((f) => !f.waived)).toEqual([]);
-    // The only waiver: the dense 14 px base the owner asked for (DESIGN.md V3 §4).
-    expect(findings.map((f) => f.ruleId)).toEqual(["type-min-body-size"]);
+    // The only waivers: the dense 14 px base the owner asked for (DESIGN.md V3 §4), and
+    // the loading shimmer, which runs only while numbers are loading (V3 §7).
+    expect(findings.map((f) => f.ruleId).sort()).toEqual([
+      "motion-no-infinite-decoration",
+      "type-min-body-size",
+    ]);
   });
 });
 

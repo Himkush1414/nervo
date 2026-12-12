@@ -72,6 +72,18 @@ type Preset = "today" | "7d" | "30d" | "custom";
 const DAY = 86_400_000;
 const KPIS = ["signals", "lint_runs", "floor_findings", "mcp_calls", "chat_turns", "prs"] as const;
 type Kpi = (typeof KPIS)[number];
+/** Sources that are part of the hub rather than an organ, in words. */
+const HUB_SOURCES: Record<string, string> = {
+  "hub.chat": "Chat",
+  "hub.gateway": "Gateway",
+  "brain.echo": "Echo brain (simulated)",
+  "brain.ollama": "Local model (Ollama)",
+};
+export function sourceName(id: string, organs: Map<string, string>): string {
+  return (
+    organs.get(id) ?? HUB_SOURCES[id] ?? (id.startsWith("brain.") ? `Brain: ${id.slice(6)}` : id)
+  );
+}
 /** Metrics where a rise is bad news; the rest are neutral (more activity is not good or bad). */
 const UP_IS_BAD = new Set<string>(["floor_findings", "blocked"]);
 
@@ -368,6 +380,13 @@ export function createOverview(deps: OverviewDeps): Overview {
     renderSide();
   }
 
+  /** The event log starts inside this period, so "previous period" has no record to compare with. */
+  function noEarlierData(k: Kpi): { text: string; tone: string } | undefined {
+    const m = state.metrics as Metrics;
+    if (k === "prs" || !m.since || Date.parse(m.since) <= Date.parse(m.from)) return undefined;
+    return { text: `No data recorded before ${fmtX("day")(m.since, false)}`, tone: "flat" };
+  }
+
   function renderKpis(): void {
     kpis.replaceChildren(
       ...KPIS.map((k) => {
@@ -380,7 +399,7 @@ export function createOverview(deps: OverviewDeps): Overview {
         const label = h("span", "ov-kpi-label", d.label);
         const def = h("span", "ov-kpi-def", d.definition, { id: `ov-def-${k}`, role: "tooltip" });
         const value = h("strong", "ov-kpi-value", d.total.toLocaleString("en"));
-        const dl = delta(d.total, d.prev, k);
+        const dl = noEarlierData(k) ?? delta(d.total, d.prev, k);
         const deltaEl = h("span", `ov-kpi-delta ov-kpi-delta--${dl.tone}`, dl.text);
         card.append(
           label,
@@ -405,13 +424,18 @@ export function createOverview(deps: OverviewDeps): Overview {
     const series: { id: string; label: string; values: number[]; slot: number }[] = [
       { id: state.metric, label: "This period", values: d.values, slot: 1 },
     ];
-    if (d.previous)
+    // No record before this period: a flat "previous" line would claim zero activity.
+    const gap = noEarlierData(state.metric);
+    if (d.previous && !gap)
       series.push({ id: "previous", label: "Previous period", values: d.previous, slot: 7 });
     const per = m.bucket === "hour" ? "hour" : "day";
     mainTitle.textContent = `${d.label} per ${per}`;
-    mainSub.textContent = `${d.total.toLocaleString("en")} in ${PRESET_WORDS[state.preset]}${
-      state.compare ? ` · ${d.prev.toLocaleString("en")} in the period before` : ""
-    }`;
+    const before = !state.compare
+      ? ""
+      : gap
+        ? ` · ${gap.text.charAt(0).toLowerCase()}${gap.text.slice(1)}, so no comparison`
+        : ` · ${d.prev.toLocaleString("en")} in the period before`;
+    mainSub.textContent = `${d.total.toLocaleString("en")} in ${PRESET_WORDS[state.preset]}${before}`;
     const opts = {
       starts: m.starts,
       series,
@@ -423,11 +447,12 @@ export function createOverview(deps: OverviewDeps): Overview {
       chart = lineChart(opts);
       chartBox.replaceChildren(chart.element);
     } else chart.update(opts);
-    const cols = ["When", "This period", ...(d.previous ? ["Previous period"] : [])];
+    const prevCol = d.previous && !gap ? d.previous : undefined;
+    const cols = ["When", "This period", ...(prevCol ? ["Previous period"] : [])];
     const rows = m.starts.map((s, i) => [
       fmtX(m.bucket)(s, true),
       d.values[i] ?? 0,
-      ...(d.previous ? [d.previous[i] ?? 0] : []),
+      ...(prevCol ? [prevCol[i] ?? 0] : []),
     ]);
     tableDetails.replaceChildren(
       h("summary", "", "Table view"),
@@ -750,11 +775,12 @@ export function createOverview(deps: OverviewDeps): Overview {
     const m = state.metrics as Metrics;
     const t = m.totals;
     const findings = t.floor_findings + t.reflex_findings + t.polish_findings;
-    const names = new Map(deps.organs().map((o) => [o.id, o.name]));
+    // Bars name organs by what they do: biology names repeat (two motor organs).
+    const names = new Map(deps.organs().map((o) => [o.id, o.what]));
     const sources = Object.entries(m.bySource).sort((a, b) => b[1] - a[1]);
     const topSources = sources
       .slice(0, 5)
-      .map(([id, value]) => ({ label: names.get(id) ?? id, value }));
+      .map(([id, value]) => ({ label: sourceName(id, names), value }));
     const rest = sources.slice(5).reduce((a, [, v]) => a + v, 0);
     if (rest > 0) topSources.push({ label: "Other", value: rest });
     const prs = (state.history?.commits ?? [])
@@ -787,12 +813,10 @@ export function createOverview(deps: OverviewDeps): Overview {
       ),
       card(
         "Clean floor",
-        gauge(
-          t.clean_runs,
-          t.lint_runs,
-          `of ${t.lint_runs.toLocaleString("en")} lint runs had no floor findings`,
-        ),
-        t.lint_runs ? undefined : "No lint runs in this period.",
+        gauge(t.clean_runs, t.lint_runs, "lint runs with no floor findings"),
+        t.lint_runs
+          ? `${t.clean_runs.toLocaleString("en")} of ${t.lint_runs.toLocaleString("en")} lint runs.`
+          : "No lint runs in this period.",
       ),
       card(
         "Signals by source",

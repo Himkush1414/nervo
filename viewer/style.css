@@ -2607,6 +2607,10 @@ code {
   font-size: 12px;
 }
 
+.chart-legend[hidden] {
+  display: none;
+}
+
 .chart-legend--stack {
   flex-direction: column;
   margin: 0;
@@ -2787,6 +2791,10 @@ code {
   display: grid;
   gap: var(--space-4);
   transition: opacity var(--dur-2) var(--ease);
+}
+
+.view.view--overview {
+  max-width: 1600px;
 }
 
 .view--overview.is-loading {

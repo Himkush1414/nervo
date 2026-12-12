@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 /// <reference lib="dom" />
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createOverview, delta, type Metrics, prSeries, rangeFor } from "../viewer/src/overview.js";
+import {
+  createOverview,
+  delta,
+  type Metrics,
+  prSeries,
+  rangeFor,
+  sourceName,
+} from "../viewer/src/overview.js";
 
 const NOW = Date.parse("2026-12-12T15:00:00.000Z");
 const DAY = 86_400_000;
@@ -103,6 +110,15 @@ describe("overview helpers", () => {
     expect(delta(4, 0, "floor_findings").tone).toBe("bad");
     expect(delta(0, 0, "signals").text).toBe("None in either period");
     expect(delta(5, 5, "signals").text).toBe("Same as the previous period");
+  });
+
+  it("names hub sources in words and organs by what they do", () => {
+    const organs = new Map([["reflex.linter", "Linter"]]);
+    expect(
+      ["reflex.linter", "hub.gateway", "brain.echo", "brain.qwen", "x.y"].map((id) =>
+        sourceName(id, organs),
+      ),
+    ).toEqual(["Linter", "Gateway", "Echo brain (simulated)", "Brain: qwen", "x.y"]);
   });
 
   it("counts merged PRs per bucket and ignores plain commits", () => {
@@ -304,6 +320,21 @@ describe("overview page", () => {
     const text = await (blob as Blob).text();
     expect(text.split("\n")[0]).toBe('"Organ","What it is","Health","Signals","Share"');
     expect(text).toContain('"Spinal reflex","Linter","Healthy","6","60%"');
+  });
+
+  it("says when the log starts inside the period instead of calling everything new", async () => {
+    since = new Date(NOW - 2 * DAY).toISOString();
+    const ov = make();
+    await ov.refresh();
+    const deltas = [...host.querySelectorAll(".ov-kpi-delta")].map((d) => d.textContent);
+    expect(deltas[0]).toMatch(/^No data recorded before /);
+    // Git history is older than the event log, so merged PRs still compare.
+    expect(deltas[5]).not.toMatch(/^No data recorded/);
+    // No flat "previous period" line claiming zero activity.
+    expect(host.querySelectorAll(".ov-chart .chart-line")).toHaveLength(1);
+    expect(host.querySelector(".ov-main .ov-card-sub")?.textContent).toMatch(
+      /no data recorded before .*, so no comparison$/,
+    );
   });
 
   it("explains an empty project and a hub that can't be reached", async () => {
