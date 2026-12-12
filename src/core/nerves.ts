@@ -185,6 +185,44 @@ export const coreNerves = {
       outcome: z.enum(["ok", "aborted", "error"]),
     }),
   },
+  "tool.proposed": {
+    direction: "efferent",
+    description: "A limb prepared an exact action and showed it on a confirmation card.",
+    schema: z.object({
+      limb: z.string(),
+      action: z.string(),
+      bytes: z.number().int().nonnegative(),
+    }),
+  },
+  "tool.confirmed": {
+    direction: "efferent",
+    description: "The owner confirmed a card with a click.",
+    schema: z.object({ limb: z.string(), action: z.string() }),
+  },
+  "tool.executed": {
+    direction: "efferent",
+    description: "A limb did what its card said.",
+    schema: z.object({
+      limb: z.string(),
+      action: z.string(),
+      bytes: z.number().int().nonnegative(),
+      durationMs: z.number().nonnegative(),
+    }),
+  },
+  "tool.rejected": {
+    direction: "internal",
+    description: "A card was turned down, expired, changed, reused or stopped by the kill switch.",
+    schema: z.object({
+      limb: z.string(),
+      action: z.string(),
+      reason: z.enum(["owner", "expired", "unknown", "used", "hash", "gesture", "stopped"]),
+    }),
+  },
+  "tool.failed": {
+    direction: "afferent",
+    description: "A confirmed action failed while running.",
+    schema: z.object({ limb: z.string(), action: z.string(), code: z.string() }),
+  },
 } satisfies Record<string, Omit<NerveDefinition, "name">>;
 
 export type CoreNerveName = keyof typeof coreNerves;

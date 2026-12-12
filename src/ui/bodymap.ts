@@ -170,6 +170,16 @@ function summarize(s: Signal): string {
       return `${String(p.adapter)}: ${String(p.perSecond)} tokens/s`;
     case "chat.done":
       return `${String(p.adapter)} ${String(p.outcome)}: ${String(p.tokens)} tokens in ${String(p.durationMs)} ms`;
+    case "tool.proposed":
+      return `${String(p.limb)} card shown (${String(p.bytes)} bytes)`;
+    case "tool.confirmed":
+      return `${String(p.limb)} confirmed by the owner`;
+    case "tool.executed":
+      return `${String(p.limb)} done (${String(p.bytes)} bytes)`;
+    case "tool.rejected":
+      return `${String(p.limb)} not done: ${String(p.reason)}`;
+    case "tool.failed":
+      return `${String(p.limb)} failed: ${String(p.code)}`;
     case "immune.block":
       return `blocked ${String(p.method)} ${String(p.path)}: ${String(p.reason)}`;
     default:
