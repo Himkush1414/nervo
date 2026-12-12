@@ -5,6 +5,7 @@ import { findProjectRoot } from "../../core/paths.js";
 import { PACKAGE_ROOT } from "../../core/pkg.js";
 import { projectBus } from "../../core/project-bus.js";
 import { EchoAdapter } from "../../hub/chat/echo.js";
+import { OllamaAdapter } from "../../hub/chat/ollama.js";
 import { chatRoutes } from "../../hub/chat/service.js";
 import { ChatStore } from "../../hub/chat/store.js";
 import { AnatomyStore } from "../../ui/anatomy-asset.js";
@@ -24,6 +25,10 @@ signals from .nervo/events.jsonl as they happen. Press Ctrl+C to stop.
 The first run downloads the 3D anatomy model (BodyParts3D, CC BY 4.0) from
 the Nervo GitHub release, checks its SHA-256 and caches it, so later runs
 work offline. NERVO_ANATOMY_DIR=<folder> uses a local copy instead.
+
+The chat uses a local Ollama model when one is running on this computer
+(NERVO_OLLAMA_MODEL picks one, NERVO_OLLAMA_URL a loopback address), and a
+simulated echo otherwise. Nervo never installs Ollama or downloads models.
 
 Options:
   --port <n>   port to use (default: a free one)`,
@@ -47,7 +52,14 @@ Options:
       process.env.NERVO_ANATOMY_DIR ? { localDir: process.env.NERVO_ANATOMY_DIR } : {},
     );
     const api = chatRoutes({
-      adapters: [new EchoAdapter()],
+      // A real brain first, so it's the default whenever it's ready; echo stays as the fallback.
+      adapters: [
+        new OllamaAdapter({
+          ...(process.env.NERVO_OLLAMA_URL ? { baseUrl: process.env.NERVO_OLLAMA_URL } : {}),
+          ...(process.env.NERVO_OLLAMA_MODEL ? { model: process.env.NERVO_OLLAMA_MODEL } : {}),
+        }),
+        new EchoAdapter(),
+      ],
       store: new ChatStore(root),
       bus: projectBus(root, "hub.chat"),
     });
