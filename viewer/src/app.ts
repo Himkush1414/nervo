@@ -469,6 +469,8 @@ function setLook(next: Look): void {
   }
   b.setMode(look === "points" ? "points" : look === "figure" ? "figure" : "xray");
   renderLayers();
+  // Labels change layout with the look (one column in the figure): place them now.
+  placeLabels();
 }
 
 function labelText(o: Organ): string {
@@ -495,6 +497,22 @@ function renderLabels(): void {
       h("span", { class: "organ-sub", text: o.label }),
     );
     btn.addEventListener("click", () => openOrgan(o.id, btn));
+    // The figure look draws a label's leader only while it is hovered or focused.
+    const hot = (on: boolean) => {
+      hotLabel = on ? o.id : hotLabel === o.id ? undefined : hotLabel;
+      placeLabels();
+    };
+    btn.addEventListener("pointerenter", () => hot(true));
+    btn.addEventListener("pointerleave", () => hot(false));
+    btn.addEventListener("focus", () => hot(true));
+    btn.addEventListener("blur", () => hot(false));
+    const ring = RINGS.find((r) => r.organ === o.id);
+    if (ring) {
+      const dot = h("span", { class: "organ-ring" });
+      dot.setAttribute("aria-hidden", "true");
+      dot.style.setProperty("--ring", `var(--ring-${ring.color})`);
+      btn.querySelector(".organ-label")?.append(dot);
+    }
     layer.append(btn);
   }
   placeLabels();
@@ -504,8 +522,11 @@ function renderLabels(): void {
  * Labels sit in two columns beside the body, each tied to its place on the
  * anatomy by a leader line, and are pushed apart so they never overlap.
  */
+let hotLabel: string | undefined;
 function placeLabels(): void {
   if (!body) return;
+  const figureLook = look === "figure";
+  $<HTMLElement>("stage3d").classList.toggle("is-figure", figureLook);
   const stage = $<HTMLElement>("stage3d");
   const w = stage.clientWidth;
   const lensOpen = !$<HTMLElement>("lens").hidden && w > 900;
@@ -527,7 +548,10 @@ function placeLabels(): void {
     stage.clientHeight - (side < 0 && !coreEl.hidden ? coreEl.offsetHeight + 40 : 70);
   const fits = (side: -1 | 1) => Math.floor((bottom(side) - top) / gap) + 1;
   const lefts = items.filter((i) => i.side < 0);
-  if (lefts.length > fits(-1) && items.length <= fits(1)) for (const i of lefts) i.side = 1;
+  // The figure: one column on the right (ring nodes mark the organs on the body), so no
+  // label sits over the Brain Core or across the open arms.
+  if ((figureLook || lefts.length > fits(-1)) && items.length <= fits(1))
+    for (const i of lefts) i.side = 1;
   for (const side of [-1, 1] as const) {
     const col = items.filter((i) => i.side === side).sort((a, b) => a.y - b.y);
     let next = top;
@@ -555,6 +579,7 @@ function placeLabels(): void {
     i.el.style.transform = `translate(${lx.toFixed(1)}px, ${i.ly.toFixed(1)}px)`;
     i.el.classList.toggle("organ--left", i.side < 0);
     const ex = i.side < 0 ? lx + i.el.offsetWidth + 4 : lx - 4;
+    if (figureLook && i.el.dataset.id !== hotLabel) continue;
     leaders.append(
       svgEl("polyline", {
         class: "organ-leader",
@@ -779,7 +804,9 @@ function showCore(): void {
   $<HTMLElement>("core").hidden = false;
   bootStep("core", `Brain Core online (${core.renderer === "webgl" ? "WebGL" : "2D"})`);
   // The planned list starts open only where the stage has room for it.
-  $<HTMLDetailsElement>("core-more").open = $<HTMLElement>("stage3d").clientHeight >= 700;
+  // In the figure look the planned parts already float as orbs: keep the list folded there.
+  $<HTMLDetailsElement>("core-more").open =
+    $<HTMLElement>("stage3d").clientHeight >= 700 && look !== "figure";
   renderCoreActivity();
   placeLabels();
 }

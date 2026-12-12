@@ -408,6 +408,26 @@ describe("viewer shell", () => {
     expect(calls.ringPulses).toEqual([]);
   });
 
+  it("in the figure look, labels form one column and draw a leader only while hovered or focused", () => {
+    document.querySelector<HTMLButtonElement>('.control[data-look="figure"]')?.click();
+    expect($("stage3d").classList.contains("is-figure")).toBe(true);
+    const labels = [
+      ...document.querySelectorAll<HTMLElement>("#organ-labels .organ:not([hidden])"),
+    ];
+    expect(labels.length).toBeGreaterThan(0);
+    expect(labels.every((l) => !l.classList.contains("organ--left"))).toBe(true);
+    expect(document.querySelectorAll("#organ-leaders .organ-leader")).toHaveLength(0);
+    // Each label carries its ring's colour as a dot (beside the words, never instead of them).
+    const linter = document.querySelector<HTMLElement>('.organ[data-id="reflex.linter"]');
+    expect(linter?.querySelector(".organ-ring")?.getAttribute("style")).toContain("--ring-violet");
+    linter?.focus();
+    expect(document.querySelectorAll("#organ-leaders .organ-leader")).toHaveLength(1);
+    linter?.blur();
+    expect(document.querySelectorAll("#organ-leaders .organ-leader")).toHaveLength(0);
+    document.querySelector<HTMLButtonElement>('.control[data-look="xray"]')?.click();
+    expect(document.querySelectorAll("#organ-leaders .organ-leader").length).toBeGreaterThan(0);
+  });
+
   it("marks health with words and shapes, not colour alone, and tints the organ's parts", () => {
     const organ = document.querySelector('.organ[data-id="reflex.linter"]');
     expect(organ?.getAttribute("aria-label")).toContain("warning, 1 recoverable error");

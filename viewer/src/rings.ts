@@ -118,7 +118,7 @@ export function ringEllipse(id: string, node: V3, centre: V3): Ellipse {
   const to = sub(node, c);
   // The long axis is wide and nearly level, with a little roll.
   const yaw = (hash01(id, 4) - 0.5) * 0.5;
-  const roll = (hash01(id, 5) - 0.5) * 0.55;
+  const roll = (hash01(id, 5) - 0.5) * 0.9;
   let e1 = norm([Math.cos(yaw), roll, Math.sin(yaw)]);
   let along = dot(to, e1);
   let rest = sub(to, mul(e1, along));
