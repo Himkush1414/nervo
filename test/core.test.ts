@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { ORGANS } from "../src/ui/bodymap.js";
-import { createBrainCore, LINKS, NODES, nodeFor, REGIONS } from "../viewer/src/core.js";
+import {
+  coreLinks,
+  createBrainCore,
+  NODES,
+  nodeFor,
+  REGIONS,
+  setNodeStatus,
+} from "../viewer/src/core.js";
 
 describe("Brain Core catalogue", () => {
   it("connects every real Nervo organ to exactly one connected node", () => {
@@ -11,6 +18,18 @@ describe("Brain Core catalogue", () => {
       expect(owners[0]?.status).toBe("connected");
       expect(nodeFor(o.id)).toBe(owners[0]?.id);
     }
+  });
+
+  it("gives each chat brain its own node: echo simulated, the local model offline until the hub says ready", () => {
+    expect(NODES.find((n) => n.id === "echo-brain")).toMatchObject({
+      status: "simulated",
+      organs: ["brain.echo"],
+    });
+    expect(NODES.find((n) => n.id === "local-llm")).toMatchObject({
+      status: "offline",
+      organs: ["brain.ollama"],
+    });
+    expect(nodeFor("brain.ollama")).toBe("local-llm");
   });
 
   it("keeps planned nodes honest: no organs, a rating, a licence and a cost", () => {
@@ -30,7 +49,7 @@ describe("Brain Core catalogue", () => {
     expect(new Set(ids).size).toBe(ids.length);
     const shapes = Object.values(REGIONS).map((r) => r.shape);
     expect(new Set(shapes).size).toBe(shapes.length);
-    for (const [a, b] of LINKS) {
+    for (const [a, b] of coreLinks()) {
       expect(ids).toContain(a);
       expect(ids).toContain(b);
     }
@@ -98,7 +117,7 @@ describe("Brain Core renderer", () => {
       },
     });
     expect(canvas.className).toBe("");
-    expect(calls.links).toBe(LINKS.length);
+    expect(calls.links).toBe(coreLinks().length);
     expect(calls.core).toBeDefined();
     // Centred on the middle of the bounding box.
     expect(calls.points[0]?.[1]).toBeCloseTo(-0.1);
@@ -124,5 +143,53 @@ describe("Brain Core renderer", () => {
     expect(el.querySelector("canvas.core-canvas")).not.toBeNull();
     expect(el.querySelectorAll(".core-node").length).toBe(NODES.length);
     core.dispose();
+  });
+
+  it("pulses live nodes only, and shows each state as a word on the node", () => {
+    let pulses = 0;
+    const make = () =>
+      createBrainCore({
+        host: host(),
+        points: [],
+        anchors,
+        reducedMotion: () => true,
+        onPick: () => {},
+        gl: () => ({
+          canvas: document.createElement("canvas"),
+          project: () => [10, 10, 0],
+          render: () => {},
+          pulse: () => {
+            pulses++;
+          },
+          ripple: () => {},
+          busy: () => false,
+          resize: () => {},
+          dispose: () => {},
+        }),
+      });
+    const offline = make();
+    const label = (id: string) =>
+      document.querySelector(`.core-node[data-id="${id}"] .core-label`)?.textContent;
+    expect(label("local-llm")).toBe("Local LLM · OFFLINE");
+    expect(label("echo-brain")).toBe("Echo brain · SIMULATED");
+    offline.pulse("local-llm", "event-log");
+    expect(pulses).toBe(0);
+    offline.pulse("echo-brain", "event-log");
+    expect(pulses).toBe(1);
+    offline.dispose();
+
+    setNodeStatus("local-llm", "connected", "qwen on this computer");
+    try {
+      const live = make();
+      expect(coreLinks()).toContainEqual(["local-llm", "event-log"]);
+      expect(
+        document.querySelector('.core-node[data-id="local-llm"]')?.getAttribute("aria-label"),
+      ).toContain("connected");
+      live.pulse("local-llm", "event-log");
+      expect(pulses).toBe(2);
+      live.dispose();
+    } finally {
+      setNodeStatus("local-llm", "offline");
+    }
   });
 });

@@ -1,7 +1,16 @@
 import type { Body3D, Layer, LayerLook, Manifest, Part } from "./body3d.js";
-import { type ChatPanel, createChat } from "./chat.js";
+import { type Adapter, type ChatPanel, createChat, sessionToken } from "./chat.js";
 import { type Action, parseCommand, targetScore } from "./command.js";
-import { type BrainCore, type CoreNode, createBrainCore, NODES, nodeFor, REGIONS } from "./core.js";
+import {
+  type BrainCore,
+  type CoreNode,
+  createBrainCore,
+  STATUS_WORD as NODE_WORD,
+  NODES,
+  nodeFor,
+  REGIONS,
+  setNodeStatus,
+} from "./core.js";
 import { Ring } from "./scheduler.js";
 
 type Direction = "afferent" | "efferent" | "internal";
@@ -667,6 +676,32 @@ let slowMachine = false;
 /** The WebGL Brain Core renderer, from the 3D bundle once it has loaded. */
 let coreGL: Parameters<typeof createBrainCore>[0]["gl"];
 
+/** Chat adapter → its Brain Core node. */
+const ADAPTER_NODES: Record<string, string> = { ollama: "local-llm", echo: "echo-brain" };
+
+/**
+ * Asks the hub which chat brains are ready, so their nodes show the truth
+ * (CONNECTED, SIMULATED or OFFLINE). Without an answer the nodes keep their
+ * defaults: echo simulated, the local model offline.
+ */
+async function loadBrainStatus(): Promise<void> {
+  try {
+    const res = await fetch("/api/chat/adapters", {
+      headers: { Authorization: `Bearer ${sessionToken()}` },
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!res.ok) return;
+    const data = (await res.json()) as { adapters: Adapter[] };
+    for (const a of data.adapters) {
+      const id = ADAPTER_NODES[a.id];
+      if (!id) continue;
+      setNodeStatus(id, !a.ready ? "offline" : a.simulated ? "simulated" : "connected", a.detail);
+    }
+  } catch {
+    // The hub is older or busy: keep the defaults.
+  }
+}
+
 /** The Brain Core panel: the real brain's points, Nervo's parts and planned parts. */
 function showCore(): void {
   const b = body;
@@ -733,19 +768,24 @@ function renderCoreDrawer(node: CoreNode): void {
   const planned = node.status === "planned";
   $<HTMLElement>("drawer-title").textContent = node.label;
   $<HTMLElement>("drawer-sub").textContent =
-    `Brain core · ${region.shape} ${region.name} · ${planned ? `PLANNED${node.rating ? ` (${node.rating})` : ""}` : "CONNECTED"}`;
+    `Brain core · ${region.shape} ${region.name} · ${NODE_WORD[node.status]}${planned && node.rating ? ` (${node.rating})` : ""}`;
   const mine = (s: Routed) =>
     node.id === "event-log" || node.id === "mind" || node.organs.includes(s.organ);
   const recent = planned ? [] : state.signals.newest(10, mine);
+  const statusText: Record<CoreNode["status"], string> = {
+    planned: "Planned: not built yet. It is drawn dashed and dim, and it never pulses.",
+    connected: "Connected: a real part of Nervo that sends real signals.",
+    simulated:
+      "Simulated: it runs and sends real signals when used, but it stands in for a real part. Its hatched glyph and every reply say so.",
+    offline:
+      "Offline: built into Nervo, but not running on this computer, so it never pulses. Reload the page after starting it.",
+  };
   $<HTMLElement>("drawer-body").replaceChildren(
     h("h3", { text: "What it is" }),
     h("p", { text: node.what }),
     h("h3", { text: "Status" }),
-    h("p", {
-      text: planned
-        ? "Planned: not built yet. It is drawn dashed and dim, and it never pulses."
-        : "Connected: a real part of Nervo that sends real signals.",
-    }),
+    h("p", { text: statusText[node.status] }),
+    ...(node.live ? [h("p", { class: "muted", text: `The hub says: ${node.live}` })] : []),
     h("h3", { text: planned ? "How it will connect" : "How it connects" }),
     h("p", { text: node.how }),
     h("h3", { text: "Licence" }),
@@ -1613,6 +1653,8 @@ async function start(): Promise<void> {
   if (view === "map" || view === "organs" || view === "signals") setView(view);
   const organ = params.get("organ");
   if (organ && organById(organ)) openOrgan(organ);
+  // Before the Brain Core is built, so the chat brains' nodes show their real state.
+  await loadBrainStatus();
   await loadAnatomy();
 }
 
