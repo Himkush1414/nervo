@@ -60,11 +60,10 @@
   --space-6: 32px;
   --radius: 8px;
   --radius-panel: 14px;
-  --glass: rgb(14 15 17 / 62%);
+  --glass: rgb(16 17 20 / 88%);
   --glass-solid: rgb(14 15 17 / 95%);
   --glass-line: rgb(255 255 255 / 10%);
   --glass-hi: inset 0 1px 0 rgb(255 255 255 / 7%);
-  --glass-blur: blur(18px) saturate(140%);
   --shadow: 0 12px 32px rgb(0 0 0 / 45%);
   --glow-accent: 0 0 0 transparent;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -196,19 +195,22 @@ body {
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  width: 60px;
-  padding: 8px;
+  width: 68px;
+  padding: 8px 12px;
   border: 1px solid var(--pane-line);
-  border-radius: 22px;
-  background: var(--pane-sheen), var(--pane);
+  border-radius: 24px;
+  background: var(--pane-sheen), var(--pane-grain), var(--pane-small, var(--pane));
   box-shadow: var(--pane-shadow);
-  backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--blur-small);
   translate: 0 -50%;
-  transition: width var(--spring-dur) var(--spring);
+  /* Its own layer; nothing inside changes its size, so hover never reflows the page. */
+  contain: layout style;
+  isolation: isolate;
 }
 
-.dock.is-magnifying {
-  width: 76px;
+/* Only while the pointer is over it: the icons scale on the compositor. */
+.dock.is-magnifying :is(.create-btn, .nav-item) {
+  will-change: scale;
 }
 
 .brand {
@@ -261,8 +263,8 @@ body {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  scale: var(--mag, 1);
-  transform-origin: left center;
+  scale: var(--mag);
+  transform-origin: center;
   transition:
     scale 120ms ease-out,
     color var(--dur-1) var(--ease),
@@ -718,8 +720,13 @@ body {
     1
   );
   --spring-dur: 520ms;
-  --pane: rgb(14 15 17 / 72%);
+  /* Cheap glass (round 7 B): no backdrop blur over the live 3D canvas. A translucent
+     gradient, a hairline edge, an inner highlight and a faint grain read as glass. */
+  --pane: rgb(16 17 20 / 86%);
   --pane-solid: rgb(14 15 17 / 96%);
+  --pane-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Real blur: only the pill and the dock, only in the High tier (at most 2 blurred layers). */
+  --blur-small: none;
   --pane-line: rgb(255 255 255 / 9%);
   --pane-sheen: linear-gradient(180deg, rgb(255 255 255 / 5%), transparent 42%);
   --pane-shadow: 0 1px 0 rgb(255 255 255 / 6%) inset, 0 18px 48px rgb(0 0 0 / 45%);
@@ -729,48 +736,35 @@ body {
   --pane: var(--pane-solid);
 }
 
+@property --mag {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
+:root[data-quality="high"] {
+  --blur-small: blur(14px) saturate(140%);
+  --pane-small: rgb(16 17 20 / 62%);
+}
+
+/* Notch: a floating pill 16 px below the top edge. Its panel opens below it with transform,
+   opacity and clip-path only: the panel is always laid out (hidden with visibility), so
+   hovering the pill never reflows the page (round 7 B). */
 .notch {
   position: fixed;
   z-index: 6;
-  top: 0;
+  top: 16px;
   left: 50%;
-  width: min(300px, calc(100vw - 32px));
+  width: min(320px, calc(100vw - 32px));
   translate: -50% 0;
-  border: 1px solid var(--pane-line);
-  border-top: 0;
-  border-radius: 0 0 20px 20px;
-  background: var(--pane-sheen), var(--pane);
-  box-shadow: var(--pane-shadow);
-  backdrop-filter: var(--glass-blur);
-  transition:
-    width var(--spring-dur) var(--spring),
-    border-radius var(--spring-dur) var(--spring);
+  contain: layout style;
 }
 
-/* Shoulders: two concave corners so the pill hangs from the screen edge. */
-.notch::before,
-.notch::after {
-  position: absolute;
-  top: 0;
-  width: 14px;
-  height: 14px;
-  content: "";
-  pointer-events: none;
-}
-
+/* A generous hover area: the pointer near the pill or in the gap below never flickers it. */
 .notch::before {
-  right: 100%;
-  background: radial-gradient(circle at 0 100%, transparent 13.5px, var(--pane-solid) 14px);
-}
-
-.notch::after {
-  left: 100%;
-  background: radial-gradient(circle at 100% 100%, transparent 13.5px, var(--pane-solid) 14px);
-}
-
-.notch:has(.notch-panel:not([hidden])) {
-  width: min(560px, calc(100vw - 32px));
-  border-radius: 0 0 26px 26px;
+  position: absolute;
+  inset: -16px -24px -14px;
+  content: "";
 }
 
 .notch-pill {
@@ -778,8 +772,14 @@ body {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  height: 38px;
+  height: 40px;
   padding: 0 var(--space-2) 0 var(--space-4);
+  border: 1px solid var(--pane-line);
+  border-radius: 20px;
+  background: var(--pane-sheen), var(--pane-grain), var(--pane-small, var(--pane));
+  box-shadow: var(--pane-shadow);
+  backdrop-filter: var(--blur-small);
+  isolation: isolate;
 }
 
 .notch-dot {
@@ -837,7 +837,12 @@ body {
   content: "";
 }
 
+/* Rotated as an HTML box (compositor only); restyling the SVG itself would lay it out. */
 .notch-chev {
+  display: grid;
+  place-items: center;
+  /* Always transformed: going from none to a rotation would change its box (a layout). */
+  rotate: 0deg;
   transition: rotate var(--spring-dur) var(--spring);
 }
 
@@ -846,28 +851,47 @@ body {
 }
 
 .notch-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
   display: grid;
   gap: var(--space-3);
+  width: min(560px, calc(100vw - 32px));
   max-height: min(70vh, 560px);
-  padding: var(--space-2) var(--space-4) var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-4);
   overflow-y: auto;
+  border: 1px solid var(--pane-line);
+  border-radius: 24px;
+  background: var(--pane-sheen), var(--pane-grain), var(--pane);
+  box-shadow: var(--pane-shadow);
+  translate: -50% 0;
+  transform-origin: top center;
+  clip-path: inset(0 round 24px);
+  contain: layout paint style;
   transition:
-    opacity 240ms var(--ease),
-    translate var(--spring-dur) var(--spring),
-    display var(--spring-dur) allow-discrete;
+    opacity 180ms var(--ease),
+    transform var(--spring-dur) var(--spring),
+    clip-path var(--spring-dur) var(--spring);
 }
 
+/* Closed: still laid out, so opening it costs no layout, only compositing. */
 .notch-panel[hidden] {
-  display: none;
+  display: grid;
+  visibility: hidden;
   opacity: 0;
-  translate: 0 -10px;
+  transform: translateY(-6px) scale(0.98);
+  clip-path: inset(0 0 100% 0 round 24px);
+  pointer-events: none;
+  transition:
+    opacity 160ms var(--ease),
+    transform 200ms var(--ease),
+    clip-path 200ms var(--ease),
+    visibility 0s linear 200ms;
 }
 
-@starting-style {
-  .notch-panel {
-    opacity: 0;
-    translate: 0 -10px;
-  }
+/* will-change only while it moves (app.ts adds the class for the length of the spring). */
+.notch.is-animating .notch-panel {
+  will-change: transform, opacity, clip-path;
 }
 
 .notch-project {
@@ -985,7 +1009,6 @@ body {
   border-color: var(--pane-line);
   background: var(--pane-sheen), var(--pane);
   box-shadow: var(--pane-shadow);
-  backdrop-filter: var(--glass-blur);
 }
 
 .search-pill--float:hover {
@@ -1032,7 +1055,6 @@ body {
   border-radius: var(--radius-panel);
   background-color: var(--glass);
   box-shadow: var(--glass-hi), var(--shadow);
-  backdrop-filter: var(--glass-blur);
 }
 
 /* The map view is the scene itself (fixed behind everything), so it takes no room. */
@@ -1317,7 +1339,6 @@ code {
   border: 1px solid var(--glass-line);
   border-radius: var(--radius);
   background-color: var(--glass-solid);
-  backdrop-filter: blur(10px);
   color: var(--text);
   font-size: 13px;
   pointer-events: none;
@@ -1332,21 +1353,13 @@ code {
 .menu {
   border: 1px solid var(--glass-line);
   border-radius: var(--radius-panel);
-  background-color: var(--glass);
+  background: var(--pane-sheen), var(--pane-grain), var(--glass);
   box-shadow: var(--glass-hi), var(--shadow);
-  backdrop-filter: var(--glass-blur);
 }
 
-/* Solid panels where blur is missing, in Low power and in High contrast (DESIGN.md V3 §2). */
-@supports not (backdrop-filter: blur(1px)) {
-  :root {
-    --glass: var(--glass-solid);
-  }
-}
-
+/* Solid panels in Low power and in High contrast (DESIGN.md V3 §2). */
 :root.lowpower {
   --glass: var(--glass-solid);
-  --glass-blur: none;
 }
 
 .loader {
@@ -1469,13 +1482,11 @@ code {
   border: 1px solid var(--glass-line);
   border-radius: 8px;
   background-color: var(--glass);
-  backdrop-filter: blur(10px);
 }
 
 .segmented .control {
   border-color: transparent;
   background-color: transparent;
-  backdrop-filter: none;
 }
 
 /* Brain panel: closed until the dock's Brain opens it; a glass panel at the top left, clear
@@ -1953,7 +1964,6 @@ code {
   border-radius: 18px;
   background: var(--pane-sheen), var(--pane);
   box-shadow: var(--pane-shadow);
-  backdrop-filter: var(--glass-blur);
   translate: -50% 0;
   transition:
     opacity 200ms var(--ease),
@@ -2470,7 +2480,6 @@ code {
 .search::backdrop,
 .keys::backdrop {
   background-color: rgb(0 0 0 / 62%);
-  backdrop-filter: blur(3px);
 }
 
 .keys {
@@ -2622,7 +2631,6 @@ code {
 
 .stage3d .control {
   background-color: var(--glass);
-  backdrop-filter: blur(10px);
 }
 
 .segmented .control[aria-pressed="true"] {
@@ -2751,10 +2759,15 @@ code {
 /* Once moved, a panel stays exactly where it was put (and where it is remembered). */
 .panel.is-moved {
   position: fixed;
+  top: 0;
   right: auto;
   bottom: auto;
+  left: 0;
   margin: 0;
-  translate: none;
+}
+
+.panel.is-dragging {
+  will-change: translate;
 }
 
 .panel.is-dragging {

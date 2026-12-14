@@ -635,9 +635,15 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
   }
 
   let inset = 0;
+  // The host's size, read only on resize: project() runs per label per frame and must not
+  // read layout (round 7 B).
+  let viewW = host.clientWidth || 1;
+  let viewH = host.clientHeight || 1;
   function resize(): void {
     const w = host.clientWidth || 1;
     const h = host.clientHeight || 1;
+    viewW = w;
+    viewH = h;
     renderer.setSize(w, h, false);
     for (const c of [composer, bloomComposer]) {
       c.setPixelRatio(renderer.getPixelRatio());
@@ -1166,7 +1172,7 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
     project(p) {
       const v = new Vector3(...posed(p)).project(camera);
       if (v.z > 1) return undefined;
-      return { x: ((v.x + 1) / 2) * host.clientWidth, y: ((1 - v.y) / 2) * host.clientHeight };
+      return { x: ((v.x + 1) / 2) * viewW, y: ((1 - v.y) / 2) * viewH };
     },
     render: request,
     canvas,
