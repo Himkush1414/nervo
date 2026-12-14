@@ -45,52 +45,58 @@
 
       <main class="stage" id="main" tabindex="-1">
         <h1 class="visually-hidden">Nervo nerve map</h1>
-        <header class="stage-bar">
-          <nav class="crumbs" aria-label="Breadcrumb">
-            <ol class="crumbs-list">
-              <li class="crumb"><span class="crumb-brand">Nervo</span></li>
-              <li class="crumb"><span class="project" id="project">this project</span></li>
-              <li class="crumb"><span id="crumb-page" aria-current="page">Body</span></li>
-            </ol>
-          </nav>
-          <button type="button" class="search-pill" id="search-open" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-search"/></svg><span class="search-pill-text">Search or type a command</span><kbd id="search-key">Ctrl K</kbd></button>
-          <p class="status" id="status" role="status" aria-live="polite">Connecting…</p>
-          <div class="wave" id="wave" role="img" aria-label="Activity: idle">
-            <canvas class="wave-canvas" id="wave-canvas" width="132" height="28"></canvas>
-            <span class="wave-label" id="wave-label" aria-hidden="true">IDLE</span>
-          </div>
-          <div class="top-actions">
-            <div class="pop-anchor">
-              <button type="button" class="top-btn" id="appearance-open" aria-expanded="false" aria-controls="appearance"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-sun-moon"/></svg><span>Appearance</span></button>
-              <section class="pop appearance" id="appearance" aria-labelledby="appearance-title" hidden>
-                <h2 class="pop-title" id="appearance-title">Appearance</h2>
-                <fieldset class="pop-group">
-                  <legend class="pop-label">Theme</legend>
-                  <label class="radio"><input type="radio" name="theme" value="dark" checked> Dark</label>
-                  <label class="radio"><input type="radio" name="theme" value="light"> Light (the 3D view stays dark)</label>
-                </fieldset>
-                <fieldset class="pop-group">
-                  <legend class="pop-label">Comfort</legend>
-                  <label class="check"><input type="checkbox" id="show-contrast"> High contrast</label>
-                  <label class="check"><input type="checkbox" id="show-motion" checked> Motion</label>
-                  <label class="check"><input type="checkbox" id="show-lowpower"> Low power: no glow or blur, 30 fps</label>
-                </fieldset>
-                <p class="pop-note" id="quality-note" role="status"></p>
-              </section>
+        <header class="notch" id="notch">
+          <div class="notch-pill">
+            <span class="notch-dot" aria-hidden="true"></span>
+            <p class="status" id="status" role="status" aria-live="polite">Connecting…</p>
+            <div class="wave" id="wave" role="img" aria-label="Activity: idle">
+              <canvas class="wave-canvas" id="wave-canvas" width="132" height="28"></canvas>
+              <span class="wave-label" id="wave-label" aria-hidden="true">IDLE</span>
             </div>
-            <button type="button" class="top-btn" id="refresh"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-refresh-cw"/></svg><span>Refresh</span></button>
-            <button type="button" class="top-btn" id="keys-open" aria-haspopup="dialog" aria-keyshortcuts="Shift+?"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-circle-question-mark"/></svg><span>Help</span></button>
-            <div class="pop-anchor">
-              <button type="button" class="top-btn" id="notes-open" aria-expanded="false" aria-controls="notes"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-bell"/></svg><span>Notifications</span><span class="badge" id="notes-count" hidden></span></button>
-              <section class="pop notes" id="notes" aria-labelledby="notes-title" hidden>
-                <h2 class="pop-title" id="notes-title">Notifications</h2>
-                <p class="pop-note" id="notes-empty">Nothing needs you. Blocked requests, actions and failures show up here.</p>
-                <ol class="notes-list" id="notes-list"></ol>
-              </section>
-            </div>
+            <span class="badge" id="notes-count" hidden></span>
+            <button type="button" class="notch-toggle" id="notes-open" aria-expanded="false" aria-controls="notch-panel"><svg class="icon notch-chev" aria-hidden="true"><use href="icons.svg#i-chevron-down"/></svg><span class="visually-hidden">Status, activity and notifications</span></button>
           </div>
-          <span class="avatar" id="avatar" role="img" aria-label="You, on this computer">··</span>
+          <div class="notch-panel" id="notch-panel" hidden>
+            <p class="notch-project"><span class="crumb-brand">Nervo</span> <span class="project" id="project">this project</span></p>
+            <nav class="notch-actions" aria-label="Quick actions">
+              <button type="button" class="notch-act" id="notch-search" aria-keyshortcuts="Control+K Meta+K"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-search"/></svg><span>Search</span></button>
+              <button type="button" class="notch-act" id="notch-chat" aria-keyshortcuts="C"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-message-square"/></svg><span>Chat</span></button>
+              <button type="button" class="notch-act" id="pause" aria-pressed="false" aria-keyshortcuts="Space"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-pause"/></svg><span>Pause</span></button>
+              <button type="button" class="notch-act" id="lens-toggle" aria-expanded="true" aria-controls="lens"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-eye"/></svg><span>Lens</span></button>
+              <button type="button" class="notch-act" id="appearance-open" aria-expanded="false" aria-controls="appearance"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-sun-moon"/></svg><span>Appearance</span></button>
+              <button type="button" class="notch-act" id="refresh"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-refresh-cw"/></svg><span>Refresh</span></button>
+              <button type="button" class="notch-act" id="keys-open" aria-haspopup="dialog" aria-keyshortcuts="Shift+?"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-circle-question-mark"/></svg><span>Help</span></button>
+            </nav>
+            <section class="notch-sec" aria-labelledby="activity-title">
+              <h2 class="notch-title" id="activity-title">Activity</h2>
+              <p class="notch-empty" id="activity-empty">No signals yet. They appear here as they happen.</p>
+              <ol class="notch-list" id="activity-list"></ol>
+            </section>
+            <section class="notch-sec" id="notes" aria-labelledby="notes-title">
+              <h2 class="notch-title" id="notes-title">Notifications</h2>
+              <p class="notch-empty" id="notes-empty">Nothing needs you. Blocked requests, actions and failures show up here.</p>
+              <ol class="notes-list" id="notes-list"></ol>
+            </section>
+          </div>
         </header>
+        <section class="pop appearance float-pop" id="appearance" aria-labelledby="appearance-title" hidden>
+          <h2 class="pop-title" id="appearance-title">Appearance</h2>
+          <fieldset class="pop-group">
+            <legend class="pop-label">Theme</legend>
+            <label class="radio"><input type="radio" name="theme" value="dark" checked> Dark</label>
+            <label class="radio"><input type="radio" name="theme" value="light"> Light (the 3D view stays dark)</label>
+          </fieldset>
+          <fieldset class="pop-group">
+            <legend class="pop-label">Comfort</legend>
+            <label class="check"><input type="checkbox" id="show-contrast"> High contrast</label>
+            <label class="check"><input type="checkbox" id="show-motion" checked> Motion</label>
+            <label class="check"><input type="checkbox" id="show-lowpower"> Low power: no glow or blur, 30 fps</label>
+          </fieldset>
+          <p class="pop-note" id="quality-note" role="status"></p>
+        </section>
+        <div class="cmdbar">
+          <button type="button" class="search-pill search-pill--float" id="search-open" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-search"/></svg><span class="search-pill-text">Search or type a command</span><kbd id="search-key">Ctrl K</kbd></button>
+        </div>
         <p class="banner" id="banner" role="alert" hidden>Disconnected from nervo view. Retrying…</p>
 
         <div class="views">
@@ -116,10 +122,6 @@
                   <button type="button" class="control" id="loader-retry" hidden>Retry</button>
                   <button type="button" class="control" id="loader-organs" hidden>Open the organs list</button>
                 </p>
-              </div>
-              <div class="scene-actions">
-                <button type="button" class="control" id="pause" aria-pressed="false" aria-keyshortcuts="Space">Pause</button>
-                <button type="button" class="control" id="lens-toggle" aria-expanded="true" aria-controls="lens">Lens</button>
               </div>
               <div class="stage-tools" id="stage-tools" hidden>
                 <button type="button" class="control" id="reset-view" aria-keyshortcuts="0">Reset view</button>

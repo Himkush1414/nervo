@@ -564,6 +564,11 @@ describe("viewer shell", () => {
     expect(
       document.querySelector('.nav-item[data-view="organs"]')?.getAttribute("aria-current"),
     ).toBe("page");
+    // The Lens starts closed: the default screen is only the figure, dock, bar and notch.
+    expect($("lens").hidden).toBe(true);
+    $("lens-toggle").click();
+    expect($("lens").hidden).toBe(false);
+    expect($("lens-toggle").getAttribute("aria-expanded")).toBe("true");
     $("lens-toggle").click();
     expect($("lens").hidden).toBe(true);
     expect($("lens-toggle").getAttribute("aria-expanded")).toBe("false");
@@ -699,18 +704,51 @@ describe("viewer shell", () => {
     expect($("keys").textContent).toContain("Reset the view");
     ($("keys-close") as HTMLButtonElement).click();
     expect(keys.open).toBe(false);
+    // Help in the open notch: focus comes back to it.
+    $("notes-open").click();
     ($("keys-open") as HTMLButtonElement).click();
     expect(keys.open).toBe(true);
     ($("keys-close") as HTMLButtonElement).click();
     expect(document.activeElement?.id).toBe("keys-open");
+    $("notes-open").click();
+    expect($("notch-panel").hidden).toBe(true);
   });
 
-  it("has a top bar: breadcrumb, search pill, avatar initials, Help opens the keys", () => {
-    expect($("crumb-page").textContent).toBe("Body");
-    expect($("avatar").textContent).toBe("AL");
-    expect($("avatar").getAttribute("aria-label")).toBe("You (ada.lovelace), on this computer");
+  it("has one notch: live status, quick actions that work, and the newest real signals", () => {
+    // No top bar, no avatar: Nervo has no accounts.
+    expect(document.querySelector(".stage-bar")).toBeNull();
+    expect(document.getElementById("avatar")).toBeNull();
     expect($("search-open").textContent).toContain("Search or type a command");
+    expect($("notch-panel").hidden).toBe(true);
+    $("notes-open").click();
+    expect($("notch-panel").hidden).toBe(false);
+    expect($("notes-open").getAttribute("aria-expanded")).toBe("true");
     expect($("keys-open").textContent).toBe("Help");
+    const rows = [...document.querySelectorAll("#activity-list .notch-item")];
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.length).toBeLessThanOrEqual(5);
+    expect($("activity-empty").hidden).toBe(true);
+    expect(rows[0]?.querySelector(".notch-nerve")?.textContent).toMatch(/^[a-z]+(\.[a-z]+)+$/);
+    // Quick actions: Search opens the palette and closes the notch; Chat opens the chat.
+    $("notch-search").click();
+    expect(($("search") as HTMLDialogElement).open).toBe(true);
+    expect($("notch-panel").hidden).toBe(true);
+    key("Escape", {}, $("search-input"));
+    ($("search") as HTMLDialogElement).close();
+    $("notes-open").click();
+    $("notch-chat").click();
+    expect($("chat").hidden).toBe(false);
+    ($("chat-close") as HTMLButtonElement).click();
+    // Pause keeps its icon and says Resume.
+    $("notes-open").click();
+    $("pause").click();
+    expect($("pause").textContent).toBe("Resume");
+    expect($("pause").querySelector("use")?.getAttribute("href")).toBe("icons.svg#i-play");
+    expect($("status").textContent).toContain("paused");
+    $("pause").click();
+    expect($("pause").textContent).toBe("Pause");
+    key("Escape");
+    expect($("notch-panel").hidden).toBe(true);
   });
 
   it("opens data pages as a workspace over the scene, which stays mounted but inert", () => {
@@ -720,7 +758,7 @@ describe("viewer shell", () => {
     expect($("shell").classList.contains("is-data")).toBe(true);
     expect($("view-map").hidden).toBe(false);
     expect(($("view-map") as HTMLElement).inert).toBe(true);
-    expect($("crumb-page").textContent).toBe("Signals");
+    expect(document.title).toBe("Signals · Nervo");
     nav("map")?.click();
     expect($("shell").classList.contains("is-data")).toBe(false);
     expect(($("view-map") as HTMLElement).inert).toBe(false);
@@ -730,7 +768,7 @@ describe("viewer shell", () => {
     const first = document.querySelector<HTMLButtonElement>(".nav .nav-item");
     expect(first?.dataset.view).toBe("overview");
     first?.click();
-    expect($("crumb-page").textContent).toBe("Overview");
+    expect(document.title).toBe("Overview · Nervo");
     expect($("view-overview").hidden).toBe(false);
     await vi.waitFor(() =>
       expect(document.querySelectorAll("#view-overview .ov-kpi:not(.skeleton)")).toHaveLength(6),
@@ -755,7 +793,9 @@ describe("viewer shell", () => {
 
   it("Appearance switches the theme and Low power, and remembers them", () => {
     const root = document.documentElement;
+    $("notes-open").click();
     $("appearance-open").click();
+    expect($("notch-panel").hidden).toBe(true);
     expect($("appearance").hidden).toBe(false);
     expect($("appearance-open").getAttribute("aria-expanded")).toBe("true");
     expect($("quality-note").textContent).toContain("1.5×");
@@ -776,7 +816,8 @@ describe("viewer shell", () => {
     expect(calls.glow.at(-1)).toBeGreaterThan(0);
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     expect($("appearance").hidden).toBe(true);
-    expect(document.activeElement?.id).toBe("appearance-open");
+    // Appearance was opened from the notch, which has closed: focus goes to its toggle.
+    expect(document.activeElement?.id).toBe("notes-open");
   });
 
   it("collapses the rail to icons and expands the Body group's looks", () => {
@@ -832,7 +873,7 @@ describe("viewer shell", () => {
     expect(items[1]).toContain("Blocked a request (origin): POST /api/chat");
     expect($("notes-count").hidden).toBe(true);
     $("notes-open").click();
-    expect($("notes").hidden).toBe(true);
+    expect($("notch-panel").hidden).toBe(true);
   });
 
   it("Refresh reconnects the event stream and asks the hub again", () => {

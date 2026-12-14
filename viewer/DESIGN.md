@@ -98,6 +98,7 @@ A colour never carries meaning alone (section 7).
 | camera drift | about 60 s per slow loop, a few degrees | the scene at rest |
 | camera glide | 650 ms, cubic ease-out | focus, reset, dive-in |
 | breathing | 4.2 s | the chest core at rest |
+| `--spring` / `--spring-dur` | damped spring, ratio 0.82 (about 1 % overshoot), sampled into `linear()`; 520 ms | the notch opening, its quick actions, panels that grow |
 
 **Reduced motion** (the system setting, or Motion off): no drift, rotation, breathing or flowing light. Pulses become a brief glow along the whole path, and transitions are instant.
 
@@ -133,7 +134,9 @@ Charts use real data only: signals, lint runs, findings, MCP calls, chat usage, 
 ## 9. Components
 
 - **Rail** (left): icon over a small label; a prominent **Create** action at the top; expandable groups with sub-items; a collapse control at the bottom. The active item has an accent edge.
-- **Top bar:** a breadcrumb or workspace name; a wide search pill (Ctrl+K opens the command palette); icon buttons with labels beneath (Appearance, Refresh, Help, Notifications); a status pill (shape plus word); an avatar with local initials.
+- **Notch** (round 6; replaces the top bar): one glass pill hanging from the top edge, centred, with concave "shoulders". Collapsed: status dot plus word, the activity wave, the notification count. Hover about 0.2 s to peek, click to keep it open; it springs wider into quick actions (Search, Chat, Pause, Lens, Appearance, Refresh, Help), the five newest real signals and notifications. Esc, a click outside or leaving a peek closes it. No avatar and no breadcrumb: Nervo has no accounts, and the tab title names the page.
+- **Command bar:** the search pill floats at the bottom centre (Ctrl+K or / opens the command palette).
+- **Glass layers** (`--pane*` tokens), back to front: backdrop blur, a neutral near-black tint, a faint top sheen, a 1 px white hairline at 9 %, a soft drop shadow, then content. No coloured fills or borders on panels.
 - **Page header:** the title and a date-range control (‹ ›, presets Today, 7 days, 30 days and Custom, plus "compare with previous period").
 - **KPI cards:** a big number; a label with a dotted underline that shows its definition; a delta against the previous period with an arrow and a word; a sparkline. Clicking a card switches the main chart to that metric, and the selected card is highlighted.
 - **Tables:** dense rows (32 px); sortable columns with a sticky header; row hover; status dots; in-cell data bars; a filter row with an "Add filter" chip; a toolbar with icon-over-label actions (Columns, Download, Expand, More); a totals row.
