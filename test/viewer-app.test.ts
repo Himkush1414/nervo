@@ -704,6 +704,49 @@ describe("viewer shell", () => {
     expect($("core").hidden).toBe(true);
   });
 
+  it("panels: pinned ones stay through Esc and other panels; close and drag work and are remembered", () => {
+    $("brain-open").click();
+    expect($("core").hidden).toBe(false);
+    const pin = document.querySelector<HTMLButtonElement>("#core-head .panel-pin");
+    const close = document.querySelector<HTMLButtonElement>("#core-head .panel-close");
+    expect(pin?.getAttribute("aria-label")).toBe("Pin Brain");
+    expect(close?.getAttribute("aria-label")).toBe("Close Brain");
+    pin?.click();
+    expect(pin?.getAttribute("aria-pressed")).toBe("true");
+    expect(JSON.parse(localStorage.getItem("nervo.panel.core") ?? "{}").pinned).toBe(true);
+    // Pinned: Esc and another panel leave it open.
+    key("Escape");
+    expect($("core").hidden).toBe(false);
+    $("notes-open").click();
+    $("timeline-open").click();
+    expect($("timeline").hidden).toBe(false);
+    expect($("core").hidden).toBe(false);
+    key("Escape");
+    expect($("timeline").hidden).toBe(true);
+    expect($("core").hidden).toBe(false);
+    // Drag by the header: the panel moves, comes to rest clear of the centre, is remembered.
+    const head = $("core-head");
+    const ev = (type: string, x: number, y: number) => {
+      const e = new MouseEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true });
+      Object.defineProperty(e, "pointerId", { value: 1 });
+      head.dispatchEvent(e);
+    };
+    ev("pointerdown", 10, 10);
+    ev("pointermove", 60, 40);
+    ev("pointerup", 60, 40);
+    expect($("core").classList.contains("is-moved")).toBe(true);
+    const saved = JSON.parse(localStorage.getItem("nervo.panel.core") ?? "{}");
+    expect(saved).toMatchObject({ x: 50, y: 30, pinned: true });
+    expect($("core").style.left).toBe("50px");
+    // Close: hidden, the dock button says so, focus goes back to it.
+    close?.click();
+    expect($("core").hidden).toBe(true);
+    expect($("brain-open").getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement?.id).toBe("brain-open");
+    pin?.click();
+    localStorage.removeItem("nervo.panel.core");
+  });
+
   it("opens the keyboard shortcuts with ? and returns focus when closed", () => {
     const keys = $("keys") as HTMLDialogElement;
     key("?");

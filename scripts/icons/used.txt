@@ -23,6 +23,8 @@ chevron-right
 chevron-down
 chevron-up
 x
+pin
+pin-off
 check
 copy
 rotate-ccw

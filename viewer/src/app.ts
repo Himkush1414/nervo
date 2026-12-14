@@ -12,6 +12,7 @@ import {
   setNodeStatus,
 } from "./core.js";
 import { createOverview, type Overview } from "./overview.js";
+import { type Floating, makeFloating } from "./panels.js";
 import { RINGS, ringsFor } from "./rings.js";
 import { Ring } from "./scheduler.js";
 
@@ -1520,6 +1521,42 @@ function setTheme(theme: "dark" | "light"): void {
   store.set("theme", theme);
 }
 
+/** Panels that can be dragged, closed and pinned (panels.ts), by panel id. */
+const floats = new Map<string, Floating>();
+
+function floatPanel(panelId: string, headId: string, title: string, toggleId: string): void {
+  const panel = $<HTMLElement>(panelId);
+  const toggle = $<HTMLButtonElement>(toggleId);
+  floats.set(
+    panelId,
+    makeFloating({
+      panel,
+      head: $<HTMLElement>(headId),
+      title,
+      store: (() => {
+        try {
+          return window.localStorage;
+        } catch {
+          return undefined;
+        }
+      })(),
+      onClose: () => {
+        if (openPop?.panel === panel) openPop = undefined;
+        panel.hidden = true;
+        toggle.setAttribute("aria-expanded", "false");
+        focusBack(toggle);
+      },
+      onPin: (pinned) => {
+        if (pinned && openPop?.panel === panel) openPop = undefined;
+        else if (!pinned && !panel.hidden) {
+          if (openPop) closePop();
+          openPop = { panel, button: toggle };
+        }
+      },
+    }),
+  );
+}
+
 /** One floating panel open at a time (Appearance, Notifications, Create). */
 let openPop: { panel: HTMLElement; button: HTMLButtonElement } | undefined;
 function togglePop(
@@ -1533,6 +1570,12 @@ function togglePop(
   panel.hidden = !open;
   button.setAttribute("aria-expanded", String(open));
   openPop = open ? { panel, button } : undefined;
+  const floating = floats.get(panel.id);
+  if (open && floating) {
+    floating.restore();
+    // A pinned panel leaves the one-at-a-time set: Esc and other panels let it be.
+    if (floating.pinned) openPop = undefined;
+  }
   if (open) {
     if (panel.id === "notch-panel") markNotesSeen();
     if (panel.id === "appearance") renderQuality();
@@ -2026,6 +2069,9 @@ function wireShell(): void {
     togglePop(appearanceBtn, $<HTMLElement>("appearance")),
   );
   wireNotch();
+  floatPanel("core", "core-head", "Brain", "brain-open");
+  floatPanel("timeline", "timeline-head", "Last 30 min", "timeline-open");
+  floatPanel("appearance", "appearance-head", "Appearance", "appearance-open");
   // The Brain panel (dock) and the last 30 minutes (notch) open on demand.
   const brainBtn = $<HTMLButtonElement>("brain-open");
   brainBtn.addEventListener("click", () => togglePop(brainBtn, $<HTMLElement>("core")));

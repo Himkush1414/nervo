@@ -1500,6 +1500,8 @@ code {
   background: var(--pane-sheen), var(--pane-solid);
   box-shadow: var(--pane-shadow);
   color: var(--text);
+  /* Node labels near the edge stay inside the panel. */
+  overflow: hidden;
   transition:
     opacity var(--dur-2) var(--ease),
     transform var(--dur-2) var(--ease);
@@ -1976,7 +1978,7 @@ code {
 
 .strip-head {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--space-4);
 }
@@ -2675,6 +2677,74 @@ code {
 /* Labels show only for the selected or focused organ, unless the Lens asks for all. */
 .organ-labels:not(.is-all) .organ:not(.is-selected, :focus-visible, :hover) {
   opacity: 0;
+}
+
+/* Floating panels (panels.ts): drag by the header; pin and close sit at its end. */
+.core-head,
+.pop-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.core-head .core-title,
+.pop-head .pop-title {
+  margin: 0;
+}
+
+.panel-head {
+  cursor: grab;
+  touch-action: none;
+}
+
+.panel.is-dragging .panel-head {
+  cursor: grabbing;
+}
+
+.panel-tools {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.panel-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.panel-btn:hover,
+.panel-pin[aria-pressed="true"] {
+  border-color: var(--pane-line);
+  background-color: rgb(255 255 255 / 7%);
+  color: var(--text);
+}
+
+.panel-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Once moved, a panel stays exactly where it was put (and where it is remembered). */
+.panel.is-moved {
+  position: fixed;
+  right: auto;
+  bottom: auto;
+  margin: 0;
+  translate: none;
+}
+
+.panel.is-dragging {
+  transition: none;
+  user-select: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
