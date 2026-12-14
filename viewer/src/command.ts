@@ -19,7 +19,8 @@ export type Action =
   | { do: "switch"; what: Switch; on: boolean }
   | { do: "reset" }
   | { do: "zoom"; factor: number }
-  | { do: "keys" };
+  | { do: "keys" }
+  | { do: "chat" };
 
 export interface Parsed {
   action: Action;
@@ -78,6 +79,8 @@ export function parseCommand(text: string): Parsed | undefined {
   const s = normalise(text);
   if (!s) return undefined;
 
+  if (/^((open|start|new)( a| the)? )?chat( box)?$|^(talk|ask nervo)$/.test(s))
+    return { action: { do: "chat" }, preview: "Open the chat" };
   if (/^(keys|shortcuts|keyboard shortcuts|help|\?)$/.test(s))
     return { action: { do: "keys" }, preview: "Open the keyboard shortcuts" };
   if (/^(reset|reset( the)? (view|camera)|home|recentre|recenter|center|centre)$/.test(s))

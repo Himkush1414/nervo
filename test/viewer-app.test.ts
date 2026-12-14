@@ -926,6 +926,43 @@ describe("viewer shell", () => {
     ($("chat-close") as HTMLButtonElement).click();
   });
 
+  // Round 6 bug 0: "the chat box would not open". Every way in must open it, in the
+  // figure look, and C must work while a button (the look just clicked) has focus.
+  it("opens the chat from the rail, C (even with a button focused) and the palette", () => {
+    const closeChat = () => {
+      if (!$("chat").hidden) ($("chat-close") as HTMLButtonElement).click();
+      expect($("chat").hidden).toBe(true);
+    };
+    closeChat();
+    ($("chat-open") as HTMLButtonElement).click();
+    expect($("chat").hidden).toBe(false);
+    expect(document.activeElement?.id).toBe("chat-input");
+    closeChat();
+
+    const look = document.querySelector<HTMLButtonElement>("[data-look=figure]");
+    expect(look).not.toBeNull();
+    look?.click();
+    look?.focus();
+    expect(document.activeElement).toBe(look);
+    key("c", {}, look as HTMLButtonElement);
+    expect($("chat").hidden).toBe(false);
+    closeChat();
+
+    // C typed in a text field stays text.
+    key("k", { ctrlKey: true });
+    const search = $("search-input") as HTMLInputElement;
+    search.value = "chat";
+    search.dispatchEvent(new Event("input"));
+    const first = document.querySelector<HTMLElement>("#search-results [role=option]");
+    expect(first?.textContent).toContain("Open the chat");
+    key("Enter", {}, search);
+    expect($("chat").hidden).toBe(false);
+    expect(chatCalls.filter((c) => c.url === "/api/chat").at(-1)?.init?.body ?? "").not.toBe(
+      JSON.stringify({ message: "chat" }),
+    );
+    closeChat();
+  });
+
   it("/note shows a card with the exact note; only Confirm writes, Cancel turns it down", async () => {
     const chatMod = (await import(pathToFileURL(join(root, "dist", "viewer", "chat.js")).href)) as {
       parseNote: (r: string) => unknown;
