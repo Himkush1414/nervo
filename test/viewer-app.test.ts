@@ -717,6 +717,16 @@ describe("viewer shell", () => {
     expect($("core").hidden).toBe(true);
   });
 
+  it("hides a logo mark that fails to load instead of showing a broken image", () => {
+    const mark = document.querySelector<HTMLImageElement>(".brand-mark");
+    expect(mark?.getAttribute("alt")).toBe("");
+    if (!mark) return;
+    mark.hidden = false;
+    mark.dispatchEvent(new Event("error"));
+    expect(mark.hidden).toBe(true);
+    mark.hidden = false;
+  });
+
   it("clicking the brain on the figure opens the Brain panel, not a file", () => {
     const glides = calls.focus.length;
     pick?.({

@@ -229,6 +229,11 @@ body {
   height: 32px;
 }
 
+.brand-mark[hidden],
+.loader-mark[hidden] {
+  display: none;
+}
+
 .loader-mark {
   display: block;
   width: 40px;
