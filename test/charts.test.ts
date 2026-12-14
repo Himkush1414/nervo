@@ -25,6 +25,10 @@ describe("chart maths", () => {
     expect(niceTicks(0, 7, 4)).toEqual([0, 2, 4, 6, 8]);
     expect(niceTicks(0, 1234, 4)).toEqual([0, 500, 1000, 1500]);
     expect(niceTicks(0, 0)).toEqual([0, 1]);
+    // Counts: whole steps only, so an all-zero chart reads 0 and 1, not 0, 0, 1, 1, 1.
+    expect(niceTicks(0, 1, 4, true)).toEqual([0, 1]);
+    expect(niceTicks(0, 3, 4, true)).toEqual([0, 1, 2, 3]);
+    expect(niceTicks(0, 7, 4, true)).toEqual([0, 2, 4, 6, 8]);
   });
 
   it("writes compact axis numbers: in full under 10,000", () => {
