@@ -13,7 +13,7 @@ import {
   setNodeStatus,
 } from "./core.js";
 import { createOverview, type Overview } from "./overview.js";
-import { type Floating, makeFloating } from "./panels.js";
+import { type Floating, makeFloating, perFrame } from "./panels.js";
 import { RINGS, ringsFor } from "./rings.js";
 import { Ring } from "./scheduler.js";
 
@@ -524,12 +524,50 @@ function renderLabels(): void {
  * anatomy by a leader line, and are pushed apart so they never overlap.
  */
 let hotLabel: string | undefined;
+// placeLabels runs every drawn frame, so it reads no layout (round 7 B): the stage's size
+// comes from a ResizeObserver, each label's width is measured once, and every write is
+// skipped when nothing changed.
+const stageBox = { w: 0, h: 0, watched: false };
+const labelWidth = new WeakMap<HTMLElement, number>();
+const labelAt = new WeakMap<HTMLElement, string>();
+let leadersKey = "";
+function watchStage(stage: HTMLElement): void {
+  if (stageBox.watched) return;
+  stageBox.watched = true;
+  const read = () => {
+    stageBox.w = stage.clientWidth;
+    stageBox.h = stage.clientHeight;
+  };
+  read();
+  if ("ResizeObserver" in window)
+    new ResizeObserver(() => {
+      read();
+      placeLabels();
+    }).observe(stage);
+  // Web fonts change label widths once, when they arrive.
+  void document.fonts?.ready.then(() => {
+    for (const el of document.querySelectorAll<HTMLElement>("#organ-labels .organ"))
+      labelWidth.delete(el);
+    placeLabels();
+  });
+}
+function widthOf(el: HTMLElement): number {
+  let w = labelWidth.get(el);
+  if (w === undefined) {
+    w = el.offsetWidth;
+    if (w > 0) labelWidth.set(el, w);
+  }
+  return w;
+}
 function placeLabels(): void {
   if (!body) return;
   const figureLook = look === "figure";
-  $<HTMLElement>("stage3d").classList.toggle("is-figure", figureLook);
   const stage = $<HTMLElement>("stage3d");
-  const w = stage.clientWidth;
+  if (stage.classList.contains("is-figure") !== figureLook)
+    stage.classList.toggle("is-figure", figureLook);
+  watchStage(stage);
+  const w = stageBox.w;
+  const h = stageBox.h;
   const lensOpen = !$<HTMLElement>("lens").hidden && w > 900;
   const right = lensOpen ? w - 312 : w;
   const items: { el: HTMLElement; x: number; y: number; side: -1 | 1; ly: number }[] = [];
@@ -537,21 +575,18 @@ function placeLabels(): void {
   for (const el of document.querySelectorAll<HTMLElement>("#organ-labels .organ")) {
     const at = anchors.get(el.dataset.id ?? "");
     const p = at ? body.project(at) : undefined;
-    const inside = p && p.x >= 0 && p.x <= right && p.y >= 0 && p.y <= stage.clientHeight;
-    el.hidden = !inside;
+    const inside = !!p && p.x >= 0 && p.x <= right && p.y >= 0 && p.y <= h;
+    if (el.hidden === inside) el.hidden = !inside;
     if (p && inside) items.push({ el, x: p.x, y: p.y, side: p.x < centre ? -1 : 1, ly: p.y });
   }
   const gap = 46;
-  const top = 64; // below the stage tools
-  // The left column stops above the Brain Core; when it has no room, all labels go right.
-  const coreEl = $<HTMLElement>("core");
-  const bottom = (side: -1 | 1) =>
-    stage.clientHeight - (side < 0 && !coreEl.hidden ? coreEl.offsetHeight + 40 : 70);
-  const fits = (side: -1 | 1) => Math.floor((bottom(side) - top) / gap) + 1;
+  const top = 72; // below the notch
+  const bottom = () => h - 120; // above the bottom bar
+  const fits = () => Math.floor((bottom() - top) / gap) + 1;
   const lefts = items.filter((i) => i.side < 0);
   // The figure: one column on the right (ring nodes mark the organs on the body), so no
-  // label sits over the Brain Core or across the open arms.
-  if ((figureLook || lefts.length > fits(-1)) && items.length <= fits(1))
+  // label sits across the open arms.
+  if ((figureLook || lefts.length > fits()) && items.length <= fits())
     for (const i of lefts) i.side = 1;
   for (const side of [-1, 1] as const) {
     const col = items.filter((i) => i.side === side).sort((a, b) => a.y - b.y);
@@ -561,50 +596,76 @@ function placeLabels(): void {
       next = i.ly + gap;
     }
     // If the column ran off the bottom, push it back up.
-    let limit = bottom(side);
+    let limit = bottom();
     for (const i of col.reverse()) {
       i.ly = Math.min(i.ly, limit);
       limit = i.ly - gap;
     }
   }
-  const leaders = $<SVGSVGElement>("organ-leaders");
-  leaders.replaceChildren();
   // Columns start clear of the outermost anchor on each side.
   const leftEdge = Math.min(centre - 120, ...items.filter((i) => i.side < 0).map((i) => i.x));
   const rightEdge = Math.max(centre + 120, ...items.filter((i) => i.side > 0).map((i) => i.x));
+  const lines: string[] = [];
   for (const i of items) {
+    const iw = widthOf(i.el);
     const lx =
-      i.side < 0
-        ? Math.max(12, leftEdge - 48 - i.el.offsetWidth)
-        : Math.min(right - i.el.offsetWidth - 12, rightEdge + 48);
-    i.el.style.transform = `translate(${lx.toFixed(1)}px, ${i.ly.toFixed(1)}px)`;
-    i.el.classList.toggle("organ--left", i.side < 0);
-    const ex = i.side < 0 ? lx + i.el.offsetWidth + 4 : lx - 4;
+      i.side < 0 ? Math.max(12, leftEdge - 48 - iw) : Math.min(right - iw - 12, rightEdge + 48);
+    const t = `translate(${lx.toFixed(1)}px, ${i.ly.toFixed(1)}px)`;
+    if (labelAt.get(i.el) !== t) {
+      labelAt.set(i.el, t);
+      i.el.style.transform = t;
+    }
+    const left = i.side < 0;
+    if (i.el.classList.contains("organ--left") !== left) i.el.classList.toggle("organ--left", left);
     if (figureLook && i.el.dataset.id !== hotLabel) continue;
-    leaders.append(
-      svgEl("polyline", {
-        class: "organ-leader",
-        points: `${i.x.toFixed(1)},${i.y.toFixed(1)} ${ex.toFixed(1)},${i.ly.toFixed(1)}`,
-      }),
-      svgEl("circle", { class: "organ-dot", cx: i.x.toFixed(1), cy: i.y.toFixed(1), r: 3 }),
-    );
+    const ex = left ? lx + iw + 4 : lx - 4;
+    lines.push(`${i.x.toFixed(1)},${i.y.toFixed(1)} ${ex.toFixed(1)},${i.ly.toFixed(1)}`);
   }
+  // Leaders change only when one is shown or moves: no DOM work otherwise.
+  const key = lines.join("|");
+  if (key === leadersKey) return;
+  leadersKey = key;
+  $<SVGSVGElement>("organ-leaders").replaceChildren(
+    ...lines.flatMap((pts) => {
+      const [x, y] = (pts.split(" ")[0] ?? "0,0").split(",");
+      return [
+        svgEl("polyline", { class: "organ-leader", points: pts }),
+        svgEl("circle", { class: "organ-dot", cx: x ?? "0", cy: y ?? "0", r: 3 }),
+      ];
+    }),
+  );
+}
+
+/**
+ * Writes text only when it changed: replacing a text node, even with the same words,
+ * makes the browser lay the page out again (round 7 B, seen in traces).
+ */
+function setText(el: Element, text: string): void {
+  if (el.textContent !== text) el.textContent = text;
+}
+
+/** Sets an attribute only when it changed (each write restyles the element). */
+function setAttr(el: Element, name: string, value: string): void {
+  if (el.getAttribute(name) !== value) el.setAttribute(name, value);
 }
 
 function hoverPart(part: Part | undefined, x: number, y: number): void {
   const tip = $<HTMLElement>("hover-label");
   if (!part) {
-    tip.hidden = true;
+    if (!tip.hidden) tip.hidden = true;
     return;
   }
   const organ = organById(partOrgan.get(part.id) ?? "");
-  tip.textContent = organ
-    ? `${part.name} · ${organ.biology}, ${organ.label}`
-    : part.generated
-      ? `${part.name} · approximate path`
-      : part.name;
+  setText(
+    tip,
+    organ
+      ? `${part.name} · ${organ.biology}, ${organ.label}`
+      : part.generated
+        ? `${part.name} · approximate path`
+        : part.name,
+  );
   tip.style.transform = `translate(${x + 14}px, ${y + 14}px)`;
-  tip.hidden = false;
+  if (tip.hidden) tip.hidden = false;
 }
 
 function stageKeys(ev: KeyboardEvent): void {
@@ -822,13 +883,16 @@ function renderCoreActivity(): void {
   const perMinute = allSignals(within(MINUTE)).length;
   core?.setActivity(perMinute);
   body?.setMindCore(perMinute / 30);
-  $<HTMLElement>("core-caption").textContent = state.connected
-    ? state.signals.newest(1).length === 0
-      ? "Idle: no signals yet. Run nervo lint here to send one."
-      : perMinute === 0
-        ? "Idle: no signals in the last minute."
-        : `Working: ${plural(perMinute, "signal")} in the last minute.`
-    : "Not connected.";
+  setText(
+    $<HTMLElement>("core-caption"),
+    state.connected
+      ? state.signals.newest(1).length === 0
+        ? "Idle: no signals yet. Run nervo lint here to send one."
+        : perMinute === 0
+          ? "Idle: no signals in the last minute."
+          : `Working: ${plural(perMinute, "signal")} in the last minute.`
+      : "Not connected.",
+  );
 }
 
 /** Pulses in the Brain Core for a real signal: along its links, and into the event log. */
@@ -1340,10 +1404,9 @@ function stopReplay(): void {
 function renderStatus(): void {
   const paused = state.paused ? " · paused" : "";
   const el = $<HTMLElement>("status");
-  el.textContent = state.connected
-    ? `Live · ${plural(state.count, "signal")}${paused}`
-    : "Connecting…";
-  el.dataset.state = !state.connected ? "connecting" : state.paused ? "paused" : "live";
+  setText(el, state.connected ? `Live · ${plural(state.count, "signal")}${paused}` : "Connecting…");
+  const mode = !state.connected ? "connecting" : state.paused ? "paused" : "live";
+  if (el.dataset.state !== mode) el.dataset.state = mode;
 }
 
 const WAVE_SECONDS = 120;
@@ -1365,8 +1428,9 @@ function renderWave(): void {
     if (i >= 0 && i < n) buckets[i] = (buckets[i] ?? 0) + 1;
   }
   const perMinute = allSignals(within(MINUTE)).length;
-  $<HTMLElement>("wave-label").textContent = recent.length === 0 ? "IDLE" : `${perMinute}/MIN`;
-  $<HTMLElement>("wave").setAttribute(
+  setText($<HTMLElement>("wave-label"), recent.length === 0 ? "IDLE" : `${perMinute}/MIN`);
+  setAttr(
+    $<HTMLElement>("wave"),
     "aria-label",
     recent.length === 0
       ? "Activity: idle, no signals in the last 2 minutes"
@@ -2025,7 +2089,8 @@ function measureBars(): void {
   const shell = $<HTMLElement>("shell");
   const bar = document.querySelector<HTMLElement>(".notch-pill");
   const set = () => {
-    if (bar) shell.style.setProperty("--top-h", `${bar.offsetHeight + 16}px`);
+    // The pill floats 16 px below the top edge; content starts 16 px below it.
+    if (bar) shell.style.setProperty("--top-h", `${bar.offsetHeight + 32}px`);
   };
   set();
   if ("ResizeObserver" in window && bar) new ResizeObserver(set).observe(bar);
@@ -2053,25 +2118,45 @@ function wireDock(): void {
   const still = () =>
     document.documentElement.classList.contains("still") ||
     window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  // Resting centres, read once when the pointer arrives (the parents are never scaled), so
+  // moving over the dock reads no layout: it only writes each icon's scale, once per frame.
+  let rests: { mid: number; cell: number }[] | undefined;
+  const measure = () =>
+    items.map((el) => {
+      const r = (el.parentElement ?? el).getBoundingClientRect();
+      return { mid: r.top + r.height / 2, cell: Math.max(40, r.height) };
+    });
   const rest = () => {
+    apply.cancel();
+    rests = undefined;
     dock.classList.remove("is-magnifying");
     for (const el of items) el.style.removeProperty("--mag");
   };
-  dock.addEventListener("pointermove", (ev) => {
-    if (ev.pointerType !== "mouse" || still()) return;
+  const apply = perFrame((y: number) => {
+    rests ??= measure();
     dock.classList.add("is-magnifying");
-    for (const el of items) {
-      // The parent is never scaled, so its box is the icon's resting place.
-      const r = (el.parentElement ?? el).getBoundingClientRect();
-      const cell = Math.max(40, r.height);
-      el.style.setProperty(
-        "--mag",
-        dockScale(ev.clientY - (r.top + r.height / 2), cell).toFixed(3),
-      );
+    for (const [i, el] of items.entries()) {
+      const r = rests[i];
+      if (r) el.style.setProperty("--mag", dockScale(y - r.mid, r.cell).toFixed(3));
     }
   });
+  dock.addEventListener("pointerenter", () => {
+    rests = undefined;
+  });
+  dock.addEventListener("pointermove", (ev) => {
+    if (ev.pointerType !== "mouse" || still()) return;
+    apply(ev.clientY);
+  });
   dock.addEventListener("pointerleave", rest);
+  window.addEventListener("resize", () => {
+    rests = undefined;
+  });
 }
+
+/** Hover intent (round 7 B): open after a short rest, close after a longer one, so a pointer
+ *  passing by never flickers the panel. */
+const NOTCH_OPEN_MS = 60;
+const NOTCH_CLOSE_MS = 200;
 
 /** Hover a moment to peek; a click keeps it open until Esc, a click outside, or the toggle. */
 function wireNotch(): void {
@@ -2084,6 +2169,13 @@ function wireNotch(): void {
     window.clearTimeout(timer);
     timer = window.setTimeout(fn, ms);
   };
+  // will-change only for the length of the spring.
+  let settle: number | undefined;
+  new MutationObserver(() => {
+    notch.classList.add("is-animating");
+    window.clearTimeout(settle);
+    settle = window.setTimeout(() => notch.classList.remove("is-animating"), 600);
+  }).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
   toggle.addEventListener("click", () => {
     window.clearTimeout(timer);
     pinned = panel.hidden ? true : !pinned;
@@ -2095,13 +2187,13 @@ function wireNotch(): void {
     later(() => {
       pinned = false;
       if (panel.hidden) togglePop(toggle, panel, true, false);
-    }, 220);
+    }, NOTCH_OPEN_MS);
   });
   notch.addEventListener("pointerleave", (ev) => {
     if (ev.pointerType !== "mouse") return;
     later(() => {
       if (!pinned && !panel.hidden) closePop();
-    }, 380);
+    }, NOTCH_CLOSE_MS);
   });
   document.addEventListener("pointerdown", (ev) => {
     if (!panel.hidden && ev.target instanceof Node && !notch.contains(ev.target)) {

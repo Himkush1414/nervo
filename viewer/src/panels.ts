@@ -47,6 +47,44 @@ export function placePanel(box: Box, view: Size, margin = 8): Box {
   return { x, y, w: box.w, h: box.h };
 }
 
+/**
+ * Runs `fn` at most once per animation frame with the latest arguments, so pointer
+ * handlers never do more work than the screen can show (round 7 B).
+ */
+export function perFrame<A extends unknown[]>(
+  fn: (...args: A) => void,
+): ((...args: A) => void) & { flush(): void; cancel(): void } {
+  let pending: A | undefined;
+  let handle: number | undefined;
+  const raf =
+    typeof requestAnimationFrame === "function"
+      ? requestAnimationFrame
+      : (cb: FrameRequestCallback) => window.setTimeout(() => cb(performance.now()), 16);
+  const caf =
+    typeof cancelAnimationFrame === "function" ? cancelAnimationFrame : window.clearTimeout;
+  const run = () => {
+    handle = undefined;
+    const args = pending;
+    pending = undefined;
+    if (args) fn(...args);
+  };
+  const call = (...args: A) => {
+    pending = args;
+    if (handle === undefined) handle = raf(run);
+  };
+  return Object.assign(call, {
+    flush() {
+      if (handle !== undefined) caf(handle);
+      run();
+    },
+    cancel() {
+      if (handle !== undefined) caf(handle);
+      handle = undefined;
+      pending = undefined;
+    },
+  });
+}
+
 export interface FloatOptions {
   panel: HTMLElement;
   /** The header: dragging it moves the panel; the pin and close buttons are added to it. */
@@ -128,11 +166,13 @@ export function makeFloating(o: FloatOptions): Floating {
   close.addEventListener("click", () => o.onClose());
 
   const view = () => ({ w: window.innerWidth, h: window.innerHeight });
+  // A moved panel is pinned at the window's top left and placed with `translate`, so
+  // dragging it moves a compositor layer and never reflows the page.
   const put = (b: Box) => {
     o.panel.classList.add("is-moved");
-    o.panel.style.left = `${Math.round(b.x)}px`;
-    o.panel.style.top = `${Math.round(b.y)}px`;
+    o.panel.style.translate = `${Math.round(b.x)}px ${Math.round(b.y)}px`;
   };
+  const follow = perFrame((b: Box) => put(b));
 
   let drag: { dx: number; dy: number; w: number; h: number; id: number } | undefined;
   o.head.addEventListener("pointerdown", (ev) => {
@@ -157,10 +197,11 @@ export function makeFloating(o: FloatOptions): Floating {
   });
   o.head.addEventListener("pointermove", (ev) => {
     if (!drag) return;
-    put({ x: ev.clientX - drag.dx, y: ev.clientY - drag.dy, w: drag.w, h: drag.h });
+    follow({ x: ev.clientX - drag.dx, y: ev.clientY - drag.dy, w: drag.w, h: drag.h });
   });
   const drop = (ev: PointerEvent) => {
     if (!drag) return;
+    follow.cancel();
     const at = placePanel(
       { x: ev.clientX - drag.dx, y: ev.clientY - drag.dy, w: drag.w, h: drag.h },
       view(),

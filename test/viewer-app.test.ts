@@ -787,7 +787,9 @@ describe("viewer shell", () => {
     expect($("core").classList.contains("is-moved")).toBe(true);
     const saved = JSON.parse(localStorage.getItem("nervo.panel.core") ?? "{}");
     expect(saved).toMatchObject({ x: 50, y: 30, pinned: true });
-    expect($("core").style.left).toBe("50px");
+    // Placed with translate (a compositor move), never left/top.
+    expect($("core").style.translate).toBe("50px 30px");
+    expect($("core").style.left).toBe("");
     // Close: hidden, the dock button says so, focus goes back to it.
     close?.click();
     expect($("core").hidden).toBe(true);
@@ -921,7 +923,7 @@ describe("viewer shell", () => {
     expect(document.activeElement?.id).toBe("notes-open");
   });
 
-  it("the dock: names are the buttons' names, icons grow under the pointer, Body's looks fly out", () => {
+  it("the dock: names are the buttons' names, icons grow under the pointer, Body's looks fly out", async () => {
     expect(document.getElementById("rail-collapse")).toBeNull();
     const items = [...document.querySelectorAll<HTMLButtonElement>("#dock .nav-item")];
     expect(items.map((b) => b.textContent?.trim())).toEqual([
@@ -940,6 +942,9 @@ describe("viewer shell", () => {
     const move = new MouseEvent("pointermove", { clientY: 48 + 24, bubbles: true });
     Object.defineProperty(move, "pointerType", { value: "mouse" });
     $("dock").dispatchEvent(move);
+    // Applied once per frame, never inside the pointer event itself.
+    expect(items[1]?.style.getPropertyValue("--mag")).toBe("");
+    await new Promise((r) => setTimeout(r, 50));
     const mag = items.map((b) => Number(b.style.getPropertyValue("--mag") || 1));
     expect(mag[1]).toBeCloseTo(1.35, 2); // under the pointer: the most
     expect(mag[0]).toBeCloseTo(mag[2] ?? 0, 5); // one away on each side: the same
