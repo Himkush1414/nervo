@@ -88,7 +88,7 @@ your computer.
 - The **Nervo Lens** panel shows and fades the layers (skeleton, nerves, vessels, brain, organs, skin), switches labels, motion and high contrast, and answers questions like "What needs attention?" from the signals on screen.
 - The **Brain Core** (bottom left) puts Nervo's real parts on the brain, plus the parts that are only planned: those are dashed, labelled PLANNED and never pulse.
 - The **time strip** at the bottom shows signals per minute over the last 30 minutes, and **Replay** plays them back along their nerves.
-- Links can open a view or an organ directly: `#view=signals`, `#organ=reflex.linter`. `#preset=hero` is the camera used for the README screenshots.
+- Links can open a view or an organ directly: `#view=signals`, `#organ=reflex.linter`. `#preset=hero` is a fixed camera for repeatable screenshots.
 
 Everything on the map comes from your project's real event log. Nothing is simulated.
 
@@ -142,3 +142,15 @@ nervo doctor
 ```
 
 It checks Node.js, the plugin files, your config, your tokens and the event log, and says what to fix.
+
+## Troubleshooting
+
+**`/plugin install` fails with "No ED25519 host key is known for github.com".** Claude Code is cloning the plugin over SSH, and your machine has never connected to GitHub over SSH. Tell git to use HTTPS for GitHub, then retry the install:
+
+```sh
+git config --global url."https://github.com/".insteadOf "git@github.com:"
+```
+
+**The nerve map shows a secure-connection error.** It is served over plain `http://` on `127.0.0.1` only, with no certificate. Open the exact address `nervo view` prints, starting with `http://`, not `https://`.
+
+**Anything else:** run `nervo doctor`. It checks Node.js, the plugin files, your config, your tokens and the event log, and says what to fix.

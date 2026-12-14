@@ -1,4 +1,4 @@
-// Real numbers and graphs for the README, from this repository's own data:
+// Real numbers and graphs for docs/OVERVIEW.md, from this repository's own data:
 // the rule catalog, git history, a lint timing run on real files, the package
 // contents and the viewer's Brain Core catalogue. Nothing here is typed in by hand.
 //
@@ -6,7 +6,7 @@
 //   node scripts/readme-stats.mjs --skip-tests                 (keeps the last test count)
 //
 // Writes docs/assets/stats.json, docs/assets/graph-*.svg (light and dark), and the
-// parts of README.md between <!-- stats:start --> / <!-- stats:end --> and
+// parts of docs/OVERVIEW.md between <!-- stats:start --> / <!-- stats:end --> and
 // <!-- nodes:start --> / <!-- nodes:end -->.
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -257,7 +257,8 @@ for (const theme of ["light", "dark"]) {
 }
 
 // ---------- README ----------
-const readmePath = join(root, "README.md");
+// The numbers live in the detailed overview; the README stays short (round 5 D).
+const readmePath = join(root, "docs", "OVERVIEW.md");
 let readme = readFileSync(readmePath, "utf8");
 function between(name, text) {
   const start = `<!-- ${name}:start -->`;
