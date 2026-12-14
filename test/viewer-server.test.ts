@@ -85,6 +85,8 @@ beforeAll(async () => {
   writeFileSync(join(statics, "index.html"), "<!doctype html><title>t</title>");
   writeFileSync(join(statics, "app.js"), "export {};");
   writeFileSync(join(statics, "secret.txt"), "not served");
+  mkdirSync(join(statics, "brand"));
+  writeFileSync(join(statics, "brand", "icon-32.png"), Buffer.from([0x89, 0x50, 0x4e, 0x47]));
   viewer = await startViewer({ root, staticDir: statics, pollMs: 25 });
 });
 
@@ -103,6 +105,8 @@ describe("nervo view server", () => {
     expect(index).toMatchObject({ status: 200, type: "text/html; charset=utf-8" });
     expect(index.csp).toContain("default-src 'self'");
     expect((await get("/app.js")).type).toContain("text/javascript");
+    // The logo mark and favicons.
+    expect(await get("/brand/icon-32.png")).toMatchObject({ status: 200, type: "image/png" });
     const map = JSON.parse((await get("/api/bodymap")).body);
     expect(map.organs.length).toBeGreaterThan(5);
     expect(map.project).toMatch(/^nervo-view-/);

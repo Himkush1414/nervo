@@ -15,6 +15,9 @@ for (const file of ["index.html", "style.css", "icons.svg", "LICENSE-lucide.txt"
 // Fonts (SIL OFL 1.1) with their licences, so the viewer works offline.
 rmSync(join(out, "fonts"), { recursive: true, force: true });
 cpSync(join(root, "viewer", "fonts"), join(out, "fonts"), { recursive: true });
+// The logo mark and favicons (the large logo stays in docs/assets, out of the package).
+rmSync(join(out, "brand"), { recursive: true, force: true });
+cpSync(join(root, "viewer", "brand"), join(out, "brand"), { recursive: true });
 // Serve and ship only what the page loads: tsc also emits modules that are
 // bundled into body3d.js, and files of removed sources would linger.
 const SERVED = new Set([
@@ -31,6 +34,7 @@ const SERVED = new Set([
   "rings.js",
   "body3d.js",
   "fonts",
+  "brand",
   "icons.svg",
   "LICENSE-lucide.txt",
 ]);
