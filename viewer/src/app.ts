@@ -1,4 +1,5 @@
 import type { Body3D, Layer, LayerLook, Manifest, Part } from "./body3d.js";
+import { type LineChart, lineChart } from "./charts.js";
 import { type Adapter, type ChatPanel, createChat, sessionToken } from "./chat.js";
 import { type Action, parseCommand, targetScore } from "./command.js";
 import {
@@ -867,6 +868,7 @@ function renderCoreDrawer(node: CoreNode): void {
       "Offline: built into Nervo, but not running on this computer, so it never pulses. Reload the page after starting it.",
   };
   $<HTMLElement>("drawer-body").replaceChildren(
+    itemGraph(node.label, planned ? () => false : mine),
     h("h3", { text: "What it is" }),
     h("p", { text: node.what }),
     h("h3", { text: "Status" }),
@@ -1062,6 +1064,42 @@ function closeOrgan(): void {
     $<HTMLElement>("main").focus();
 }
 
+const GRAPH_MINUTES = 30;
+let drawerChart: LineChart | undefined;
+
+/**
+ * The clicked item's own graph (round 5 C): its real signals per minute over the last
+ * 30 minutes. With none, the empty frame stays (axes, grid, a flat line) with a calm
+ * "No data yet"; no number is ever invented.
+ */
+function itemGraph(title: string, match: (s: Routed) => boolean): HTMLElement {
+  drawerChart?.destroy();
+  const start = Date.now() - GRAPH_MINUTES * MINUTE;
+  const values = new Array<number>(GRAPH_MINUTES).fill(0);
+  for (const s of allSignals((x) => match(x) && within(GRAPH_MINUTES * MINUTE)(x))) {
+    const i = Math.floor((Date.parse(s.ts) - start) / MINUTE);
+    if (i >= 0 && i < GRAPH_MINUTES) values[i] = (values[i] ?? 0) + 1;
+  }
+  const total = values.reduce((a, b) => a + b, 0);
+  drawerChart = lineChart({
+    starts: values.map((_, i) => new Date(start + i * MINUTE).toISOString()),
+    series: [{ id: "signals", label: "Signals per minute", values }],
+    formatX: (iso) => time(iso),
+    label:
+      total === 0
+        ? `${title}: no real signals in the last ${GRAPH_MINUTES} minutes`
+        : `${title}: ${plural(total, "real signal")} in the last ${GRAPH_MINUTES} minutes, per minute`,
+    height: 140,
+  });
+  return h(
+    "section",
+    { class: "item-graph" },
+    h("h3", { text: `Last ${GRAPH_MINUTES} minutes` }),
+    drawerChart.element,
+    ...(total === 0 ? [h("p", { class: "item-graph-empty", text: "No data yet" })] : []),
+  );
+}
+
 function renderDrawer(): void {
   // While a file is open the camera is close in: the Brain Core steps back.
   $<HTMLElement>("stage3d").classList.add("has-file");
@@ -1092,6 +1130,7 @@ function renderDrawer(): void {
   const list = h("ol", { class: "feed-list" }, ...recent.map(signalItem));
   const picked = state.part;
   $<HTMLElement>("drawer-body").replaceChildren(
+    itemGraph(o.label, mine),
     ...(picked
       ? [h("p", { class: "picked", text: `You picked: ${picked.name} (${picked.id})` })]
       : []),

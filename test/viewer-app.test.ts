@@ -466,6 +466,12 @@ describe("viewer shell", () => {
     expect(document.activeElement).toBe($("drawer-title"));
     expect($("drawer-body").textContent).toContain("mcp.call");
     expect($("drawer-body").textContent).toContain("Diencephalon");
+    // Its own graph first: the real signals of the last 30 minutes, per minute.
+    const graph = document.querySelector("#drawer-body .item-graph");
+    expect(graph?.querySelector("svg")?.getAttribute("aria-label")).toMatch(
+      /^MCP server: \d+ real signals? in the last 30 minutes, per minute$/,
+    );
+    expect(graph?.querySelector(".item-graph-empty")).toBeNull();
     expect(calls.focus.at(-1)).toEqual(["FMA3"]);
     key("Escape");
     expect($("drawer").hidden).toBe(true);
@@ -692,6 +698,13 @@ describe("viewer shell", () => {
     );
     document.querySelector<HTMLButtonElement>('.core-node[data-id="other-ais"]')?.click();
     expect($("drawer-sub").textContent).toBe("Brain core · ● Think · PLANNED (STRETCH)");
+    // Planned: never data, so the empty frame and a calm "No data yet", no invented numbers.
+    expect(document.querySelector("#drawer-body .item-graph-empty")?.textContent).toBe(
+      "No data yet",
+    );
+    expect(
+      document.querySelector("#drawer-body .item-graph svg")?.getAttribute("aria-label"),
+    ).toContain("no real signals in the last 30 minutes");
     expect($("drawer-body").textContent).toContain("None: it does not exist yet.");
     document.querySelector<HTMLButtonElement>('.core-node[data-id="linter"]')?.click();
     expect($("drawer-sub").textContent).toBe("Brain core · ■ Act · CONNECTED");

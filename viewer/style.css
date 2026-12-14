@@ -2679,6 +2679,23 @@ code {
   opacity: 0;
 }
 
+/* The clicked item's own graph, at the top of its file. */
+.item-graph {
+  position: relative;
+  margin-bottom: var(--space-4);
+}
+
+.item-graph-empty {
+  position: absolute;
+  top: 58%;
+  left: 50%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
 /* Floating panels (panels.ts): drag by the header; pin and close sit at its end. */
 .core-head,
 .pop-head {
