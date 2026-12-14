@@ -1566,6 +1566,19 @@ function setTheme(theme: "dark" | "light"): void {
   store.set("theme", theme);
 }
 
+/**
+ * The logo marks are decoration (alt=""): if one fails to load, for example from a
+ * server started before an update, hide it rather than show a broken image.
+ */
+function hideBrokenMarks(): void {
+  for (const img of document.querySelectorAll<HTMLImageElement>(".brand-mark, .loader-mark")) {
+    img.addEventListener("error", () => {
+      img.hidden = true;
+    });
+    if (img.complete && img.naturalWidth === 0 && img.currentSrc) img.hidden = true;
+  }
+}
+
 /** Panels that can be dragged, closed and pinned (panels.ts), by panel id. */
 const floats = new Map<string, Floating>();
 
@@ -2114,6 +2127,7 @@ function wireShell(): void {
     togglePop(appearanceBtn, $<HTMLElement>("appearance")),
   );
   wireNotch();
+  hideBrokenMarks();
   floatPanel("core", "core-head", "Brain", "brain-open");
   floatPanel("timeline", "timeline-head", "Last 30 min", "timeline-open");
   floatPanel("appearance", "appearance-head", "Appearance", "appearance-open");
