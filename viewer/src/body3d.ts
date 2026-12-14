@@ -331,6 +331,33 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
   controls.screenSpacePanning = true;
 
   const parts = new Map(manifest.parts.map((p) => [p.id, p]));
+  // The brain as one target: the box around the real brain parts. In the figure look the
+  // head has no pickable mesh, so a click inside this box opens the Brain panel.
+  const brainParts = manifest.parts.filter((p) => p.layer === "brain");
+  const brainBox =
+    brainParts.length > 0
+      ? (() => {
+          const lo = [0, 1, 2].map((k) =>
+            Math.min(...brainParts.map((p) => (p.center[k] ?? 0) - (p.size[k] ?? 0) / 2)),
+          );
+          const hi = [0, 1, 2].map((k) =>
+            Math.max(...brainParts.map((p) => (p.center[k] ?? 0) + (p.size[k] ?? 0) / 2)),
+          );
+          return { lo, hi };
+        })()
+      : undefined;
+  if (brainBox)
+    parts.set("brain:core", {
+      id: "brain:core",
+      name: "Brain",
+      layer: "brain",
+      center: brainBox.lo.map((v, k) => (v + (brainBox.hi[k] ?? v)) / 2) as [
+        number,
+        number,
+        number,
+      ],
+      size: brainBox.lo.map((v, k) => (brainBox.hi[k] ?? v) - v) as [number, number, number],
+    });
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const gltf = await loader.loadAsync(opts.glbUrl, (e) => opts.onProgress?.(e.loaded, e.total));
 
@@ -802,6 +829,12 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
     if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) return;
     down = undefined;
     if (mode === "figure") {
+      // The brain first: rings cross the head and the Cortex node sits on it, but a click on
+      // the head opens the Brain (round 5 C). Cortex stays one click away on its ring line.
+      if (onBrain(e.clientX, e.clientY)) {
+        opts.onPick?.(parts.get("brain:core"));
+        return;
+      }
       const ring = ringAt(e.clientX, e.clientY);
       opts.onPick?.(ring ? parts.get(`${ring.kind}:${ring.id}`) : undefined);
       return;
@@ -944,6 +977,27 @@ export async function createBody3D(opts: Body3DOptions): Promise<Body3D> {
     scene.add(ringLayer.group);
     request();
   }
+  /** Is the pointer inside the brain's box as drawn on screen (its eight corners projected)? */
+  function onBrain(x: number, y: number): boolean {
+    if (!brainBox) return false;
+    const r = canvas.getBoundingClientRect();
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (let i = 0; i < 8; i++) {
+      const c = [0, 1, 2].map((k) => ((i >> k) & 1 ? brainBox.hi[k] : brainBox.lo[k]) ?? 0);
+      const v = new Vector3(c[0], c[1], c[2]).project(camera);
+      const sx = r.left + ((v.x + 1) / 2) * r.width;
+      const sy = r.top + ((1 - v.y) / 2) * r.height;
+      x0 = Math.min(x0, sx);
+      y0 = Math.min(y0, sy);
+      x1 = Math.max(x1, sx);
+      y1 = Math.max(y1, sy);
+    }
+    return x >= x0 && x <= x1 && y >= y0 && y <= y1;
+  }
+
   function ringAt(x: number, y: number): RingHit | undefined {
     if (!ringLayer) return undefined;
     const r = canvas.getBoundingClientRect();
