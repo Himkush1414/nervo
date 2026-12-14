@@ -133,7 +133,7 @@ Charts use real data only: signals, lint runs, findings, MCP calls, chat usage, 
 
 ## 9. Components
 
-- **Rail** (left): icon over a small label; a prominent **Create** action at the top; expandable groups with sub-items; a collapse control at the bottom. The active item has an accent edge.
+- **Dock** (round 6; replaces the rail): a floating glass column at the left centre (a bar along the bottom under 900 px). Icons only; each name appears beside its icon on hover or focus and stays the button's accessible name. Icons grow under the pointer: 1.35× right under it, falling off as cos² over two items, transform only, off with reduced motion; the dock swells so the largest keeps its room. The current page is a white icon on a faint plate with a small mark at the dock's edge. Body's looks fly out beside it. Create (+) sits on top.
 - **Notch** (round 6; replaces the top bar): one glass pill hanging from the top edge, centred, with concave "shoulders". Collapsed: status dot plus word, the activity wave, the notification count. Hover about 0.2 s to peek, click to keep it open; it springs wider into quick actions (Search, Chat, Pause, Lens, Appearance, Refresh, Help), the five newest real signals and notifications. Esc, a click outside or leaving a peek closes it. No avatar and no breadcrumb: Nervo has no accounts, and the tab title names the page.
 - **Command bar:** the search pill floats at the bottom centre (Ctrl+K or / opens the command palette).
 - **Glass layers** (`--pane*` tokens), back to front: backdrop blur, a neutral near-black tint, a faint top sheen, a 1 px white hairline at 9 %, a soft drop shadow, then content. No coloured fills or borders on panels.

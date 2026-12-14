@@ -1521,18 +1521,6 @@ function setTheme(theme: "dark" | "light"): void {
   store.set("theme", theme);
 }
 
-function setRailCollapsed(collapsed: boolean): void {
-  $<HTMLElement>("shell").classList.toggle("is-collapsed", collapsed);
-  const btn = $<HTMLButtonElement>("rail-collapse");
-  btn.setAttribute("aria-pressed", String(collapsed));
-  btn
-    .querySelector("use")
-    ?.setAttribute("href", `icons.svg#i-${collapsed ? "panel-left-open" : "panel-left-close"}`);
-  const label = btn.querySelector(".nav-label");
-  if (label) label.textContent = collapsed ? "Expand" : "Collapse";
-  store.set("rail", collapsed ? "collapsed" : "open");
-}
-
 /** One floating panel open at a time (Appearance, Notifications, Create). */
 let openPop: { panel: HTMLElement; button: HTMLButtonElement } | undefined;
 function togglePop(
@@ -1948,6 +1936,48 @@ function measureBars(): void {
   }
 }
 
+/** How much the dock icon under the pointer grows, and how many items away the effect reaches. */
+const DOCK_GROWTH = 0.35;
+const DOCK_REACH = 2;
+
+/**
+ * The dock magnifier: each icon's scale from its distance to the pointer, the nearest most,
+ * falling off as cos² over two items (the lens maths studied in PixelPerch, MIT; re-written).
+ * Transform only, so nothing reflows; off with reduced motion.
+ */
+function dockScale(distance: number, cell: number): number {
+  const d = Math.abs(distance) / (cell * DOCK_REACH);
+  if (d >= 1) return 1;
+  const near = Math.cos((d * Math.PI) / 2);
+  return 1 + DOCK_GROWTH * near * near;
+}
+
+function wireDock(): void {
+  const dock = $<HTMLElement>("dock");
+  const items = [...dock.querySelectorAll<HTMLElement>(".create-btn, .nav-item")];
+  const still = () =>
+    document.documentElement.classList.contains("still") ||
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const rest = () => {
+    dock.classList.remove("is-magnifying");
+    for (const el of items) el.style.removeProperty("--mag");
+  };
+  dock.addEventListener("pointermove", (ev) => {
+    if (ev.pointerType !== "mouse" || still()) return;
+    dock.classList.add("is-magnifying");
+    for (const el of items) {
+      // The parent is never scaled, so its box is the icon's resting place.
+      const r = (el.parentElement ?? el).getBoundingClientRect();
+      const cell = Math.max(40, r.height);
+      el.style.setProperty(
+        "--mag",
+        dockScale(ev.clientY - (r.top + r.height / 2), cell).toFixed(3),
+      );
+    }
+  });
+  dock.addEventListener("pointerleave", rest);
+}
+
 /** Hover a moment to peek; a click keeps it open until Esc, a click outside, or the toggle. */
 function wireNotch(): void {
   const notch = $<HTMLElement>("notch");
@@ -2034,11 +2064,8 @@ function wireShell(): void {
       () => r.checked && setTheme(r.value === "light" ? "light" : "dark"),
     );
   setTheme(store.get("theme") === "light" ? "light" : "dark");
-  // The rail: collapse to icons only, and the Body group's looks.
-  $<HTMLButtonElement>("rail-collapse").addEventListener("click", () =>
-    setRailCollapsed(!$<HTMLElement>("shell").classList.contains("is-collapsed")),
-  );
-  setRailCollapsed(store.get("rail") === "collapsed");
+  // The dock: names show on hover or focus, icons grow under the pointer, Body's looks fly out.
+  wireDock();
   const expand = $<HTMLButtonElement>("nav-body-expand");
   expand.addEventListener("click", () => {
     const sub = $<HTMLElement>("nav-body-sub");
