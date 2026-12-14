@@ -717,6 +717,33 @@ describe("viewer shell", () => {
     expect($("core").hidden).toBe(true);
   });
 
+  it("clicking the brain on the figure opens the Brain panel, not a file", () => {
+    const glides = calls.focus.length;
+    pick?.({
+      id: "brain:core",
+      name: "Brain",
+      layer: "brain",
+      center: [0, 1.6, 0],
+      size: [0.2, 0.2, 0.2],
+    });
+    expect($("core").hidden).toBe(false);
+    expect($("brain-open").getAttribute("aria-expanded")).toBe("true");
+    expect($("drawer").hidden).toBe(true);
+    // The camera stays: the Brain is a panel, not a place.
+    expect(calls.focus.length).toBe(glides);
+    // A second click on the brain leaves it open.
+    pick?.({
+      id: "brain:core",
+      name: "Brain",
+      layer: "brain",
+      center: [0, 1.6, 0],
+      size: [0.2, 0.2, 0.2],
+    });
+    expect($("core").hidden).toBe(false);
+    key("Escape");
+    expect($("core").hidden).toBe(true);
+  });
+
   it("panels: pinned ones stay through Esc and other panels; close and drag work and are remembered", () => {
     $("brain-open").click();
     expect($("core").hidden).toBe(false);

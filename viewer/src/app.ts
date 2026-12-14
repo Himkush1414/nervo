@@ -635,6 +635,12 @@ function focusOrgan(id: string): void {
 
 /** A picked or searched part: its organ's file when it maps to one, otherwise a part file. */
 function openPart(part: Part, from?: HTMLElement): void {
+  // The brain on the figure opens the Brain panel (round 5 C).
+  if (part.id === "brain:core") {
+    const btn = $<HTMLButtonElement>("brain-open");
+    if ($<HTMLElement>("core").hidden) togglePop(btn, $<HTMLElement>("core"), true);
+    return;
+  }
   // Rings and orbs on the figure: a ring opens its organ (or the page it stands for).
   if (part.id.startsWith("ring:") || part.id.startsWith("orb:")) {
     const def = RINGS.find((r) => `ring:${r.id}` === part.id);
