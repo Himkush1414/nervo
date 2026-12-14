@@ -951,7 +951,25 @@ function signalItem(s: Routed): HTMLLIElement {
   );
 }
 
+/** The notch's Activity: the five newest real signals, newest first. */
+function renderActivity(): void {
+  const items = state.signals.newest(5);
+  $<HTMLElement>("activity-empty").hidden = items.length > 0;
+  $<HTMLOListElement>("activity-list").replaceChildren(
+    ...items.map((s) =>
+      h(
+        "li",
+        { class: "notch-item" },
+        h("span", { class: "notch-nerve", text: s.nerve }),
+        h("span", { class: "notch-sum", text: s.summary || s.source }),
+        h("span", { class: "notch-time", text: ago(s.ts) }),
+      ),
+    ),
+  );
+}
+
 function renderSignals(): void {
+  renderActivity();
   const f = state.nerveFilter;
   const items = state.signals.newest(100, f ? (s) => s.nerve === f : undefined);
   $<HTMLElement>("feed-empty").hidden = items.length > 0;
@@ -1436,6 +1454,7 @@ function showOverview(): void {
 /** Scene pages keep the figure; data pages open a glass workspace over the dimmed scene. */
 function setView(view: View): void {
   state.view = view;
+  document.title = `${VIEW_NAME[view]} · Nervo`;
   const data = view !== "map";
   for (const v of ["overview", "organs", "signals"] as View[])
     $<HTMLElement>(`view-${v}`).hidden = v !== view;
@@ -1444,7 +1463,6 @@ function setView(view: View): void {
   map.hidden = false;
   map.inert = data;
   $<HTMLElement>("shell").classList.toggle("is-data", data);
-  $<HTMLElement>("crumb-page").textContent = VIEW_NAME[view];
   for (const b of document.querySelectorAll<HTMLButtonElement>(".nav-item[data-view]")) {
     if (b.dataset.view === view) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
@@ -1517,16 +1535,21 @@ function setRailCollapsed(collapsed: boolean): void {
 
 /** One floating panel open at a time (Appearance, Notifications, Create). */
 let openPop: { panel: HTMLElement; button: HTMLButtonElement } | undefined;
-function togglePop(button: HTMLButtonElement, panel: HTMLElement, force?: boolean): void {
+function togglePop(
+  button: HTMLButtonElement,
+  panel: HTMLElement,
+  force?: boolean,
+  takeFocus = true,
+): void {
   const open = force ?? panel.hidden;
   if (openPop && openPop.panel !== panel) closePop();
   panel.hidden = !open;
   button.setAttribute("aria-expanded", String(open));
   openPop = open ? { panel, button } : undefined;
   if (open) {
-    if (panel.id === "notes") markNotesSeen();
+    if (panel.id === "notch-panel") markNotesSeen();
     if (panel.id === "appearance") renderQuality();
-    panel.querySelector<HTMLElement>("input, button")?.focus();
+    if (takeFocus) panel.querySelector<HTMLElement>("input, button")?.focus();
   }
 }
 function closePop(returnFocus = false): void {
@@ -1535,7 +1558,17 @@ function closePop(returnFocus = false): void {
   openPop = undefined;
   panel.hidden = true;
   button.setAttribute("aria-expanded", "false");
-  if (returnFocus) button.focus();
+  if (returnFocus) focusBack(button);
+}
+
+/**
+ * Focus back to where a panel was opened from. A quick action inside the closed notch
+ * can't take focus, so the notch's own toggle does.
+ */
+function focusBack(el: HTMLElement | undefined): void {
+  if (el && !el.closest("[hidden]")) el.focus();
+  else if (el?.closest(".notch")) $<HTMLButtonElement>("notes-open").focus();
+  else $<HTMLElement>("main").focus();
 }
 
 interface Notice {
@@ -1589,7 +1622,7 @@ function addNotice(s: Routed, fresh: boolean): void {
   if (!n) return;
   notices.unshift(n);
   if (notices.length > 50) notices.pop();
-  if (fresh && $<HTMLElement>("notes").hidden) unseen++;
+  if (fresh && $<HTMLElement>("notch-panel").hidden) unseen++;
   renderNotes();
 }
 
@@ -1625,17 +1658,14 @@ function renderNotes(): void {
   );
 }
 
-function initials(name: string): string {
-  const parts = name.split(/[^A-Za-z0-9]+/).filter(Boolean);
-  const letters = parts.length > 1 ? `${parts[0]?.[0]}${parts[1]?.[0]}` : name.slice(0, 2);
-  return letters.toUpperCase() || "··";
-}
-
 function setPaused(paused: boolean): void {
   state.paused = paused;
   const btn = $<HTMLButtonElement>("pause");
   btn.setAttribute("aria-pressed", String(paused));
-  btn.textContent = paused ? "Resume" : "Pause";
+  btn.querySelector("use")?.setAttribute("href", `icons.svg#i-${paused ? "play" : "pause"}`);
+  const label = btn.querySelector("span");
+  if (label) label.textContent = paused ? "Resume" : "Pause";
+  else btn.textContent = paused ? "Resume" : "Pause";
   renderStatus();
 }
 
@@ -1902,13 +1932,13 @@ function choose(i: number): void {
 
 // ---------- start ----------
 
-/** The scene's overlays keep clear of the top bar and the strip: measure them into CSS. */
+/** The scene's overlays keep clear of the notch and the strip: measure them into CSS. */
 function measureBars(): void {
   const shell = $<HTMLElement>("shell");
-  const bar = document.querySelector<HTMLElement>(".stage-bar");
+  const bar = document.querySelector<HTMLElement>(".notch-pill");
   const strip = document.querySelector<HTMLElement>(".strip");
   const set = () => {
-    if (bar) shell.style.setProperty("--top-h", `${bar.offsetHeight}px`);
+    if (bar) shell.style.setProperty("--top-h", `${bar.offsetHeight + 16}px`);
     if (strip) shell.style.setProperty("--strip-h", `${strip.offsetHeight}px`);
   };
   set();
@@ -1918,6 +1948,52 @@ function measureBars(): void {
   }
 }
 
+/** Hover a moment to peek; a click keeps it open until Esc, a click outside, or the toggle. */
+function wireNotch(): void {
+  const notch = $<HTMLElement>("notch");
+  const toggle = $<HTMLButtonElement>("notes-open");
+  const panel = $<HTMLElement>("notch-panel");
+  let pinned = false;
+  let timer: number | undefined;
+  const later = (fn: () => void, ms: number) => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(fn, ms);
+  };
+  toggle.addEventListener("click", () => {
+    window.clearTimeout(timer);
+    pinned = panel.hidden ? true : !pinned;
+    if (panel.hidden !== pinned) return;
+    togglePop(toggle, panel, pinned);
+  });
+  notch.addEventListener("pointerenter", (ev) => {
+    if (ev.pointerType !== "mouse" || !panel.hidden) return;
+    later(() => {
+      pinned = false;
+      if (panel.hidden) togglePop(toggle, panel, true, false);
+    }, 220);
+  });
+  notch.addEventListener("pointerleave", (ev) => {
+    if (ev.pointerType !== "mouse") return;
+    later(() => {
+      if (!pinned && !panel.hidden) closePop();
+    }, 380);
+  });
+  document.addEventListener("pointerdown", (ev) => {
+    if (!panel.hidden && ev.target instanceof Node && !notch.contains(ev.target)) {
+      pinned = false;
+      if (openPop?.panel === panel) closePop();
+    }
+  });
+  $<HTMLButtonElement>("notch-search").addEventListener("click", () => {
+    closePop();
+    openSearch();
+  });
+  $<HTMLButtonElement>("notch-chat").addEventListener("click", () => {
+    closePop();
+    chat?.open($<HTMLElement>("chat-open"));
+  });
+}
+
 function wireShell(): void {
   measureBars();
   // Appearance and Notifications float under their buttons; Create opens a menu.
@@ -1925,8 +2001,7 @@ function wireShell(): void {
   appearanceBtn.addEventListener("click", () =>
     togglePop(appearanceBtn, $<HTMLElement>("appearance")),
   );
-  const notesBtn = $<HTMLButtonElement>("notes-open");
-  notesBtn.addEventListener("click", () => togglePop(notesBtn, $<HTMLElement>("notes")));
+  wireNotch();
   const createBtn = $<HTMLButtonElement>("create-open");
   createBtn.addEventListener("click", () => togglePop(createBtn, $<HTMLElement>("create-menu")));
   for (const item of document.querySelectorAll<HTMLButtonElement>("[data-create]"))
@@ -2054,7 +2129,7 @@ function wire(): void {
     openKeys(ev.currentTarget as HTMLElement),
   );
   $<HTMLButtonElement>("keys-close").addEventListener("click", () => keys.close());
-  keys.addEventListener("close", () => (keysReturn ?? $<HTMLElement>("main")).focus());
+  keys.addEventListener("close", () => focusBack(keysReturn));
   renderQuestions();
   chat = createChat({ onOpen: closeOrgan });
 
@@ -2108,14 +2183,9 @@ async function start(): Promise<void> {
   const map = (await res.json()) as BodyMap;
   state.map = map;
   if (map.project) $<HTMLElement>("project").textContent = map.project;
-  if (map.user) {
-    const avatar = $<HTMLElement>("avatar");
-    avatar.textContent = initials(map.user);
-    avatar.setAttribute("aria-label", `You (${map.user}), on this computer`);
-    avatar.title = `${map.user}, on this computer. Nervo has no accounts.`;
-  }
   wire();
-  setLens(true);
+  // The default screen is the figure, its rings, the dock, the command bar and the notch.
+  setLens(false);
   renderHealth();
   renderData();
   connect();

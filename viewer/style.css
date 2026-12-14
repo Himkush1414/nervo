@@ -181,7 +181,6 @@ body {
 
 /* Bars: dense glass without blur (blur stays for floating panels, at most two layers). */
 .rail,
-.stage-bar,
 .strip {
   position: relative;
   z-index: 3;
@@ -450,50 +449,10 @@ body {
   outline-offset: -2px;
 }
 
-/* Top bar: breadcrumb, search pill, status, activity, icon-over-label actions, avatar. */
-.stage-bar {
-  grid-row: 1;
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  min-height: 60px;
-  padding: var(--space-1) var(--space-4);
-  border-bottom: 1px solid var(--glass-line);
-}
-
-.crumbs-list {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  white-space: nowrap;
-}
-
-.crumb {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.crumb + .crumb::before {
-  content: "/";
-  color: var(--muted);
-}
-
 .crumb-brand {
   color: var(--text);
   font-weight: 600;
   letter-spacing: 0.04em;
-}
-
-.crumb [aria-current="page"] {
-  color: var(--text);
-  font-weight: 500;
 }
 
 .project {
@@ -576,13 +535,6 @@ body {
   border-inline: 3px solid var(--health-amber);
 }
 
-.wave {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-left: auto;
-}
-
 .wave-canvas {
   width: 96px;
   height: 28px;
@@ -595,43 +547,6 @@ body {
   font-weight: 600;
   letter-spacing: var(--hud-track);
   text-transform: uppercase;
-}
-
-.top-actions {
-  display: flex;
-  gap: 2px;
-}
-
-.pop-anchor {
-  position: relative;
-}
-
-.top-btn {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-width: 64px;
-  height: 50px;
-  padding: 0 var(--space-1);
-  border: 0;
-  border-radius: var(--radius);
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: 11px;
-  cursor: pointer;
-  transition:
-    color var(--dur-1) var(--ease),
-    background-color var(--dur-1) var(--ease);
-}
-
-.top-btn:hover,
-.top-btn[aria-expanded="true"] {
-  background-color: color-mix(in srgb, var(--text) 6%, transparent);
-  color: var(--text);
 }
 
 .badge {
@@ -652,20 +567,6 @@ body {
 
 .badge[hidden] {
   display: none;
-}
-
-.avatar {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
-  border-radius: 50%;
-  background-color: color-mix(in srgb, var(--accent) 18%, transparent);
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 600;
 }
 
 /* Floating panels under the top bar's buttons. */
@@ -752,6 +653,327 @@ body {
 .note-time {
   color: var(--muted);
   font-size: 11px;
+}
+
+/* ---------- Notch: the one status pill, hanging from the top edge (round 6, section 2).
+   Collapsed: a dot, the live status, the activity wave and a count. Hover a moment or click:
+   it springs open into quick actions, the latest real signals and notifications.
+   Glass layers, back to front: blur, neutral tint, top sheen, hairline, content. ---------- */
+:root {
+  /* A damped spring (ratio 0.82, about 1 % overshoot), sampled into linear(). */
+  --spring: linear(
+    0,
+    0.0207,
+    0.0734,
+    0.1466,
+    0.2313,
+    0.3208,
+    0.4101,
+    0.4958,
+    0.5757,
+    0.6483,
+    0.7131,
+    0.7697,
+    0.8185,
+    0.8598,
+    0.8943,
+    0.9226,
+    0.9455,
+    0.9637,
+    0.9779,
+    0.9888,
+    0.9968,
+    1.0026,
+    1.0065,
+    1.009,
+    1.0105,
+    1.011,
+    1.011,
+    1.0106,
+    1
+  );
+  --spring-dur: 520ms;
+  --pane: rgb(14 15 17 / 72%);
+  --pane-solid: rgb(14 15 17 / 96%);
+  --pane-line: rgb(255 255 255 / 9%);
+  --pane-sheen: linear-gradient(180deg, rgb(255 255 255 / 5%), transparent 42%);
+  --pane-shadow: 0 1px 0 rgb(255 255 255 / 6%) inset, 0 18px 48px rgb(0 0 0 / 45%);
+}
+
+:root.lowpower {
+  --pane: var(--pane-solid);
+}
+
+.notch {
+  position: fixed;
+  z-index: 6;
+  top: 0;
+  left: 50%;
+  width: min(300px, calc(100vw - 32px));
+  translate: -50% 0;
+  border: 1px solid var(--pane-line);
+  border-top: 0;
+  border-radius: 0 0 20px 20px;
+  background: var(--pane-sheen), var(--pane);
+  box-shadow: var(--pane-shadow);
+  backdrop-filter: var(--glass-blur);
+  transition:
+    width var(--spring-dur) var(--spring),
+    border-radius var(--spring-dur) var(--spring);
+}
+
+/* Shoulders: two concave corners so the pill hangs from the screen edge. */
+.notch::before,
+.notch::after {
+  position: absolute;
+  top: 0;
+  width: 14px;
+  height: 14px;
+  content: "";
+  pointer-events: none;
+}
+
+.notch::before {
+  right: 100%;
+  background: radial-gradient(circle at 0 100%, transparent 13.5px, var(--pane-solid) 14px);
+}
+
+.notch::after {
+  left: 100%;
+  background: radial-gradient(circle at 100% 100%, transparent 13.5px, var(--pane-solid) 14px);
+}
+
+.notch:has(.notch-panel:not([hidden])) {
+  width: min(560px, calc(100vw - 32px));
+  border-radius: 0 0 26px 26px;
+}
+
+.notch-pill {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 38px;
+  padding: 0 var(--space-2) 0 var(--space-4);
+}
+
+.notch-dot {
+  display: none;
+}
+
+.notch .status {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+}
+
+.notch .wave {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.notch .wave-canvas {
+  width: 64px;
+  height: 20px;
+}
+
+.notch .wave-label {
+  min-width: 0;
+}
+
+.notch .badge {
+  position: static;
+  background-color: var(--text);
+  color: var(--bg);
+}
+
+/* The toggle covers the whole pill, so a click anywhere on it opens the notch. */
+.notch-toggle {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.notch-toggle::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.notch-chev {
+  transition: rotate var(--spring-dur) var(--spring);
+}
+
+.notch-toggle[aria-expanded="true"] > .notch-chev {
+  rotate: 180deg;
+}
+
+.notch-panel {
+  display: grid;
+  gap: var(--space-3);
+  max-height: min(70vh, 560px);
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  overflow-y: auto;
+  transition:
+    opacity 240ms var(--ease),
+    translate var(--spring-dur) var(--spring),
+    display var(--spring-dur) allow-discrete;
+}
+
+.notch-panel[hidden] {
+  display: none;
+  opacity: 0;
+  translate: 0 -10px;
+}
+
+@starting-style {
+  .notch-panel {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+}
+
+.notch-project {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.notch-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+  gap: var(--space-1);
+}
+
+.notch-act {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: var(--space-2) 2px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease),
+    scale var(--spring-dur) var(--spring);
+}
+
+.notch-act:hover,
+.notch-act[aria-pressed="true"],
+.notch-act[aria-expanded="true"] {
+  border-color: var(--pane-line);
+  background-color: rgb(255 255 255 / 6%);
+  color: var(--text);
+}
+
+.notch-act:active {
+  scale: 0.94;
+}
+
+.notch-sec {
+  display: grid;
+  gap: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--pane-line);
+}
+
+.notch-title {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: var(--hud-track);
+  text-transform: uppercase;
+}
+
+.notch-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.notch-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notch-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  padding: 6px 0;
+  font-size: 12px;
+}
+
+.notch-nerve {
+  color: var(--text);
+  font-family: var(--mono);
+}
+
+.notch-sum {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notch-time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Floating command bar, bottom centre above the strip. */
+.cmdbar {
+  position: fixed;
+  z-index: 5;
+  bottom: calc(var(--strip-h) + var(--space-4));
+  left: 50%;
+  width: min(520px, calc(100vw - 2 * var(--rail-w) - 32px));
+  translate: -50% 0;
+}
+
+.search-pill--float {
+  width: 100%;
+  max-width: none;
+  height: 42px;
+  border-color: var(--pane-line);
+  background: var(--pane-sheen), var(--pane);
+  box-shadow: var(--pane-shadow);
+  backdrop-filter: var(--glass-blur);
+}
+
+.search-pill--float:hover {
+  border-color: rgb(255 255 255 / 22%);
+}
+
+/* Appearance floats under the notch. */
+.float-pop {
+  position: fixed;
+  top: 52px;
+  right: auto;
+  left: 50%;
+  translate: -50% 0;
 }
 
 .banner {
@@ -1213,15 +1435,6 @@ code {
 
 .stage-tools[hidden] {
   display: none;
-}
-
-.scene-actions {
-  position: absolute;
-  z-index: 1;
-  top: calc(var(--pad-top) + var(--space-4));
-  right: var(--space-4);
-  display: flex;
-  gap: var(--space-2);
 }
 
 .stage-tools {
@@ -2327,8 +2540,10 @@ code {
 .nav-subitem:focus-visible,
 .create-btn:focus-visible,
 .menu-item:focus-visible,
-.top-btn:focus-visible,
+.notch-act:focus-visible,
+.notch-toggle:focus-visible,
 .search-pill:focus-visible,
+.search-pill--float:focus-visible,
 .radio input:focus-visible,
 .check input:focus-visible,
 .organ:focus-visible,
@@ -2417,7 +2632,10 @@ code {
   .nav-item,
   .nav-item::before,
   .nav-expand svg,
-  .top-btn,
+  .notch,
+  .notch-panel,
+  .notch-act,
+  .float-pop,
   .create-btn,
   .search-pill {
     transition: none;
@@ -2467,10 +2685,6 @@ code {
   .rail-foot {
     display: flex;
     margin: 0 0 0 auto;
-  }
-
-  .stage-bar {
-    flex-wrap: wrap;
   }
 
   .view--map {
