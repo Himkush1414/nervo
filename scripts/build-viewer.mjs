@@ -27,6 +27,7 @@ const SERVED = new Set([
   "chat.js",
   "charts.js",
   "overview.js",
+  "panels.js",
   "rings.js",
   "body3d.js",
   "fonts",
