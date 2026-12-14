@@ -43,7 +43,7 @@ const z = (d: Record<string, string>) => Number(d["z-index"] ?? Number.NaN);
 
 describe("viewer stacking", () => {
   const scene = decls(".stage3d");
-  const bars = decls(".rail");
+  const bars = decls(".strip");
 
   it("the scene is a fixed full-window layer (the premise of this test)", () => {
     expect(scene.position).toBe("fixed");

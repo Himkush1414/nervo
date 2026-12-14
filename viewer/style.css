@@ -170,17 +170,13 @@ body {
   --strip-h: 150px;
   position: relative;
   display: grid;
-  grid-template-columns: var(--rail-w) minmax(0, 1fr) auto;
+  /* The dock floats over the scene: the first column is empty, --rail-w stays the safe area. */
+  grid-template-columns: 0 minmax(0, 1fr) auto;
   grid-template-rows: minmax(0, 1fr);
   height: 100%;
 }
 
-.shell.is-collapsed {
-  --rail-w: 60px;
-}
-
 /* Bars: dense glass without blur (blur stays for floating panels, at most two layers). */
-.rail,
 .strip {
   position: relative;
   z-index: 3;
@@ -192,19 +188,43 @@ body {
   --bar: rgb(249 251 254 / 92%);
 }
 
-/* Rail: icon over label, Create on top, collapse at the bottom. */
-.rail {
+/* Dock: a floating glass column at the left centre. Icons only; each name shows beside its
+   icon on hover or focus and stays the button's accessible name. Icons grow under the pointer
+   (app.ts sets --mag) and the dock swells so the largest keeps its room. */
+.dock {
+  position: fixed;
+  z-index: 5;
+  top: 50%;
+  left: 12px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-3) 0;
-  border-right: 1px solid var(--glass-line);
+  align-items: flex-start;
+  gap: 4px;
+  width: 60px;
+  padding: 8px;
+  border: 1px solid var(--pane-line);
+  border-radius: 22px;
+  background: var(--pane-sheen), var(--pane);
+  box-shadow: var(--pane-shadow);
+  backdrop-filter: var(--glass-blur);
+  translate: 0 -50%;
+  transition: width var(--spring-dur) var(--spring);
+}
+
+.dock.is-magnifying {
+  width: 76px;
 }
 
 .brand {
   margin: 0;
   line-height: 0;
+}
+
+.brand--corner {
+  position: fixed;
+  z-index: 5;
+  top: 14px;
+  left: 22px;
 }
 
 .brand-mark {
@@ -231,28 +251,68 @@ body {
   position: relative;
 }
 
-.create-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  width: 64px;
-  min-height: 52px;
-  border: 0;
-  border-radius: 16px;
-  background-color: var(--accent);
-  box-shadow: var(--glow-accent);
-  color: var(--on-accent);
+.create-btn,
+.nav-item {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: none;
+  color: var(--muted);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: filter var(--dur-1) var(--ease);
+  scale: var(--mag, 1);
+  transform-origin: left center;
+  transition:
+    scale 120ms ease-out,
+    color var(--dur-1) var(--ease),
+    background-color var(--dur-1) var(--ease);
 }
 
-.create-btn:hover {
-  filter: brightness(1.08);
+.create-btn {
+  border-color: var(--pane-line);
+  color: var(--text);
+}
+
+.create-btn:hover,
+.nav-item:hover {
+  background-color: rgb(255 255 255 / 7%);
+  color: var(--text);
+}
+
+/* The name, beside the icon on hover or focus. */
+.nav-label {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 14px);
+  padding: 4px 10px;
+  border: 1px solid var(--pane-line);
+  border-radius: 8px;
+  background-color: var(--pane-solid);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  translate: -4px -50%;
+  transition:
+    opacity var(--dur-1) var(--ease),
+    translate var(--dur-1) var(--ease);
+}
+
+.create-btn:hover .nav-label,
+.create-btn:focus-visible .nav-label,
+.nav-item:hover .nav-label,
+.nav-item:focus-visible .nav-label {
+  opacity: 1;
+  translate: 0 -50%;
 }
 
 .menu {
@@ -301,8 +361,7 @@ body {
 
 .nav {
   display: grid;
-  gap: var(--space-1);
-  width: 100%;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -312,62 +371,32 @@ body {
   position: relative;
 }
 
-.nav-item {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  width: 100%;
-  min-height: 54px;
-  padding: var(--space-2) 0;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: color var(--dur-1) var(--ease);
-}
-
-.nav-item:hover {
-  color: var(--text);
-}
-
-.nav-item::before {
-  content: "";
-  position: absolute;
-  top: 10px;
-  bottom: 10px;
-  left: 0;
-  width: 2px;
-  border-radius: 0 2px 2px 0;
-  background-color: transparent;
-  transition: background-color var(--dur-1) var(--ease);
-}
-
+/* The page you are on: a white icon on a faint plate, and a small mark at the dock's edge. */
 .nav-item[aria-current="page"] {
+  background-color: rgb(255 255 255 / 9%);
   color: var(--text);
-}
-
-.nav-item[aria-current="page"] .icon {
-  color: var(--accent);
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 60%, transparent));
 }
 
 .nav-item[aria-current="page"]::before {
-  background-color: var(--accent);
+  position: absolute;
+  top: 50%;
+  left: -8px;
+  width: 3px;
+  height: 14px;
+  border-radius: 0 2px 2px 0;
+  background-color: var(--text);
+  content: "";
+  translate: 0 -50%;
 }
 
 .nav-expand {
   position: absolute;
-  top: 8px;
-  right: 4px;
+  right: -10px;
+  bottom: -4px;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 18px;
+  height: 18px;
   padding: 0;
   border: 0;
   border-radius: 6px;
@@ -391,18 +420,33 @@ body {
   color: var(--text);
 }
 
+/* Body's looks fly out beside the dock. */
 .nav-sub {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: calc(100% + 18px);
   display: grid;
   gap: 2px;
-  margin: 0 0 var(--space-2);
-  padding: 0 6px;
+  width: 168px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--pane-line);
+  border-radius: 14px;
+  background: var(--pane-sheen), var(--pane-solid);
+  box-shadow: var(--pane-shadow);
   list-style: none;
+}
+
+.nav-sub[hidden] {
+  display: none;
 }
 
 .nav-subitem {
   width: 100%;
-  min-height: 28px;
-  padding: 2px 4px;
+  min-height: 32px;
+  padding: 2px 10px;
+  text-align: left;
   border: 0;
   border-radius: 6px;
   background: none;
@@ -418,27 +462,14 @@ body {
 }
 
 .nav-subitem[aria-pressed="true"] {
-  background-color: color-mix(in srgb, var(--accent) 16%, transparent);
+  background-color: rgb(255 255 255 / 9%);
   color: var(--text);
-}
-
-.shell.is-collapsed .nav-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.rail-foot {
-  width: 100%;
-  margin-top: auto;
 }
 
 /* Stage: transparent, so the scene shows through. */
 .stage {
   position: relative;
+  grid-column: 2;
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   min-width: 0;
@@ -989,6 +1020,7 @@ body {
 
 .views {
   grid-row: 3;
+  padding-left: var(--rail-w);
   position: relative;
   min-height: 0;
   overflow: auto;
@@ -2666,25 +2698,47 @@ code {
     height: auto;
   }
 
-  .rail {
+  .stage {
+    grid-column: auto;
+  }
+
+  .shell {
+    --rail-w: 0px;
+  }
+
+  /* The dock lies along the bottom; names show above the icons. */
+  .dock,
+  .dock.is-magnifying {
+    top: auto;
+    bottom: 12px;
+    left: 50%;
     flex-direction: row;
-    padding: var(--space-2) var(--space-3);
-    border-right: 0;
-    border-bottom: 1px solid var(--glass-line);
+    width: auto;
+    translate: -50% 0;
   }
 
   .nav {
     display: flex;
-    width: auto;
   }
 
-  .nav-item {
-    width: 72px;
+  .nav-label {
+    top: auto;
+    bottom: calc(100% + 10px);
+    left: 50%;
+    translate: -50% 4px;
   }
 
-  .rail-foot {
-    display: flex;
-    margin: 0 0 0 auto;
+  .create-btn:hover .nav-label,
+  .create-btn:focus-visible .nav-label,
+  .nav-item:hover .nav-label,
+  .nav-item:focus-visible .nav-label {
+    translate: -50% 0;
+  }
+
+  .nav-sub {
+    top: auto;
+    bottom: calc(100% + 14px);
+    left: 0;
   }
 
   .view--map {
@@ -3587,16 +3641,5 @@ code {
 }
 
 .shell.is-data .lens {
-  display: none;
-}
-
-.shell.is-collapsed .create-btn {
-  width: 44px;
-  min-height: 44px;
-  border-radius: 14px;
-}
-
-.shell.is-collapsed .nav-expand,
-.shell.is-collapsed .nav-sub {
   display: none;
 }

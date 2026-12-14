@@ -820,13 +820,35 @@ describe("viewer shell", () => {
     expect(document.activeElement?.id).toBe("notes-open");
   });
 
-  it("collapses the rail to icons and expands the Body group's looks", () => {
-    $("rail-collapse").click();
-    expect($("shell").classList.contains("is-collapsed")).toBe(true);
-    expect($("rail-collapse").textContent).toBe("Expand");
-    expect(localStorage.getItem("nervo.rail")).toBe("collapsed");
-    $("rail-collapse").click();
-    expect($("shell").classList.contains("is-collapsed")).toBe(false);
+  it("the dock: names are the buttons' names, icons grow under the pointer, Body's looks fly out", () => {
+    expect(document.getElementById("rail-collapse")).toBeNull();
+    const items = [...document.querySelectorAll<HTMLButtonElement>("#dock .nav-item")];
+    expect(items.map((b) => b.textContent?.trim())).toEqual([
+      "Overview",
+      "Body",
+      "Organs",
+      "Chat",
+      "Signals",
+    ]);
+    // Rest boxes: one 48 px cell per item, the pointer over the second (Body).
+    for (const [i, b] of items.entries()) {
+      const li = b.parentElement as HTMLElement;
+      li.getBoundingClientRect = () => ({ top: i * 48, height: 48 }) as DOMRect;
+    }
+    const move = new MouseEvent("pointermove", { clientY: 48 + 24, bubbles: true });
+    Object.defineProperty(move, "pointerType", { value: "mouse" });
+    $("dock").dispatchEvent(move);
+    const mag = items.map((b) => Number(b.style.getPropertyValue("--mag") || 1));
+    expect(mag[1]).toBeCloseTo(1.35, 2); // under the pointer: the most
+    expect(mag[0]).toBeCloseTo(mag[2] ?? 0, 5); // one away on each side: the same
+    expect(mag[0]).toBeGreaterThan(1);
+    expect(mag[0]).toBeLessThan(mag[1] ?? 0);
+    expect(mag[3]).toBe(1); // two away: untouched
+    expect($("dock").classList.contains("is-magnifying")).toBe(true);
+    $("dock").dispatchEvent(new MouseEvent("pointerleave"));
+    expect(items.every((b) => b.style.getPropertyValue("--mag") === "")).toBe(true);
+    expect($("dock").classList.contains("is-magnifying")).toBe(false);
+
     $("nav-body-expand").click();
     expect($("nav-body-sub").hidden).toBe(false);
     document.querySelector<HTMLButtonElement>('.nav-subitem[data-look="nerves"]')?.click();
