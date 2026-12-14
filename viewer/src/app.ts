@@ -322,7 +322,6 @@ async function showBody(lod: "default" | "low", forced = false): Promise<void> {
     `Nerve network: ${body.nerves.nerves.length} paths, ${body.nerves.twigs.length.toLocaleString()} branches (approximate)`,
   );
   $<HTMLElement>("loader").hidden = true;
-  $<HTMLElement>("stage-tools").hidden = false;
   $<HTMLFieldSetElement>("layers").disabled = false;
   body.canvas.tabIndex = 0;
   body.canvas.setAttribute("role", "img");
@@ -801,7 +800,7 @@ function showCore(): void {
     reducedMotion: () => !state.motion,
     onPick: openCoreNode,
   });
-  $<HTMLElement>("core").hidden = false;
+  // Built, but closed: the Brain panel opens from the dock (or the brain on the figure).
   bootStep("core", `Brain Core online (${core.renderer === "webgl" ? "WebGL" : "2D"})`);
   // The planned list starts open only where the stage has room for it.
   // In the figure look the planned parts already float as orbs: keep the list folded there.
@@ -1924,16 +1923,11 @@ function choose(i: number): void {
 function measureBars(): void {
   const shell = $<HTMLElement>("shell");
   const bar = document.querySelector<HTMLElement>(".notch-pill");
-  const strip = document.querySelector<HTMLElement>(".strip");
   const set = () => {
     if (bar) shell.style.setProperty("--top-h", `${bar.offsetHeight + 16}px`);
-    if (strip) shell.style.setProperty("--strip-h", `${strip.offsetHeight}px`);
   };
   set();
-  if ("ResizeObserver" in window) {
-    const ro = new ResizeObserver(set);
-    for (const el of [bar, strip]) if (el) ro.observe(el);
-  }
+  if ("ResizeObserver" in window && bar) new ResizeObserver(set).observe(bar);
 }
 
 /** How much the dock icon under the pointer grows, and how many items away the effect reaches. */
@@ -2032,6 +2026,11 @@ function wireShell(): void {
     togglePop(appearanceBtn, $<HTMLElement>("appearance")),
   );
   wireNotch();
+  // The Brain panel (dock) and the last 30 minutes (notch) open on demand.
+  const brainBtn = $<HTMLButtonElement>("brain-open");
+  brainBtn.addEventListener("click", () => togglePop(brainBtn, $<HTMLElement>("core")));
+  const timelineBtn = $<HTMLButtonElement>("timeline-open");
+  timelineBtn.addEventListener("click", () => togglePop(timelineBtn, $<HTMLElement>("timeline")));
   const createBtn = $<HTMLButtonElement>("create-open");
   createBtn.addEventListener("click", () => togglePop(createBtn, $<HTMLElement>("create-menu")));
   for (const item of document.querySelectorAll<HTMLButtonElement>("[data-create]"))
@@ -2110,7 +2109,11 @@ function wire(): void {
     renderSignals();
   });
   $<HTMLInputElement>("show-labels").addEventListener("change", (ev) => {
-    $<HTMLElement>("organ-labels").hidden = !(ev.target as HTMLInputElement).checked;
+    // Off: only the selected or focused organ's label shows (and the hover label).
+    $<HTMLElement>("organ-labels").classList.toggle(
+      "is-all",
+      (ev.target as HTMLInputElement).checked,
+    );
   });
   $<HTMLButtonElement>("reset-view").addEventListener("click", () => body?.reset());
   for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-look]"))
@@ -2167,7 +2170,9 @@ function wire(): void {
       return;
     }
     if ($<HTMLDialogElement>("search").open || keys.open) return;
-    if (ev.key === "Escape" && openPop) {
+    // A node's file opened from the Brain panel sits in front of it: Esc closes the file first.
+    const fileOverBrain = openPop?.panel.id === "core" && !$<HTMLElement>("drawer").hidden;
+    if (ev.key === "Escape" && openPop && !fileOverBrain) {
       closePop(true);
       return;
     }

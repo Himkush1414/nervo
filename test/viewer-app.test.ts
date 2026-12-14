@@ -386,7 +386,7 @@ describe("viewer shell", () => {
     expect(calls.layers).toContainEqual(["skeleton", expect.objectContaining({ visible: false })]);
     expect($("layer-rows").textContent).toContain("are in the Anatomy X-ray and Nerve focus looks");
     // The anatomy looks show every layer.
-    document.querySelector<HTMLButtonElement>('.control[data-look="xray"]')?.click();
+    document.querySelector<HTMLButtonElement>('.nav-subitem[data-look="xray"]')?.click();
     expect(calls.modes.at(-1)).toBe("xray");
     expect(document.querySelectorAll("#layer-rows input[type=checkbox]")).toHaveLength(6);
     const labels = [...document.querySelectorAll<HTMLElement>("#organ-labels .organ")];
@@ -409,7 +409,7 @@ describe("viewer shell", () => {
   });
 
   it("in the figure look, labels form one column and draw a leader only while hovered or focused", () => {
-    document.querySelector<HTMLButtonElement>('.control[data-look="figure"]')?.click();
+    document.querySelector<HTMLButtonElement>('.nav-subitem[data-look="figure"]')?.click();
     expect($("stage3d").classList.contains("is-figure")).toBe(true);
     const labels = [
       ...document.querySelectorAll<HTMLElement>("#organ-labels .organ:not([hidden])"),
@@ -424,7 +424,7 @@ describe("viewer shell", () => {
     expect(document.querySelectorAll("#organ-leaders .organ-leader")).toHaveLength(1);
     linter?.blur();
     expect(document.querySelectorAll("#organ-leaders .organ-leader")).toHaveLength(0);
-    document.querySelector<HTMLButtonElement>('.control[data-look="xray"]')?.click();
+    document.querySelector<HTMLButtonElement>('.nav-subitem[data-look="xray"]')?.click();
     expect(document.querySelectorAll("#organ-leaders .organ-leader").length).toBeGreaterThan(0);
   });
 
@@ -653,7 +653,11 @@ describe("viewer shell", () => {
   });
 
   it("shows the Brain Core: connected nodes named, planned ones dashed and labelled", () => {
+    // Built at start but closed: the dock's Brain opens it.
+    expect($("core").hidden).toBe(true);
+    $("brain-open").click();
     expect($("core").hidden).toBe(false);
+    expect($("brain-open").getAttribute("aria-expanded")).toBe("true");
     const nodes = [...document.querySelectorAll<HTMLButtonElement>(".core-node")];
     const connected = nodes.filter((b) => b.classList.contains("is-connected"));
     const planned = nodes.filter((b) => b.classList.contains("is-planned"));
@@ -694,6 +698,10 @@ describe("viewer shell", () => {
     expect($("drawer-body").textContent).toContain("lint.");
     key("Escape");
     expect($("drawer").hidden).toBe(true);
+    // Then Esc closes the Brain panel behind it.
+    expect($("core").hidden).toBe(false);
+    key("Escape");
+    expect($("core").hidden).toBe(true);
   });
 
   it("opens the keyboard shortcuts with ? and returns focus when closed", () => {
@@ -826,6 +834,7 @@ describe("viewer shell", () => {
     expect(items.map((b) => b.textContent?.trim())).toEqual([
       "Overview",
       "Body",
+      "Brain",
       "Organs",
       "Chat",
       "Signals",
@@ -1002,10 +1011,9 @@ describe("viewer shell", () => {
     expect(document.activeElement?.id).toBe("chat-input");
     closeChat();
 
-    const look = document.querySelector<HTMLButtonElement>("[data-look=figure]");
-    expect(look).not.toBeNull();
-    look?.click();
-    look?.focus();
+    // A button with focus, as after a click in the dock.
+    const look = $("nav-body-expand") as HTMLButtonElement;
+    look.focus();
     expect(document.activeElement).toBe(look);
     key("c", {}, look as HTMLButtonElement);
     expect($("chat").hidden).toBe(false);

@@ -34,6 +34,7 @@
               <li><button type="button" class="nav-subitem" data-look="points" aria-pressed="false">Point cloud</button></li>
             </ul>
           </li>
+          <li><button type="button" class="nav-item" id="brain-open" aria-expanded="false" aria-controls="core"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-brain"/></svg><span class="nav-label">Brain</span></button></li>
           <li><button type="button" class="nav-item" data-view="organs"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-table"/></svg><span class="nav-label">Organs</span></button></li>
           <li><button type="button" class="nav-item" id="chat-open" aria-expanded="false" aria-controls="chat" aria-keyshortcuts="C"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-message-square"/></svg><span class="nav-label">Chat</span></button></li>
           <li><button type="button" class="nav-item" data-view="signals"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-activity"/></svg><span class="nav-label">Signals</span></button></li>
@@ -60,6 +61,8 @@
               <button type="button" class="notch-act" id="notch-chat" aria-keyshortcuts="C"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-message-square"/></svg><span>Chat</span></button>
               <button type="button" class="notch-act" id="pause" aria-pressed="false" aria-keyshortcuts="Space"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-pause"/></svg><span>Pause</span></button>
               <button type="button" class="notch-act" id="lens-toggle" aria-expanded="true" aria-controls="lens"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-eye"/></svg><span>Lens</span></button>
+              <button type="button" class="notch-act" id="reset-view" aria-keyshortcuts="0"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-rotate-ccw"/></svg><span>Reset view</span></button>
+              <button type="button" class="notch-act" id="timeline-open" aria-expanded="false" aria-controls="timeline"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-calendar"/></svg><span>Last 30 min</span></button>
               <button type="button" class="notch-act" id="appearance-open" aria-expanded="false" aria-controls="appearance"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-sun-moon"/></svg><span>Appearance</span></button>
               <button type="button" class="notch-act" id="refresh"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-refresh-cw"/></svg><span>Refresh</span></button>
               <button type="button" class="notch-act" id="keys-open" aria-haspopup="dialog" aria-keyshortcuts="Shift+?"><svg class="icon" aria-hidden="true"><use href="icons.svg#i-circle-question-mark"/></svg><span>Help</span></button>
@@ -120,16 +123,6 @@
                   <button type="button" class="control" id="loader-organs" hidden>Open the organs list</button>
                 </p>
               </div>
-              <div class="stage-tools" id="stage-tools" hidden>
-                <button type="button" class="control" id="reset-view" aria-keyshortcuts="0">Reset view</button>
-                <fieldset class="segmented">
-                  <legend class="visually-hidden">Look</legend>
-                  <button type="button" class="control" data-look="figure" aria-pressed="true">Figure</button>
-                  <button type="button" class="control" data-look="xray" aria-pressed="false">X-ray</button>
-                  <button type="button" class="control" data-look="nerves" aria-pressed="false">Nerve focus</button>
-                  <button type="button" class="control" data-look="points" aria-pressed="false">Point cloud</button>
-                </fieldset>
-              </div>
               <section class="core" id="core" aria-labelledby="core-title" hidden>
                 <h3 class="eyebrow core-title" id="core-title">Brain core</h3>
                 <div class="core-stage" id="core-stage"></div>
@@ -180,7 +173,7 @@
             </fieldset>
             <fieldset class="lens-group">
               <legend class="eyebrow">Show</legend>
-              <label class="check"><input type="checkbox" id="show-labels" checked> Labels</label>
+              <label class="check"><input type="checkbox" id="show-labels"> All labels (otherwise on hover or selection)</label>
             </fieldset>
             <fieldset class="lens-group">
               <legend class="eyebrow">Ask</legend>
@@ -190,7 +183,7 @@
           </aside>
         </div>
 
-        <section class="strip" aria-labelledby="strip-title">
+        <section class="strip" id="timeline" aria-labelledby="strip-title" hidden>
           <div class="strip-head">
             <h2 class="eyebrow strip-title" id="strip-title">Last 30 min</h2>
             <svg class="strip-chart" id="strip" viewBox="0 0 600 40" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -210,9 +203,9 @@
           <p class="legend">
             Health: ● active · • idle · ◐ warning · ✕ failing · ○ no data. Pulses: cyan towards the brain · violet away · ember inside · red path failing. <kbd>?</kbd> for the full key.
           </p>
-          <p class="credit">Anatomy: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" rel="noreferrer">BodyParts3D</a>, © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer">CC BY 4.0</a>, simplified and recoloured. Most nerve paths are generated by Nervo and approximate; only the eye-socket nerves are model parts.</p>
         </section>
       </main>
+      <p class="credit credit--corner">Anatomy: <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/" rel="noreferrer">BodyParts3D</a>, © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer">CC BY 4.0</a>, simplified and recoloured · most nerve paths are generated and approximate</p>
 
       <aside class="drawer" id="drawer" aria-labelledby="drawer-title" hidden>
         <div class="drawer-head">
