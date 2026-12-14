@@ -7,18 +7,21 @@
   src: url("fonts/inter.woff2") format("woff2");
 }
 
-/* Tokens: see viewer/DESIGN.md (V3). Dark is the default; [data-theme="light"] is optional. */
+/* Tokens: see viewer/DESIGN.md (V3). Dark is the default; [data-theme="light"] is optional.
+   Round 5 B / round 6: the interface is neutral greys. --accent is a near-white for emphasis
+   (focus, the current page, primary buttons); colour lives only in the scene, the chart
+   series and the small status dots. */
 :root {
   color-scheme: dark;
-  --bg: #02040a;
-  --surface: #0b1019;
-  --surface-2: #111827;
-  --line: #2b3442;
-  --text: #e8eefb;
-  --muted: #9eabbf;
-  --faint: #5e6b7e;
-  --accent: #5aa2ff;
-  --accent-hot: #cfe3ff;
+  --bg: #030304;
+  --surface: #0f1012;
+  --surface-2: #17181b;
+  --line: #2a2c31;
+  --text: #ececee;
+  --muted: #a3a6ad;
+  --faint: #64676e;
+  --accent: #e4e6ea;
+  --accent-hot: #ffffff;
   --on-accent: #02040a;
   --now: #ffb547;
   --blue: #4d8dff;
@@ -44,8 +47,8 @@
   --series-6: #0aac23;
   --series-7: #9887ef;
   --series-8: #eb6263;
-  --grid: #263040;
-  --axis: #47546a;
+  --grid: #25272b;
+  --axis: #4b4e55;
   --font: "Inter Variable", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   --display: var(--font);
   --mono: ui-monospace, "Cascadia Mono", "Cascadia Code", Menlo, Consolas, monospace;
@@ -57,13 +60,13 @@
   --space-6: 32px;
   --radius: 8px;
   --radius-panel: 14px;
-  --glass: rgb(12 17 27 / 58%);
-  --glass-solid: rgb(11 16 25 / 94%);
-  --glass-line: rgb(170 205 255 / 16%);
+  --glass: rgb(14 15 17 / 62%);
+  --glass-solid: rgb(14 15 17 / 95%);
+  --glass-line: rgb(255 255 255 / 10%);
   --glass-hi: inset 0 1px 0 rgb(255 255 255 / 7%);
   --glass-blur: blur(18px) saturate(140%);
   --shadow: 0 12px 32px rgb(0 0 0 / 45%);
-  --glow-accent: 0 0 18px rgb(90 162 255 / 30%);
+  --glow-accent: 0 0 0 transparent;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-1: 140ms;
   --dur-2: 280ms;
@@ -80,8 +83,8 @@
   --text: #0e1624;
   --muted: #3f4b5e;
   --faint: #9aa5b5;
-  --accent: #1f62d0;
-  --accent-hot: #0b3f99;
+  --accent: #1c1d21;
+  --accent-hot: #000000;
   --on-accent: #ffffff;
   --now: #8a5300;
   --blue: #2a5fd6;
@@ -1024,7 +1027,8 @@ body {
   position: relative;
   z-index: 2;
   max-width: 1280px;
-  margin: var(--space-4);
+  /* Clear of the notch above and the command bar below. */
+  margin: var(--top-h) var(--space-4) var(--strip-h);
   padding: var(--space-5) var(--space-6);
   border: 1px solid var(--glass-line);
   border-radius: var(--radius-panel);
@@ -1130,16 +1134,16 @@ code {
   color-scheme: dark;
   inset: calc(var(--top-h) + 8px) 8px calc(var(--strip-h) + 8px) calc(var(--rail-w) + 8px);
   border-radius: var(--radius-panel);
-  --text: #e8eefb;
-  --muted: #9eabbf;
-  --faint: #5e6b7e;
-  --line: #2b3442;
-  --accent: #5aa2ff;
-  --accent-hot: #cfe3ff;
+  --text: #ececee;
+  --muted: #a3a6ad;
+  --faint: #64676e;
+  --line: #2a2c31;
+  --accent: #e4e6ea;
+  --accent-hot: #ffffff;
   --on-accent: #02040a;
-  --glass: rgb(12 17 27 / 58%);
-  --glass-solid: rgb(11 16 25 / 94%);
-  --glass-line: rgb(170 205 255 / 16%);
+  --glass: rgb(14 15 17 / 62%);
+  --glass-solid: rgb(14 15 17 / 95%);
+  --glass-line: rgb(255 255 255 / 10%);
   --glass-hi: inset 0 1px 0 rgb(255 255 255 / 7%);
   --shadow: 0 12px 32px rgb(0 0 0 / 45%);
   --health-green: #5bea9a;
@@ -2063,7 +2067,9 @@ code {
   color: inherit;
 }
 
-/* The BodyParts3D credit (CC BY 4.0 asks for it) stays on screen, small, bottom right. */
+/* The BodyParts3D credit (CC BY 4.0 asks for it) stays on screen with the anatomy, small,
+   bottom right; data pages hide the dimmed scene's credit so it never sits on their content. */
+
 .credit--corner {
   position: fixed;
   z-index: 2;
@@ -2073,6 +2079,10 @@ code {
   color: var(--muted);
   font-size: 11px;
   text-align: right;
+}
+
+.shell.is-data .credit--corner {
+  display: none;
 }
 
 /* Organ file */
@@ -2166,7 +2176,7 @@ code {
   padding: var(--space-5);
   border-left: 1px solid var(--glass-line);
   background-color: var(--surface);
-  background-image: linear-gradient(180deg, rgb(79 227 255 / 6%), transparent 24%);
+  background-image: var(--pane-sheen);
   box-shadow: var(--glass-hi);
   transition:
     opacity var(--dur-2) var(--ease),

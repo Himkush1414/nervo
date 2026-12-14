@@ -51,9 +51,11 @@ There are two kinds of page:
 
 ## 3. Colour has a job
 
+**Round 5 B / round 6: the interface is neutral.** Panels, bars, menus, buttons and text are near-black, grey and white. Colour appears only in the scene (figure, rings, nerves, Brain Core), in thin chart lines (`--series-*`) and in small status dots and badges (health, SIMULATED). Surfaces: `--surface #0f1012`, `--surface-2 #17181b`, text `#ececee` / muted `#a3a6ad`, hairlines white at 9 to 10 %.
+
 | Token | Dark | Job |
 |---|---|---|
-| `--accent` | `#5aa2ff` | electric blue: the primary action, selection, focus rings, links |
+| `--accent` | `#e4e6ea` | near-white emphasis: the primary action, the current page, focus rings, links (was electric blue before round 6) |
 | `--accent-hot` | `#cfe3ff` | the white-hot centre of the accent (the chest core, active text on the accent) |
 | `--now` | `#ffb547` | amber: "now", the replay head, live deltas being written |
 | `--blue` | `#4d8dff` | the figure's filaments (dominant scene hue) |

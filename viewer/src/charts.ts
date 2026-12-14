@@ -27,12 +27,16 @@ function html<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", tex
 /** Series colour by slot (1-based), from the theme tokens. */
 export const seriesColor = (slot: number) => `var(--series-${((slot - 1) % 8) + 1})`;
 
-/** Round tick values covering [min, max] with about `count` steps. */
-export function niceTicks(min: number, max: number, count = 4): number[] {
+/**
+ * Round tick values covering [min, max] with about `count` steps. For counts (`integer`),
+ * steps are whole numbers, so an empty or tiny chart never shows "0, 0, 1, 1, 1".
+ */
+export function niceTicks(min: number, max: number, count = 4, integer = false): number[] {
   if (!(max > min)) return [min, min + 1];
   const raw = (max - min) / count;
   const mag = 10 ** Math.floor(Math.log10(raw));
-  const step = ([1, 2, 2.5, 5, 10].find((m) => m * mag >= raw) ?? 10) * mag;
+  const nice = ([1, 2, 2.5, 5, 10].find((m) => m * mag >= raw) ?? 10) * mag;
+  const step = integer ? Math.max(1, Math.ceil(nice)) : nice;
   const ticks: number[] = [];
   for (let v = Math.floor(min / step) * step; v <= max + step * 1e-9; v += step)
     ticks.push(Number(v.toFixed(10)));
@@ -152,7 +156,7 @@ export function lineChart(opts: LineChartOptions): LineChart {
   const geom = () => {
     const n = o.starts.length;
     const all = o.series.flatMap((s) => s.values);
-    const ticks = niceTicks(0, Math.max(1, ...all), 4);
+    const ticks = niceTicks(0, Math.max(1, ...all), 4, all.every(Number.isInteger));
     const top = ticks.at(-1) ?? 1;
     const w = Math.max(10, width - pad.left - pad.right);
     const h = o.height - pad.top - pad.bottom;
