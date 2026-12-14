@@ -167,21 +167,14 @@ body {
 .shell {
   --rail-w: 84px;
   --top-h: 60px;
-  --strip-h: 150px;
+  /* Bottom safe area: the credit line, then the command bar (52 px up, 42 px tall). */
+  --strip-h: 106px;
   position: relative;
   display: grid;
   /* The dock floats over the scene: the first column is empty, --rail-w stays the safe area. */
   grid-template-columns: 0 minmax(0, 1fr) auto;
   grid-template-rows: minmax(0, 1fr);
   height: 100%;
-}
-
-/* Bars: dense glass without blur (blur stays for floating panels, at most two layers). */
-.strip {
-  position: relative;
-  z-index: 3;
-  background-color: var(--bar, rgb(6 9 15 / 90%));
-  box-shadow: var(--glass-hi);
 }
 
 :root[data-theme="light"] {
@@ -978,7 +971,7 @@ body {
 .cmdbar {
   position: fixed;
   z-index: 5;
-  bottom: calc(var(--strip-h) + var(--space-4));
+  bottom: 52px;
   left: 50%;
   width: min(520px, calc(100vw - 2 * var(--rail-w) - 32px));
   translate: -50% 0;
@@ -1465,20 +1458,6 @@ code {
   margin: var(--space-3) 0 0;
 }
 
-.stage-tools[hidden] {
-  display: none;
-}
-
-.stage-tools {
-  position: absolute;
-  z-index: 1;
-  top: calc(var(--pad-top) + var(--space-4));
-  left: calc(var(--pad-left) + var(--space-4));
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
 .segmented {
   display: inline-flex;
   gap: 0;
@@ -1497,7 +1476,9 @@ code {
   backdrop-filter: none;
 }
 
-/* Brain Core: floats over the stage with no box (DESIGN.md §9). */
+/* Brain panel: closed until the dock's Brain opens it; a glass panel at the top left, clear
+   of the figure. No backdrop blur and no z-index: neither may make it its own stacking
+   context (the WebGL core blends with what lies under it). */
 .core[hidden] {
   display: none;
 }
@@ -1506,16 +1487,14 @@ code {
    could not screen-blend with the body behind it. */
 .core {
   position: absolute;
-  bottom: calc(var(--pad-bottom) + var(--space-4));
-  left: calc(var(--pad-left) + var(--space-5));
-  width: 400px;
-  padding: var(--space-2) var(--space-3);
-  background-image: radial-gradient(
-    closest-side,
-    rgb(3 5 9 / 72%),
-    rgb(3 5 9 / 40%) 70%,
-    transparent
-  );
+  top: calc(var(--pad-top) + var(--space-2));
+  left: calc(var(--pad-left) + var(--space-3));
+  width: min(420px, calc(100vw - var(--pad-left) - 32px));
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--pane-line);
+  border-radius: 18px;
+  background: var(--pane-sheen), var(--pane-solid);
+  box-shadow: var(--pane-shadow);
   color: var(--text);
   transition:
     opacity var(--dur-2) var(--ease),
@@ -1955,18 +1934,40 @@ code {
   display: none;
 }
 
-/* Time strip: one HUD line along the bottom. */
+/* Last 30 minutes: a floating glass panel above the command bar, opened from the notch.
+   Below the sheets (chat, organ file) so they always win. */
 .strip {
-  grid-row: 4;
+  position: fixed;
+  z-index: 3;
+  bottom: calc(var(--strip-h) + 6px);
+  left: 50%;
   display: grid;
   gap: var(--space-1);
-  padding: var(--space-2) var(--space-5) var(--space-3);
-  border-top: 1px solid var(--glass-line);
-  background-image: linear-gradient(
-    0deg,
-    color-mix(in srgb, var(--accent) 3%, transparent),
-    transparent
-  );
+  width: min(760px, calc(100vw - 2 * var(--rail-w) - 32px));
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--pane-line);
+  border-radius: 18px;
+  background: var(--pane-sheen), var(--pane);
+  box-shadow: var(--pane-shadow);
+  backdrop-filter: var(--glass-blur);
+  translate: -50% 0;
+  transition:
+    opacity 200ms var(--ease),
+    translate var(--spring-dur) var(--spring),
+    display var(--spring-dur) allow-discrete;
+}
+
+.strip[hidden] {
+  display: none;
+  opacity: 0;
+  translate: -50% 10px;
+}
+
+@starting-style {
+  .strip {
+    opacity: 0;
+    translate: -50% 10px;
+  }
 }
 
 .strip-head {
@@ -2060,6 +2061,18 @@ code {
 
 .credit a {
   color: inherit;
+}
+
+/* The BodyParts3D credit (CC BY 4.0 asks for it) stays on screen, small, bottom right. */
+.credit--corner {
+  position: fixed;
+  z-index: 2;
+  right: 16px;
+  bottom: 10px;
+  max-width: min(560px, 45vw);
+  color: var(--muted);
+  font-size: 11px;
+  text-align: right;
 }
 
 /* Organ file */
@@ -2649,6 +2662,11 @@ code {
 }
 
 /* Reduced motion: the system setting, or the Lens "Motion" switch turned off. */
+/* Labels show only for the selected or focused organ, unless the Lens asks for all. */
+.organ-labels:not(.is-all) .organ:not(.is-selected, :focus-visible, :hover) {
+  opacity: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .loader::before {
     animation: none;

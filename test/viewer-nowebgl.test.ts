@@ -32,7 +32,6 @@ describe("viewer without WebGL", () => {
     expect($("loader").hidden).toBe(false);
     expect($("loader-text").textContent).toContain("needs WebGL");
     expect($("loader-organs").hidden).toBe(false);
-    expect($("stage-tools").hidden).toBe(true);
     expect(($("layers") as HTMLFieldSetElement).disabled).toBe(true);
     expect(requested).not.toContain("/api/anatomy");
     $("loader-organs").click();
