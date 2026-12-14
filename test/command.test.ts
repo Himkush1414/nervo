@@ -46,6 +46,11 @@ const cases: [string, Action][] = [
   ["reset view", { do: "reset" }],
   ["zoom in", { do: "zoom", factor: 0.8 }],
   ["shortcuts", { do: "keys" }],
+  ["chat", { do: "chat" }],
+  ["open chat", { do: "chat" }],
+  ["open the chat box", { do: "chat" }],
+  ["new chat", { do: "chat" }],
+  ["talk", { do: "chat" }],
 ];
 
 describe("command palette parser", () => {

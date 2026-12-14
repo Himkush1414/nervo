@@ -1824,6 +1824,9 @@ function runAction(a: Action): void {
     case "keys":
       $<HTMLButtonElement>("keys-open").click();
       break;
+    case "chat":
+      chat?.open($<HTMLElement>("chat-open"));
+      break;
     default:
       break;
   }
@@ -1862,6 +1865,23 @@ function renderResults(): void {
   if (results.length === 0) list.append(h("p", { class: "muted", text: "No matches." }));
   input.setAttribute("aria-activedescendant", results.length > 0 ? `result-${active}` : "");
   document.getElementById(`result-${active}`)?.scrollIntoView({ block: "nearest" });
+}
+
+const NON_TEXT_INPUTS = new Set([
+  "button",
+  "checkbox",
+  "radio",
+  "range",
+  "color",
+  "submit",
+  "reset",
+]);
+
+/** True where a typed letter is text (fields, the chat box), not a shortcut. */
+function isTextEntry(el: Element): boolean {
+  if (el.closest("textarea, select, [contenteditable=''], [contenteditable=true]")) return true;
+  const input = el.closest("input");
+  return input !== null && !NON_TEXT_INPUTS.has(input.type);
 }
 
 function openSearch(): void {
@@ -2054,7 +2074,11 @@ function wire(): void {
       return;
     }
     const target = ev.target instanceof Element ? ev.target : undefined;
-    if (target?.closest("button, input, textarea, select, [role=button]")) return;
+    // Letters belong to whatever takes text; a focused button (say, the look just
+    // clicked) must not swallow C, L, / or ?. Space still presses a focused control.
+    if (target && isTextEntry(target)) return;
+    if (ev.key === " " && target?.closest("button, input, select, summary, [role=button]")) return;
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (ev.key === " ") {
       ev.preventDefault();
       setPaused(!state.paused);
